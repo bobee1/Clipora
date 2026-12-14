@@ -116,6 +116,8 @@ export interface Clip {
   color?: string;
   /** Preset movements: in at the start, out at the end, combo over the whole clip, loop repeating (text). */
   anim?: ClipAnimations;
+  /** Transition into the next clip on the main track, centred on the cut. */
+  transition?: AnimRef;
 }
 
 /** A chosen animation preset and how long it runs, in seconds (for a loop: one cycle). */

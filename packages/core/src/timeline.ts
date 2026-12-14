@@ -267,6 +267,8 @@ export function splitClip(p: Project, id: Id, t: number): Clip | null {
   // The left half keeps the entrance, the right half keeps the exit.
   if (c.anim?.out) delete c.anim.out;
   if (right.anim?.in) delete right.anim.in;
+  // A transition belongs to the cut after the clip, which is now after the right half.
+  delete c.transition;
   if (c.anim && !Object.keys(c.anim).length) delete c.anim;
   if (right.anim && !Object.keys(right.anim).length) delete right.anim;
   c.duration = local;

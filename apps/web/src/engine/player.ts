@@ -1,4 +1,4 @@
-import { isActiveAt, projectDuration, sourceTime, type Clip, type Project } from '@clipora/core';
+import { projectDuration, sourceTime, visibleAt, type Clip, type Project } from '@clipora/core';
 import { editor, getPlayhead, onPlayhead, setPlayhead } from '../state/editor';
 import { getMedia } from '../media/library';
 import { renderFrame, type FrameSource, type Picture } from './compositor';
@@ -177,15 +177,19 @@ class Player {
     this.pending = false;
     for (const c of p.clips) {
       if (c.kind !== 'video') continue;
-      const active = isActiveAt(c, t);
+      const active = visibleAt(p, c, t);
       const soon = !active && c.start > t && c.start - t < 1.5;
       if (!active && !soon) continue;
       const v = this.video(c);
       if (!v) continue;
       live.add(c.id);
-      const target = active ? sourceTime(c, t) : c.inPoint;
+      const raw = sourceTime(c, t);
+      const end = isFinite(v.duration) && v.duration > 0 ? v.duration - 0.001 : Infinity;
+      // During a transition a clip can be shown before its start or after its source runs out: hold that edge frame.
+      const hold = active && (raw < 0 || raw > end - 0.05);
+      const target = active ? Math.max(0, Math.min(raw, end)) : c.inPoint;
       if (active && (v.seeking || v.readyState < 2)) this.pending = true;
-      if (active && playing) {
+      if (active && playing && !hold) {
         const rate = Math.min(16, Math.max(0.0625, c.speed));
         if (v.playbackRate !== rate) v.playbackRate = rate;
         if (v.paused) {

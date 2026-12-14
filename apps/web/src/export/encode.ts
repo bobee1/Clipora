@@ -1,5 +1,5 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
-import { isActiveAt, projectDuration, sourceTime, type Clip, type Project } from '@clipora/core';
+import { projectDuration, sourceTime, visibleAt, type Clip, type Project } from '@clipora/core';
 import { renderFrame, type FrameSource, type Picture } from '../engine/compositor';
 import { scheduleAudio } from '../engine/audio';
 import { getMedia, SAMPLE_RATE } from '../media/library';
@@ -221,9 +221,10 @@ class ExportSource implements FrameSource {
   async prepare(p: Project, t: number): Promise<void> {
     const jobs: Promise<void>[] = [];
     for (const c of p.clips) {
-      if (c.kind !== 'video' || !isActiveAt(c, t)) continue;
+      if (c.kind !== 'video' || !visibleAt(p, c, t)) continue;
       const v = await this.video(c);
-      if (v) jobs.push(seekExact(v, Math.min(sourceTime(c, t), Math.max(0, v.duration - 0.001))));
+      // Outside the clip (during a transition) the source may run out: hold its first or last frame.
+      if (v) jobs.push(seekExact(v, Math.max(0, Math.min(sourceTime(c, t), Math.max(0, v.duration - 0.001)))));
     }
     await Promise.all(jobs);
   }

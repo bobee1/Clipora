@@ -2,6 +2,7 @@ import {
   clipById,
   clone,
   createProject,
+  nextOnMain,
   projectDuration,
   type Id,
   type Project,
@@ -26,6 +27,8 @@ export interface EditorState {
   toast: { text: string; id: number } | null;
   /** Edge or clip the timeline is snapping to while dragging, for the guide line. */
   snapGuide: number | null;
+  /** The cut whose transition is selected, named by the clip on its left. Clip selection is empty while it is set. */
+  transitionSel: Id | null;
 }
 
 export const editor = createStore<EditorState>({
@@ -41,6 +44,7 @@ export const editor = createStore<EditorState>({
   mediaVersion: 0,
   toast: null,
   snapGuide: null,
+  transitionSel: null,
 });
 
 export const useEditor = <T>(sel: (s: EditorState) => T): T => useStore(editor, sel);
@@ -92,12 +96,20 @@ function pruneSelection(p: Project, sel: Id[]): Id[] {
   return sel.filter((id) => clipById(p, id));
 }
 
+/** Keeps the selected cut only while its clip is still followed by another on the main track. */
+function pruneCut(p: Project): Id | null {
+  const id = editor.get().transitionSel;
+  if (!id) return null;
+  const c = clipById(p, id);
+  return c && nextOnMain(p, c) ? id : null;
+}
+
 /** Loads a project into the editor, clearing history. */
 export function loadProject(p: Project): void {
   undoStack = [];
   redoStack = [];
   gestureBase = null;
-  editor.set({ project: p, selection: [], playing: false, canUndo: false, canRedo: false, snapGuide: null });
+  editor.set({ project: p, selection: [], playing: false, canUndo: false, canRedo: false, snapGuide: null, transitionSel: null });
   setPlayhead(0);
 }
 
@@ -113,14 +125,15 @@ export function edit(fn: (draft: Project) => boolean | void, selection?: Id[]): 
   const a = JSON.stringify(before);
   const b = JSON.stringify(draft);
   if (a === b) {
-    if (selection) editor.set({ selection });
+    if (selection) editor.set(selection.length ? { selection, transitionSel: null } : { selection });
     return false;
   }
   undoStack.push(a);
   if (undoStack.length > LIMIT) undoStack.shift();
   redoStack = [];
   draft.updatedAt = Date.now();
-  editor.set({ project: draft, selection: pruneSelection(draft, selection ?? editor.get().selection) });
+  const nextSel = pruneSelection(draft, selection ?? editor.get().selection);
+  editor.set({ project: draft, selection: nextSel, transitionSel: nextSel.length ? null : pruneCut(draft) });
   syncFlags();
   setPlayhead(getPlayhead());
   emitChange(draft);
@@ -138,7 +151,7 @@ export function gestureUpdate(fn: (draft: Project) => boolean | void): void {
   const draft = clone(gestureBase!);
   if (fn(draft) === false) return;
   gestureChanged = true;
-  editor.set({ project: draft, selection: pruneSelection(draft, editor.get().selection) });
+  editor.set({ project: draft, selection: pruneSelection(draft, editor.get().selection), transitionSel: pruneCut(draft) });
 }
 
 export function endGesture(): void {
@@ -173,7 +186,7 @@ export function undo(): void {
   if (!prev) return;
   redoStack.push(JSON.stringify(editor.get().project));
   const p = JSON.parse(prev) as Project;
-  editor.set({ project: p, selection: pruneSelection(p, editor.get().selection) });
+  editor.set({ project: p, selection: pruneSelection(p, editor.get().selection), transitionSel: pruneCut(p) });
   syncFlags();
   setPlayhead(getPlayhead());
   emitChange(p);
@@ -184,7 +197,7 @@ export function redo(): void {
   if (!next) return;
   undoStack.push(JSON.stringify(editor.get().project));
   const p = JSON.parse(next) as Project;
-  editor.set({ project: p, selection: pruneSelection(p, editor.get().selection) });
+  editor.set({ project: p, selection: pruneSelection(p, editor.get().selection), transitionSel: pruneCut(p) });
   syncFlags();
   setPlayhead(getPlayhead());
   emitChange(p);
@@ -199,7 +212,7 @@ export function toast(text: string, ms = 3200): void {
 }
 
 export function select(ids: Id[]): void {
-  editor.set({ selection: ids, inspectorTab: '' });
+  editor.set({ selection: ids, inspectorTab: '', transitionSel: null });
 }
 
 export function bumpMedia(): void {

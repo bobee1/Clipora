@@ -19,6 +19,7 @@ import {
 } from './icons';
 import { TEXT_PRESETS } from './textPresets';
 import { endDrag, startDrag } from './dnd';
+import { TransitionsTab } from './TransitionsPanel';
 
 const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.Element; step?: number }[] = [
   { id: 'media', label: 'Media', icon: IconMedia },
@@ -26,7 +27,7 @@ const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.E
   { id: 'text', label: 'Text', icon: IconText },
   { id: 'stickers', label: 'Stickers', icon: IconSticker, step: 12 },
   { id: 'effects', label: 'Effects', icon: IconEffects, step: 7 },
-  { id: 'transitions', label: 'Transitions', icon: IconTransition, step: 5 },
+  { id: 'transitions', label: 'Transitions', icon: IconTransition },
   { id: 'filters', label: 'Filters', icon: IconFilter, step: 6 },
   { id: 'adjust', label: 'Adjust', icon: IconAdjust, step: 6 },
 ];
@@ -323,6 +324,7 @@ export function AssetPanel() {
         {tab === 'media' && <MediaTab />}
         {tab === 'audio' && <AudioTab />}
         {tab === 'text' && <TextTab />}
+        {tab === 'transitions' && <TransitionsTab />}
         {def.step && <Soon tab={def} />}
       </div>
     </section>

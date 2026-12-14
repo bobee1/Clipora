@@ -22,6 +22,7 @@ import { allMedia, clearLibrary, getMedia, loadMedia, probe } from '../media/lib
 import { makeSampleFiles } from '../media/samples';
 import { player } from '../engine/player';
 import { renderFrame } from '../engine/compositor';
+import { removeTransition } from './transitionActions';
 
 // ---------- screens ----------
 
@@ -250,6 +251,11 @@ export function splitAtPlayhead(): void {
 }
 
 export function deleteSelection(): void {
+  const cut = editor.get().transitionSel;
+  if (cut) {
+    removeTransition(cut);
+    return;
+  }
   const sel = editor.get().selection;
   if (!sel.length) return;
   edit((p) => deleteClips(p, sel) > 0, []);

@@ -1,12 +1,14 @@
 import {
   animAt,
   NEUTRAL,
+  transitionAt,
   valueAt,
   visualStackAt,
   type Clip,
   type Project,
 } from '@clipora/core';
 import { layoutText, drawText } from './text';
+import { drawTransition } from './transitions';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -85,6 +87,57 @@ function drawBackground(ctx: Ctx2D, p: Project, t: number, W: number, H: number,
   ctx.restore();
 }
 
+/** Draws one clip at timeline time t, with its transform and animation. */
+function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSource, k: number): void {
+  const pic = clip.kind === 'video' || clip.kind === 'image' ? src.picture(clip, t) : null;
+  if ((clip.kind === 'video' || clip.kind === 'image') && !pic) return;
+  const box = clipBox(p, clip, t, pic);
+  if (box.opacity <= 0 || box.w <= 0 || box.h <= 0 || box.wipe <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = box.opacity;
+  ctx.translate(box.cx * k, box.cy * k);
+  if (box.rotation) ctx.rotate((box.rotation * Math.PI) / 180);
+  const w = box.w * k;
+  const h = box.h * k;
+  if (box.wipe < 1) {
+    // Generous above and below so outlines and shadows aren't cut; only the right side is held back.
+    ctx.beginPath();
+    ctx.rect(-w / 2 - w, -h / 2 - h, w + w * box.wipe, h * 3);
+    ctx.clip();
+  }
+  if (box.blur > 0.05) ctx.filter = `blur(${(box.blur * k).toFixed(2)}px)`;
+  if (clip.kind === 'color') {
+    ctx.fillStyle = clip.color ?? '#000';
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+  } else if (clip.kind === 'text' && clip.text) {
+    const scale = box.w / Math.max(1, baseSize(p, clip, null).w);
+    ctx.scale(scale, scale);
+    drawText(ctx, clip.text, k, undefined, box.reveal);
+  } else if (pic) {
+    ctx.drawImage(pic.el, -w / 2, -h / 2, w, h);
+  }
+  ctx.restore();
+}
+
+type Layer = OffscreenCanvas | HTMLCanvasElement;
+const layers: Layer[] = [];
+/** Two full-frame scratch canvases for the sides of a transition, kept between frames. */
+function layer(i: number, W: number, H: number): { canvas: Layer; ctx: Ctx2D } {
+  let c = layers[i];
+  if (!c) {
+    c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : document.createElement('canvas');
+    layers[i] = c;
+  }
+  if (c.width !== W) c.width = W;
+  if (c.height !== H) c.height = H;
+  const ctx = c.getContext('2d') as Ctx2D;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.filter = 'none';
+  ctx.clearRect(0, 0, W, H);
+  return { canvas: c, ctx };
+}
+
 /**
  * Draws the project at timeline time t into a W x H context.
  * The same function renders the preview and every exported frame.
@@ -93,35 +146,25 @@ export function renderFrame(ctx: Ctx2D, p: Project, t: number, W: number, H: num
   const k = W / p.width;
   const stack = visualStackAt(p, t);
   const mainId = p.tracks.find((tr) => tr.kind === 'main')?.id;
-  drawBackground(ctx, p, t, W, H, src, k, stack.find((c) => c.trackId === mainId));
-  for (const clip of stack) {
-    const pic = clip.kind === 'video' || clip.kind === 'image' ? src.picture(clip, t) : null;
-    if ((clip.kind === 'video' || clip.kind === 'image') && !pic) continue;
-    const box = clipBox(p, clip, t, pic);
-    if (box.opacity <= 0 || box.w <= 0 || box.h <= 0 || box.wipe <= 0) continue;
+  const tr = transitionAt(p, t);
+  if (tr) {
+    // Each side is the whole frame for that clip, its background included, so pushes and spins move everything.
+    const la = layer(0, W, H);
+    drawBackground(la.ctx, p, t, W, H, src, k, tr.a);
+    drawClip(la.ctx, p, tr.a, t, src, k);
+    const lb = layer(1, W, H);
+    drawBackground(lb.ctx, p, t, W, H, src, k, tr.b);
+    drawClip(lb.ctx, p, tr.b, t, src, k);
     ctx.save();
-    ctx.globalAlpha = box.opacity;
-    ctx.translate(box.cx * k, box.cy * k);
-    if (box.rotation) ctx.rotate((box.rotation * Math.PI) / 180);
-    const w = box.w * k;
-    const h = box.h * k;
-    if (box.wipe < 1) {
-      // Generous above and below so outlines and shadows aren't cut; only the right side is held back.
-      ctx.beginPath();
-      ctx.rect(-w / 2 - w, -h / 2 - h, w + w * box.wipe, h * 3);
-      ctx.clip();
-    }
-    if (box.blur > 0.05) ctx.filter = `blur(${(box.blur * k).toFixed(2)}px)`;
-    if (clip.kind === 'color') {
-      ctx.fillStyle = clip.color ?? '#000';
-      ctx.fillRect(-w / 2, -h / 2, w, h);
-    } else if (clip.kind === 'text' && clip.text) {
-      const scale = box.w / Math.max(1, baseSize(p, clip, null).w);
-      ctx.scale(scale, scale);
-      drawText(ctx, clip.text, k, undefined, box.reveal);
-    } else if (pic) {
-      ctx.drawImage(pic.el, -w / 2, -h / 2, w, h);
-    }
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    drawTransition(ctx, tr.id, la.canvas, lb.canvas, (t - tr.start) / tr.duration, W, H);
     ctx.restore();
+  } else {
+    drawBackground(ctx, p, t, W, H, src, k, stack.find((c) => c.trackId === mainId));
+  }
+  for (const clip of stack) {
+    if (tr && clip.trackId === mainId) continue;
+    drawClip(ctx, p, clip, t, src, k);
   }
 }

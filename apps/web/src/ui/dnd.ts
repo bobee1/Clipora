@@ -4,7 +4,8 @@ import type { TextStyle } from '@clipora/core';
 export type DragPayload =
   | { type: 'media'; id: string; kind: 'video' | 'image' | 'audio'; duration: number }
   | { type: 'text'; style: Partial<TextStyle> }
-  | { type: 'color'; color: string };
+  | { type: 'color'; color: string }
+  | { type: 'transition'; id: string };
 
 let current: DragPayload | null = null;
 

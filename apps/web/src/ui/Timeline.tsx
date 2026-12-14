@@ -10,6 +10,8 @@ import {
   projectDuration,
   snap,
   snapPoints,
+  transitionName,
+  transitionSpans,
   trimClip,
   type Clip,
   type Project,
@@ -33,6 +35,7 @@ import { getMedia, mediaDuration } from '../media/library';
 import { player } from '../engine/player';
 import { ClipView } from './ClipView';
 import { currentDrag, endDrag, type DragPayload } from './dnd';
+import { applyTransition, cutsOf, nearestCut, selectTransition } from '../state/transitionActions';
 import { layoutRows, RULER_H, rulerLabel, targetAt, tickSpacing, type DropTarget, type Row } from './timelineLayout';
 import {
   IconCopy,
@@ -149,6 +152,8 @@ export function Timeline() {
   const canUndo = useEditor((s) => s.canUndo);
   const canRedo = useEditor((s) => s.canRedo);
   const snapGuide = useEditor((s) => s.snapGuide);
+  const transitionSel = useEditor((s) => s.transitionSel);
+  const [dropCut, setDropCut] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const headsRef = useRef<HTMLDivElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
@@ -425,6 +430,15 @@ export function Timeline() {
     const payload = currentDrag();
     const files = e.dataTransfer.types.includes('Files');
     if (!payload && !files) return;
+    if (payload?.type === 'transition') {
+      const cut = nearestCut(editor.get().project, timeAtClientX(e.clientX));
+      setDropTarget(null);
+      setDropCut(cut?.a.id ?? null);
+      if (!cut) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      return;
+    }
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
     const target = targetAt(rows, yAtClientY(e.clientY));
@@ -434,6 +448,12 @@ export function Timeline() {
     e.preventDefault();
     const payload = currentDrag();
     endDrag();
+    if (payload?.type === 'transition') {
+      const cut = nearestCut(editor.get().project, timeAtClientX(e.clientX));
+      setDropCut(null);
+      if (cut) applyTransition(payload.id, cut.a.id);
+      return;
+    }
     const target = targetAt(rows, yAtClientY(e.clientY));
     const t = dropTime(e.clientX, payload);
     setDropTarget(null);
@@ -450,6 +470,7 @@ export function Timeline() {
   };
 
   const placePayload = (payload: DragPayload, target: DropTarget, t: number) => {
+    if (payload.type === 'transition') return;
     let clip: Clip;
     if (payload.type === 'media') {
       const m = getMedia(payload.id);
@@ -489,7 +510,7 @@ export function Timeline() {
         <button className="icon-btn" onClick={splitAtPlayhead} disabled={empty} aria-label="Split" title="Split at playhead (Ctrl B)">
           <IconSplit />
         </button>
-        <button className="icon-btn" onClick={deleteSelection} disabled={!selection.length} aria-label="Delete" title="Delete (Del)">
+        <button className="icon-btn" onClick={deleteSelection} disabled={!selection.length && !transitionSel} aria-label="Delete" title="Delete (Del)">
           <IconTrash />
         </button>
         <button className="icon-btn" onClick={duplicateSelection} disabled={!selection.length} aria-label="Duplicate" title="Duplicate (Ctrl D)">
@@ -542,7 +563,10 @@ export function Timeline() {
           ref={scrollRef}
           onDragOver={onDragOver}
           onDragLeave={(e) => {
-            if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setDropTarget(null);
+            if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) {
+              setDropTarget(null);
+              setDropCut(null);
+            }
           }}
           onDrop={(e) => void onDrop(e)}
         >
@@ -584,6 +608,7 @@ export function Timeline() {
                     />
                   )),
               )}
+              <CutMarks project={project} rows={rows} zoom={zoom} selected={transitionSel} dropCut={dropCut} />
               {dropTarget && <div className="snap-line" style={{ left: dropTarget.t * zoom, background: 'var(--accent)' }} />}
               {snapGuide !== null && <div className="snap-line" style={{ left: snapGuide * zoom }} />}
               {empty && (
@@ -605,5 +630,56 @@ export function Timeline() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** The transition spans and the buttons that sit on each cut of the main track. */
+function CutMarks({ project, rows, zoom, selected, dropCut }: { project: Project; rows: Row[]; zoom: number; selected: string | null; dropCut: string | null }) {
+  const main = rows.find((r) => r.track.kind === 'main');
+  if (!main) return null;
+  const spans = transitionSpans(project);
+  const cuts = cutsOf(project);
+  const nameOf = (c: Clip) => c.name || c.kind;
+  return (
+    <>
+      {spans.map((s) => (
+        <div
+          key={'span-' + s.a.id}
+          className={'tr-span' + (selected === s.a.id ? ' on' : '')}
+          style={{ left: s.start * zoom, width: Math.max(2, s.duration * zoom), top: main.y + 2, height: main.h - 4 }}
+          aria-hidden="true"
+        />
+      ))}
+      {cuts.map((c) => {
+        const has = !!c.a.transition;
+        const on = selected === c.a.id;
+        const label = `Transition between ${nameOf(c.a)} and ${nameOf(c.b)}: ${has ? transitionName(c.a.transition!.id) : 'none'}`;
+        return (
+          <button
+            key={'cut-' + c.a.id}
+            type="button"
+            className={'cut-mark' + (has ? ' has' : '') + (on ? ' on' : '') + (dropCut === c.a.id ? ' drop' : '')}
+            style={{ left: c.t * zoom - 10, top: main.y + main.h / 2 - 10 }}
+            aria-label={label}
+            aria-pressed={on}
+            title={has ? transitionName(c.a.transition!.id) : 'Add a transition'}
+            data-cut={c.a.id}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => {
+              selectTransition(c.a.id);
+              editor.set({ assetTab: 'transitions' });
+            }}
+          >
+            <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+              {has ? (
+                <path d="M3 4l7 6-7 6zM17 4l-7 6 7 6z" fill="currentColor" />
+              ) : (
+                <path d="M3 4l7 6-7 6zM17 4l-7 6 7 6z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+              )}
+            </svg>
+          </button>
+        );
+      })}
+    </>
   );
 }

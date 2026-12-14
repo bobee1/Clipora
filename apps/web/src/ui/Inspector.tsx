@@ -33,6 +33,7 @@ import { player } from '../engine/player';
 import { keyTime } from '../state/keys';
 import { TEXT_LOOKS, lookPreviewCss } from './textStyles';
 import { AnimationSection } from './AnimationPanel';
+import { TransitionSection } from './TransitionsPanel';
 import { useEffect, useState } from 'react';
 
 function usePlayheadTick(): number {
@@ -616,10 +617,12 @@ export function Inspector() {
   const selection = useEditor((s) => s.selection);
   const clip = useEditor((s) => (s.selection.length === 1 ? clipById(s.project, s.selection[0]!) : undefined));
   const tab = useEditor((s) => s.inspectorTab);
+  const cut = useEditor((s) => s.transitionSel);
   const t = usePlayheadTick();
 
   let tabs: TabDef[] = [{ id: 'project', label: 'Project' }];
   if (clip) tabs = tabsFor(clip);
+  else if (cut) tabs = [{ id: 'transition', label: 'Transition' }];
   else if (selection.length > 1) tabs = [{ id: 'multi', label: 'Selection' }];
   const active = tabs.find((x) => x.id === tab)?.id ?? tabs[0]!.id;
 
@@ -633,7 +636,8 @@ export function Inspector() {
         ))}
       </div>
       <div className="insp-body">
-        {!clip && selection.length === 0 && <ProjectPanel />}
+        {!clip && selection.length === 0 && !cut && <ProjectPanel />}
+        {!clip && selection.length === 0 && cut && <TransitionSection key={cut} aId={cut} />}
         {!clip && selection.length > 1 && (
           <div className="insp-section">
             <p>{selection.length} clips selected.</p>
