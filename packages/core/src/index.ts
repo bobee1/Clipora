@@ -8,3 +8,4 @@ export * from './transition';
 export * from './grade';
 export * from './effect';
 export * from './mask';
+export * from './chroma';

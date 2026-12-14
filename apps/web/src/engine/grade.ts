@@ -2,7 +2,7 @@
  * The colour grading pass for filters and Adjust, on WebGL2. One small GL canvas is shared: each graded picture is
  * drawn into it and copied straight out by the caller. Without WebGL2, a CSS filter gives a rough stand-in.
  */
-import { ADJUST_KEYS, type GradeParams } from '@clipora/core';
+import { ADJUST_KEYS, cbcr, hexToRgb, keyBands, type ClipChroma, type GradeParams } from '@clipora/core';
 
 export interface Grade {
   filter: GradeParams | null;
@@ -14,7 +14,8 @@ const VERT = `#version 300 es
 in vec2 a_pos;
 out vec2 v_uv;
 void main() {
-  v_uv = a_pos * 0.5 + 0.5;
+  // Pictures are uploaded top row first (ImageBitmaps ignore UNPACK_FLIP_Y), so v counts down from the top.
+  v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
   gl_Position = vec4(a_pos, 0.0, 1.0);
 }`;
 
@@ -32,11 +33,44 @@ uniform G u_a;
 uniform float u_intensity;
 uniform float u_seed;
 uniform vec2 u_res;
+// chroma key
+uniform int u_keyOn;
+uniform vec2 u_kc;
+uniform float u_kl;
+uniform vec4 u_kb;
+uniform float u_keyLuma;
+uniform float u_shadow;
+uniform float u_spill;
+uniform float u_keyBlur;
 in vec2 v_uv;
 out vec4 outColor;
 
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float hash(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+
+vec2 cbcr(vec3 c) { return vec2(dot(c, vec3(-0.1146, -0.3854, 0.5)), dot(c, vec3(0.5, -0.4542, -0.0458))); }
+float keep(vec3 c) {
+  vec2 p = cbcr(c);
+  float pl = length(p);
+  float cs = pl > 1e-6 ? dot(p, u_kc) / (pl * u_kl) : 0.0;
+  float byHue = smoothstep(u_kb.x, u_kb.x + u_kb.y, 1.0 - cs);
+  float byStrength = 1.0 - smoothstep(u_kb.z, u_kb.z + u_kb.w, pl / u_kl);
+  return max(byHue, byStrength);
+}
+vec3 despill(vec3 c) {
+  vec2 p = cbcr(c);
+  vec2 kd = u_kc / u_kl;
+  float along = dot(p, kd);
+  if (along <= 0.0) return c;
+  float pl = length(p);
+  float cs = pl > 1e-6 ? along / pl : 0.0;
+  float near = 1.0 - smoothstep(u_kb.x, u_kb.x + u_kb.y + 0.35, 1.0 - cs);
+  p -= kd * along * u_spill * near;
+  float y = luma(c);
+  float r = y + 1.5748 * p.y;
+  float b = y + 1.8556 * p.x;
+  return clamp(vec3(r, (y - 0.2126 * r - 0.0722 * b) / 0.7152, b), 0.0, 1.0);
+}
 
 vec3 grade(vec3 c, G g, vec2 uv) {
   c *= exp2(g.exposure * 1.5);
@@ -66,6 +100,25 @@ vec3 grade(vec3 c, G g, vec2 uv) {
 void main() {
   vec4 src = texture(u_tex, v_uv);
   vec3 c = src.rgb;
+  float ka = 1.0;
+  float shade = 0.0;
+  if (u_keyOn == 1) {
+    ka = keep(c);
+    if (u_keyBlur > 0.0) {
+      // Average the cut over a 5 x 5 grid and only ever take away, so the edge softens inward and no key colour
+      // creeps back out.
+      // The grid is shifted by a different fraction at each pixel so its steps become a smooth ramp.
+      vec2 o = u_keyBlur / u_res * 0.5;
+      vec2 jit = vec2(hash(gl_FragCoord.xy), hash(gl_FragCoord.yx + 7.31)) - 0.5;
+      float sum = 0.0;
+      for (int j = -2; j <= 2; j++)
+        for (int i = -2; i <= 2; i++) sum += keep(texture(u_tex, v_uv + (vec2(float(i), float(j)) + jit) * o).rgb);
+      ka = clamp(min(ka, sum / 25.0 * 1.08), 0.0, 1.0);
+    }
+    float dark = clamp(1.0 - luma(c) / max(u_keyLuma, 0.05), 0.0, 1.0);
+    shade = u_shadow * clamp((dark - 0.06) / 0.94, 0.0, 1.0) * (1.0 - ka);
+    if (u_spill > 0.0) c = despill(c);
+  }
   float sh = u_f.sharpen * u_intensity + u_a.sharpen;
   if (sh > 0.0) {
     vec3 n = texture(u_tex, v_uv + vec2(u_texel.x, 0.0)).rgb + texture(u_tex, v_uv - vec2(u_texel.x, 0.0)).rgb
@@ -74,7 +127,8 @@ void main() {
   }
   if (u_intensity > 0.0) c = mix(c, grade(c, u_f, v_uv), u_intensity);
   c = grade(c, u_a, v_uv);
-  outColor = vec4(c * src.a, src.a);
+  float a = src.a * ka;
+  outColor = vec4(c * a, a + src.a * shade);
 }`;
 
 type GLCanvas = OffscreenCanvas | HTMLCanvasElement;
@@ -120,9 +174,9 @@ function init(): GLState | null {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     const loc: Record<string, WebGLUniformLocation | null> = {};
-    for (const n of ['u_tex', 'u_texel', 'u_intensity', 'u_seed', 'u_res']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['u_tex', 'u_texel', 'u_intensity', 'u_seed', 'u_res', 'u_keyOn', 'u_kc', 'u_kl', 'u_kb', 'u_keyLuma', 'u_shadow', 'u_spill', 'u_keyBlur']) loc[n] = gl.getUniformLocation(prog, n);
     for (const g of ['u_f', 'u_a']) for (const k of FIELDS) loc[`${g}.${k}`] = gl.getUniformLocation(prog, `${g}.${k}`);
     gl.uniform1i(loc.u_tex!, 0);
     return { canvas, gl, tex, loc };
@@ -139,6 +193,25 @@ function setParams(s: GLState, prefix: string, g: GradeParams | null) {
   gl.uniform3fv(loc[`${prefix}.highlightTint`]!, g ? g.highlightTint : [0, 0, 0]);
 }
 
+function setKey(s: GLState, k: ClipChroma | null, outW: number) {
+  const { gl, loc } = s;
+  const rgb = k ? hexToRgb(k.color) : ([0, 0, 0] as [number, number, number]);
+  const [kb, kr] = cbcr(rgb);
+  const kl = Math.hypot(kb, kr);
+  const on = !!k && kl >= 0.05;
+  gl.uniform1i(loc.u_keyOn!, on ? 1 : 0);
+  if (!on || !k) return;
+  const b = keyBands(k);
+  gl.uniform2f(loc.u_kc!, kb, kr);
+  gl.uniform1f(loc.u_kl!, kl);
+  gl.uniform4f(loc.u_kb!, b.angle, b.angleSoft, b.minStrength, b.strengthSoft);
+  gl.uniform1f(loc.u_keyLuma!, 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]);
+  gl.uniform1f(loc.u_shadow!, k.shadow);
+  gl.uniform1f(loc.u_spill!, k.spill);
+  // The edge is softened over a few output pixels, scaled to the picture's size.
+  gl.uniform1f(loc.u_keyBlur!, k.feather > 0 ? k.feather * Math.max(1, outW / 360) * 4 : 0);
+}
+
 /** True when the GPU pass is available here. */
 export function gradingOnGpu(): boolean {
   if (state === undefined) state = init();
@@ -151,7 +224,16 @@ const MAX_SIDE = 2048;
  * Grades a picture into the shared GL canvas at about outW x outH and returns that canvas, to be drawn at once.
  * Returns null when WebGL2 isn't available or the picture can't be read.
  */
-export function gradePicture(src: CanvasImageSource, srcW: number, srcH: number, outW: number, outH: number, g: Grade, seed: number): GLCanvas | null {
+export function gradePicture(
+  src: CanvasImageSource,
+  srcW: number,
+  srcH: number,
+  outW: number,
+  outH: number,
+  g: Grade | null,
+  seed: number,
+  key: ClipChroma | null = null,
+): GLCanvas | null {
   if (state === undefined) state = init();
   if (!state || !srcW || !srcH) return null;
   const s = state;
@@ -174,10 +256,11 @@ export function gradePicture(src: CanvasImageSource, srcW: number, srcH: number,
   gl.viewport(0, 0, w, h);
   gl.uniform2f(s.loc.u_texel!, 1 / srcW, 1 / srcH);
   gl.uniform2f(s.loc.u_res!, w, h);
-  gl.uniform1f(s.loc.u_intensity!, g.filter ? g.intensity : 0);
+  gl.uniform1f(s.loc.u_intensity!, g?.filter ? g.intensity : 0);
   gl.uniform1f(s.loc.u_seed!, (seed * 61.7) % 97);
-  setParams(s, 'u_f', g.filter);
-  setParams(s, 'u_a', g.adjust);
+  setParams(s, 'u_f', g?.filter ?? null);
+  setParams(s, 'u_a', g?.adjust ?? null);
+  setKey(s, key, w);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.drawArrays(gl.TRIANGLES, 0, 3);

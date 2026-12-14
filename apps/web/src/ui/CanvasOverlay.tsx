@@ -6,6 +6,7 @@ import { beginGesture, editor, endGesture, gestureUpdate, getPlayhead, onPlayhea
 import { setPropAt } from '../state/keys';
 import { getMedia } from '../media/library';
 import { player } from '../engine/player';
+import { sampleClipColor, setKeyColor, stopPicking, usePicker } from '../state/chromaActions';
 
 /** Natural picture size used for on-canvas boxes (the stored size of the media file). */
 function picSize(c: Clip): { w: number; h: number } | null {
@@ -65,6 +66,8 @@ export function CanvasOverlay({ width }: { width: number }) {
   const project = useEditor((s) => s.project);
   const selection = useEditor((s) => s.selection);
   const inspectorTab = useEditor((s) => s.inspectorTab);
+  const pickId = usePicker((s) => s.clipId);
+  const [loupe, setLoupe] = useState<{ x: number; y: number; color: string | null } | null>(null);
   const [, tick] = useReducer((n: number) => n + 1, 0);
   const [guides, setGuides] = useState<Guides>({ v: false, h: false, angle: null });
   const ref = useRef<HTMLDivElement>(null);
@@ -95,6 +98,21 @@ export function CanvasOverlay({ width }: { width: number }) {
     ((sel.kind !== 'video' && sel.kind !== 'image') || picSize(sel));
   const box = showBox ? boxOf(project, sel, Math.min(t, sel.start + sel.duration - 1e-4)) : null;
   const locked = !!track?.locked;
+  const picking = !!sel && pickId === sel.id && inspectorTab === 'cutout';
+  useEffect(() => {
+    if (!picking) {
+      setLoupe(null);
+      return;
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        stopPicking();
+      }
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, [picking]);
   const mask = box && sel && inspectorTab === 'mask' ? maskAt(sel, Math.min(Math.max(0, t - sel.start), sel.duration)) : null;
 
   const toProject = (clientX: number, clientY: number) => {
@@ -332,6 +350,35 @@ export function CanvasOverlay({ width }: { width: number }) {
             </>
           )}
           {guides.angle !== null && <div className="cv-angle">{guides.angle}°</div>}
+        </div>
+      )}
+      {picking && sel && (
+        <div
+          className="cv-picker"
+          data-testid="key-picker"
+          onPointerMove={(e) => {
+            const pt = toProject(e.clientX, e.clientY);
+            setLoupe({ x: pt.x * k, y: pt.y * k, color: sampleClipColor(project, sel, pt.x, pt.y) });
+          }}
+          onPointerLeave={() => setLoupe(null)}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.button !== 0) return;
+            const pt = toProject(e.clientX, e.clientY);
+            const color = sampleClipColor(project, sel, pt.x, pt.y);
+            if (!color) return;
+            player.pause();
+            setKeyColor(sel.id, color);
+            stopPicking();
+          }}
+        >
+          {loupe && (
+            <div className={'cv-loupe' + (loupe.color ? '' : ' off')} style={{ left: loupe.x, top: loupe.y }}>
+              <span style={{ background: loupe.color ?? 'transparent' }} />
+            </div>
+          )}
+          <div className="cv-picker-tip">Click the colour to remove</div>
         </div>
       )}
       {mask && sel && box && (

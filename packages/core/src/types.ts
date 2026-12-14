@@ -1,6 +1,7 @@
 /** Clipora project model. Times are in seconds unless a name says otherwise. */
 
 import type { ClipMask, MaskKey } from './mask';
+import type { ClipChroma } from './chroma';
 
 export type Id = string;
 
@@ -142,6 +143,8 @@ export interface Clip {
   effect?: ClipEffect;
   /** Shows only part of a video or photo clip. */
   mask?: ClipMask;
+  /** Chroma key: one colour taken out of the picture. */
+  chroma?: ClipChroma;
   /** Adjust sliders that differ from 0. Video, pictures and adjustment layers. */
   adjust?: Partial<Record<AdjustKey, Animated>>;
 }

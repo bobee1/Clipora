@@ -2006,3 +2006,86 @@ input[type='range']::-moz-range-thumb {
 .cv-mask-handle.size.h {
   cursor: ns-resize;
 }
+
+/* ---------- chroma key ---------- */
+.key-color-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.key-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+}
+.key-pick.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.key-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.key-hex {
+  width: 84px;
+  font-family: var(--mono, monospace);
+  text-transform: lowercase;
+}
+.key-native {
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.cv-picker {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  z-index: 5;
+}
+.cv-picker-tip {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.cv-loupe {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+.cv-loupe span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+.cv-loupe::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.cv-loupe.off {
+  opacity: 0.4;
+}

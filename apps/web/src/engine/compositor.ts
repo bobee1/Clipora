@@ -4,6 +4,7 @@ import {
   gradeAt,
   isLayerKind,
   maskAt,
+  chromaAt,
   type MaskState,
   NEUTRAL,
   transitionAt,
@@ -15,6 +16,7 @@ import {
 import { layoutText, drawText } from './text';
 import { drawTransition } from './transitions';
 import { cssGrade, gradePicture } from './grade';
+import { keyOnCpu } from './chroma';
 import { effectPass } from './effects';
 import { featherPx, paintMask } from './mask';
 
@@ -124,13 +126,16 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
     drawText(ctx, clip.text, k, undefined, box.reveal);
   } else if (pic) {
     const g = gradeAt(clip, t - clip.start);
-    const graded = g ? gradePicture(pic.el, pic.w, pic.h, w, h, g, t) : null;
+    const key = chromaAt(clip);
+    const graded = g || key ? gradePicture(pic.el, pic.w, pic.h, w, h, g, t, key) : null;
+    // Without WebGL2: the key on the CPU, and the grade as a CSS filter.
+    const img = graded ?? (key ? keyOnCpu(pic.el, w, h, key) : null) ?? pic.el;
+    const css = !graded && g ? cssGrade(g) : null;
     const m = maskAt(clip, t - clip.start);
-    if (m) drawMasked(ctx, graded ?? pic.el, !graded && g ? cssGrade(g) : null, m, w, h);
-    else if (graded) ctx.drawImage(graded, -w / 2, -h / 2, w, h);
+    if (m) drawMasked(ctx, img, css, m, w, h);
     else {
-      if (g) ctx.filter = (ctx.filter && ctx.filter !== 'none' ? ctx.filter + ' ' : '') + cssGrade(g);
-      ctx.drawImage(pic.el, -w / 2, -h / 2, w, h);
+      if (css) ctx.filter = (ctx.filter && ctx.filter !== 'none' ? ctx.filter + ' ' : '') + css;
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
     }
   }
   ctx.restore();
