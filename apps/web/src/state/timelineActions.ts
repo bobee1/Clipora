@@ -243,6 +243,10 @@ export async function freezeFrame(): Promise<void> {
     if (c.adjust) still.adjust = clone(c.adjust);
     if (c.mask) still.mask = clone(c.mask);
     if (c.chroma) still.chroma = clone(c.chroma);
+    if (c.crop) still.crop = clone(c.crop);
+    if (c.flipH) still.flipH = true;
+    if (c.flipV) still.flipV = true;
+    if (c.background) still.background = clone(c.background);
     const main = mainTrack(p).id;
     if (c.trackId === main && magnetOn(p)) {
       splitClip(p, c.id, t);

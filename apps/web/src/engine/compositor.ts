@@ -10,9 +10,12 @@ import {
   transitionAt,
   valueAt,
   visualStackAt,
+  backgroundFor,
   type Clip,
   type Project,
 } from '@clipora/core';
+import { patternById } from './backgrounds';
+import { getMedia } from '../media/library';
 import { layoutText, drawText } from './text';
 import { drawTransition } from './transitions';
 import { cssGrade, gradePicture } from './grade';
@@ -69,8 +72,11 @@ export function baseSize(p: Project, clip: Clip, pic: { w: number; h: number } |
     return { w: h * a, h };
   }
   if (clip.kind === 'color' || !pic || !pic.w || !pic.h) return { w: p.width, h: p.height };
-  const s = Math.min(p.width / pic.w, p.height / pic.h);
-  return { w: pic.w * s, h: pic.h * s };
+  // A cropped clip fits the canvas by the shape of the part it keeps.
+  const pw = pic.w * (clip.crop?.w ?? 1);
+  const ph = pic.h * (clip.crop?.h ?? 1);
+  const s = Math.min(p.width / pw, p.height / ph);
+  return { w: pw * s, h: ph * s };
 }
 
 /** `animated: false` gives the clip's own box, before its animation: what editing handles change. */
@@ -93,26 +99,65 @@ export function clipBox(p: Project, clip: Clip, t: number, pic: { w: number; h: 
   };
 }
 
-function drawBackground(ctx: Ctx2D, p: Project, t: number, W: number, H: number, src: FrameSource, k: number, main: Clip | undefined) {
-  ctx.fillStyle = p.background.kind === 'color' ? p.background.color : '#000';
-  ctx.fillRect(0, 0, W, H);
-  if (p.background.kind !== 'blur' || !main || (main.kind !== 'video' && main.kind !== 'image')) return;
-  const pic = src.picture(main, t);
-  if (!pic || !pic.w || !pic.h) return;
-  const s = Math.max(W / pic.w, H / pic.h) * 1.08;
-  ctx.save();
-  ctx.filter = `blur(${Math.round(p.background.blur * k)}px) brightness(0.8)`;
+/** A clip's picture with its crop applied: the kept part, in source pixels. */
+function cropped(clip: Clip, pic: Picture): Picture {
+  const c = clip.crop;
+  if (!c) return pic;
+  const sx = c.x * pic.w;
+  const sy = c.y * pic.h;
+  const sw = Math.max(1, c.w * pic.w);
+  const sh = Math.max(1, c.h * pic.h);
+  const f = Math.min(1, MASK_MAX / Math.max(sw, sh));
+  const out = layer(5, Math.max(1, Math.round(sw * f)), Math.max(1, Math.round(sh * f)));
+  out.ctx.drawImage(pic.el, sx, sy, sw, sh, 0, 0, out.canvas.width, out.canvas.height);
+  return { el: out.canvas, w: sw, h: sh };
+}
+
+/** Draws a picture to cover the whole frame. */
+function cover(ctx: Ctx2D, pic: Picture, W: number, H: number, grow = 1): void {
+  const s = Math.max(W / pic.w, H / pic.h) * grow;
   ctx.drawImage(pic.el, (W - pic.w * s) / 2, (H - pic.h * s) / 2, pic.w * s, pic.h * s);
+}
+
+function drawBackground(ctx: Ctx2D, p: Project, t: number, W: number, H: number, src: FrameSource, k: number, main: Clip | undefined) {
+  const bg = backgroundFor(p, main);
+  ctx.fillStyle = bg.kind === 'color' ? bg.color : '#000';
+  ctx.fillRect(0, 0, W, H);
+  if (bg.kind === 'pattern') {
+    const pat = patternById(bg.pattern);
+    if (!pat) return;
+    ctx.save();
+    pat.draw(ctx, W, H);
+    ctx.restore();
+    return;
+  }
+  if (bg.kind === 'image') {
+    const img = getMedia(bg.mediaId)?.image;
+    if (!img || !img.width || !img.height) return;
+    ctx.save();
+    if (bg.blur > 0) ctx.filter = `blur(${Math.round(bg.blur * k * 0.5)}px)`;
+    cover(ctx, { el: img, w: img.width, h: img.height }, W, H, bg.blur > 0 ? 1.06 : 1);
+    ctx.restore();
+    return;
+  }
+  if (bg.kind !== 'blur' || !main || (main.kind !== 'video' && main.kind !== 'image')) return;
+  const raw = src.picture(main, t);
+  if (!raw || !raw.w || !raw.h) return;
+  const pic = cropped(main, raw);
+  ctx.save();
+  ctx.filter = `blur(${Math.round(bg.blur * k)}px) brightness(0.8)`;
+  cover(ctx, pic, W, H, 1.08);
   ctx.restore();
 }
 
 /** Draws one clip at timeline time t, with its transform and animation. */
 function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSource, k: number): void {
   if (isLayerKind(clip.kind)) return;
-  const pic = clip.kind === 'video' || clip.kind === 'image' ? src.picture(clip, t) : null;
-  if ((clip.kind === 'video' || clip.kind === 'image') && !pic) return;
-  const box = clipBox(p, clip, t, pic);
+  const raw = clip.kind === 'video' || clip.kind === 'image' ? src.picture(clip, t) : null;
+  if ((clip.kind === 'video' || clip.kind === 'image') && !raw) return;
+  const box = clipBox(p, clip, t, raw);
   if (box.opacity <= 0 || box.w <= 0 || box.h <= 0 || box.wipe <= 0) return;
+  const pic = raw && clip.crop ? cropped(clip, raw) : raw;
   ctx.save();
   ctx.globalAlpha = box.opacity;
   ctx.translate(box.cx * k, box.cy * k);
@@ -125,6 +170,8 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
     ctx.rect(-w / 2 - w, -h / 2 - h, w + w * box.wipe, h * 3);
     ctx.clip();
   }
+  // Mirror and flip turn the picture over inside its box, after the wipe so a wipe still runs left to right.
+  if (clip.flipH || clip.flipV) ctx.scale(clip.flipH ? -1 : 1, clip.flipV ? -1 : 1);
   if (box.blur > 0.05) ctx.filter = `blur(${(box.blur * k).toFixed(2)}px)`;
   if (clip.kind === 'color') {
     ctx.fillStyle = clip.color ?? '#000';

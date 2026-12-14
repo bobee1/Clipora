@@ -1,5 +1,6 @@
 import {
   addClip,
+  backgroundUsesMedia,
   clipById,
   clipEnd,
   createClip,
@@ -299,12 +300,13 @@ export function selectAll(): void {
 }
 
 export function mediaInUse(mediaId: string): boolean {
-  return editor.get().project.clips.some((c) => c.mediaId === mediaId);
+  const p = editor.get().project;
+  return p.clips.some((c) => c.mediaId === mediaId) || backgroundUsesMedia(p, mediaId);
 }
 
 export async function removeMedia(mediaId: string): Promise<void> {
   if (mediaInUse(mediaId)) {
-    toast('This file is on the timeline. Delete its clips first.');
+    toast(editor.get().project.clips.some((c) => c.mediaId === mediaId) ? 'This file is on the timeline. Delete its clips first.' : 'This picture is a canvas background. Pick another background first.');
     return;
   }
   const { removeFromLibrary } = await import('../media/library');

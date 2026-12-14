@@ -186,6 +186,24 @@ export interface Clip {
   chroma?: ClipChroma;
   /** Adjust sliders that differ from 0. Video, pictures and adjustment layers. */
   adjust?: Partial<Record<AdjustKey, Animated>>;
+  /** The part of the source picture that is kept. Video and pictures. */
+  crop?: ClipCrop;
+  /** Mirrored left to right. */
+  flipH?: true;
+  /** Upside down. */
+  flipV?: true;
+  /** A main track clip's own canvas background; missing uses the project's. */
+  background?: Background;
+}
+
+/** A crop rectangle as shares of the source picture (0 to 1), with the ratio picked for it. */
+export interface ClipCrop {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** The ratio button it was made with: 'free', 'original' or a ratio such as '9:16'. */
+  ratio?: string;
 }
 
 /** A video effect on an effect clip: how strong it is and how fast it moves, each 0 to 1. */
@@ -228,9 +246,13 @@ export interface Track {
 export type Ratio = '16:9' | '9:16' | '1:1' | '4:3' | '3:4' | '4:5' | '21:9' | '2:1';
 
 export interface Background {
-  kind: 'blur' | 'color';
+  kind: 'blur' | 'color' | 'image' | 'pattern';
   color: string;
   blur: number;
+  /** For 'image': a picture from the media library, drawn to fill the canvas. */
+  mediaId?: Id;
+  /** For 'pattern': which of Clipora's drawn backgrounds. */
+  pattern?: string;
 }
 
 export interface Project {

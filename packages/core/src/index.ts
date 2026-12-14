@@ -11,3 +11,4 @@ export * from './mask';
 export * from './chroma';
 export * from './speed';
 export * from './audio';
+export * from './frame';

@@ -19,6 +19,7 @@ import { Player } from './Player';
 import { Inspector } from './Inspector';
 import { Timeline } from './Timeline';
 import { ExportDialog } from './ExportDialog';
+import { CropHost } from './CropDialog';
 import { currentDrag } from './dnd';
 
 const TL_KEY = 'clipora.timelineHeight';
@@ -189,6 +190,7 @@ export function Editor() {
         <Timeline />
       </div>
       {exporting && <ExportDialog onClose={() => setExporting(false)} />}
+      <CropHost />
       {dropping && <div className="drop-overlay">Drop to add to your project</div>}
     </div>
   );

@@ -46,6 +46,7 @@ import {
   useReverseJob,
 } from '../state/timelineActions';
 import { Markers } from './Markers';
+import { flipSelection, openCrop, rotateSelection } from '../state/frameActions';
 import { canSeparate, separateAudio, soundClipAt, startVoiceover, toggleBeatAtPlayhead, useRec } from '../state/audioActions';
 import { getMedia, mediaDuration } from '../media/library';
 import { player } from '../engine/player';
@@ -81,6 +82,9 @@ import {
   IconDeleteLeft,
   IconDeleteRight,
   IconFreeze,
+  IconCrop,
+  IconMirror,
+  IconRotate,
   IconReverse,
   IconMarker,
   IconMainMagnet,
@@ -677,6 +681,15 @@ export function Timeline() {
             Stop
           </button>
         )}
+        <button className="icon-btn" onClick={openCrop} disabled={empty} aria-label="Crop" title="Crop the selected video or photo">
+          <IconCrop />
+        </button>
+        <button className="icon-btn" onClick={() => flipSelection('h')} disabled={empty} aria-label="Mirror" title="Mirror the selected clip left to right">
+          <IconMirror />
+        </button>
+        <button className="icon-btn" onClick={rotateSelection} disabled={empty} aria-label="Rotate 90°" title="Turn the selected clip a quarter turn">
+          <IconRotate />
+        </button>
         <button className="icon-btn" onClick={addMarkerAtPlayhead} disabled={empty} aria-label="Add marker" title="Add a marker at the playhead (M with nothing selected)">
           <IconMarker />
         </button>

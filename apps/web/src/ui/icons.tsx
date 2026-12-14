@@ -340,3 +340,30 @@ export const IconPaste = (p: P) => (
     <path d="M9 4V3h6v1M9 10h6M9 14h6" />
   </I>
 );
+export const IconCrop = (p: P) => (
+  <I {...p}>
+    <path d="M6 2v14a2 2 0 0 0 2 2h14" />
+    <path d="M2 6h14a2 2 0 0 1 2 2v14" />
+  </I>
+);
+export const IconMirror = (p: P) => (
+  <I {...p}>
+    <path d="M12 3v18" strokeDasharray="2 2.5" />
+    <path d="M9 7L4 17h5z" />
+    <path d="M15 7l5 10h-5z" />
+  </I>
+);
+export const IconFlipV = (p: P) => (
+  <I {...p}>
+    <path d="M3 12h18" strokeDasharray="2 2.5" />
+    <path d="M7 9L17 4v5z" />
+    <path d="M7 15l10 5v-5z" />
+  </I>
+);
+export const IconRotate = (p: P) => (
+  <I {...p}>
+    <path d="M20 12a8 8 0 1 1-2.3-5.6" />
+    <path d="M20 4v4h-4" />
+    <rect x="9" y="10" width="6" height="6" rx="1" />
+  </I>
+);

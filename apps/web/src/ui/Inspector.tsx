@@ -43,6 +43,7 @@ import { AdjustSection } from './GradePanel';
 import { EffectSection } from './EffectsPanel';
 import { MaskSection } from './MaskPanel';
 import { ChromaSection } from './ChromaPanel';
+import { BackgroundEditor, BackgroundSection, FrameSection } from './FramePanel';
 import { useEffect, useState } from 'react';
 
 function usePlayheadTick(): number {
@@ -180,21 +181,9 @@ function ProjectPanel() {
       <div className="insp-section">
         <h4>Background</h4>
         <p className="muted" style={{ margin: '2px 0 8px', fontSize: 12 }}>
-          Fills the space around media that doesn't match the canvas shape.
+          Fills the space around media that doesn't match the canvas shape. A clip can have its own in its Basic tab.
         </p>
-        <div className="seg">
-          <button className={p.background.kind === 'blur' ? 'on' : ''} onClick={() => edit((d) => void (d.background.kind = 'blur'))}>
-            Blur
-          </button>
-          <button className={p.background.kind === 'color' ? 'on' : ''} onClick={() => edit((d) => void (d.background.kind = 'color'))}>
-            Color
-          </button>
-        </div>
-        {p.background.kind === 'blur' ? (
-          <SliderField label="Blur" value={p.background.blur} min={4} max={80} step={1} apply={(d, v) => void (d.background.blur = v)} />
-        ) : (
-          <ColorField label="Color" value={p.background.color} apply={(d, v) => void (d.background.color = v)} />
-        )}
+        <BackgroundEditor clipId={null} />
       </div>
       <div className="insp-section">
         <h4>Frame rate</h4>
@@ -640,13 +629,16 @@ export function Inspector() {
               </div>
             )}
             <TransformSection c={clip} t={t} />
+            {(clip.kind === 'video' || clip.kind === 'image') && <FrameSection c={clip} />}
             {(clip.kind === 'image' || clip.kind === 'color' || clip.kind === 'text') && <DurationSection c={clip} />}
+            <BackgroundSection c={clip} />
           </>
         )}
         {clip && active === 'sticker' && (
           <>
             <StickerSection c={clip} />
             <TransformSection c={clip} t={t} />
+            <FrameSection c={clip} />
             <DurationSection c={clip} />
           </>
         )}
