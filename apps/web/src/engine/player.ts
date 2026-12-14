@@ -94,6 +94,29 @@ class Player {
     this.dirty = true;
   }
 
+  private stopRange: (() => void) | null = null;
+
+  /** Plays from t0 and stops at t1, for previewing a stretch such as an animation. */
+  playRange(t0: number, t1: number): void {
+    this.stopRange?.();
+    this.pause();
+    setPlayhead(Math.max(0, t0));
+    this.play();
+    const off = onPlayhead((t) => {
+      if (!editor.get().playing) return done();
+      if (t >= t1) {
+        this.pause();
+        setPlayhead(t1);
+        done();
+      }
+    });
+    const done = () => {
+      off();
+      if (this.stopRange === done) this.stopRange = null;
+    };
+    this.stopRange = done;
+  }
+
   toggle(): void {
     if (editor.get().playing) this.pause();
     else this.play();

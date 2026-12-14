@@ -264,6 +264,11 @@ export function splitClip(p: Project, id: Id, t: number): Clip | null {
   right.duration = clipEnd(c) - t;
   if (c.kind === 'video' || c.kind === 'audio') right.inPoint = c.inPoint + local * c.speed;
   right.fadeIn = 0;
+  // The left half keeps the entrance, the right half keeps the exit.
+  if (c.anim?.out) delete c.anim.out;
+  if (right.anim?.in) delete right.anim.in;
+  if (c.anim && !Object.keys(c.anim).length) delete c.anim;
+  if (right.anim && !Object.keys(right.anim).length) delete right.anim;
   c.duration = local;
   c.fadeOut = 0;
   c.fadeIn = Math.min(c.fadeIn, c.duration);

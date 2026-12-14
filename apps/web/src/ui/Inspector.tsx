@@ -32,6 +32,7 @@ import { ColorField, Field, KeyButton, RatioShape, SliderField, type KeyframeCon
 import { player } from '../engine/player';
 import { keyTime } from '../state/keys';
 import { TEXT_LOOKS, lookPreviewCss } from './textStyles';
+import { AnimationSection } from './AnimationPanel';
 import { useEffect, useState } from 'react';
 
 function usePlayheadTick(): number {
@@ -583,16 +584,24 @@ function tabsFor(c: Clip): TabDef[] {
     case 'video':
       return [
         { id: 'video', label: 'Video' },
+        { id: 'anim', label: 'Animation' },
         { id: 'audio', label: 'Audio' },
         { id: 'speed', label: 'Speed' },
       ];
     case 'image':
-      return [{ id: 'video', label: 'Picture' }];
+      return [
+        { id: 'video', label: 'Picture' },
+        { id: 'anim', label: 'Animation' },
+      ];
     case 'color':
-      return [{ id: 'video', label: 'Color' }];
+      return [
+        { id: 'video', label: 'Color' },
+        { id: 'anim', label: 'Animation' },
+      ];
     case 'text':
       return [
         { id: 'text', label: 'Text' },
+        { id: 'anim', label: 'Animation' },
         { id: 'video', label: 'Basic' },
       ];
     case 'audio':
@@ -646,6 +655,7 @@ export function Inspector() {
           </>
         )}
         {clip && active === 'text' && clip.text && <TextSection c={clip} />}
+        {clip && active === 'anim' && <AnimationSection key={clip.id} c={clip} />}
         {clip && active === 'audio' && <AudioSection c={clip} t={t} />}
         {clip && active === 'speed' && <SpeedSection c={clip} />}
       </div>

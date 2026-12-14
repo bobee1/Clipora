@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import { ANIMATED_PROPS, clipById, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
+import { ANIMATED_PROPS, animById, clipById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
 import { getMedia } from '../media/library';
 import { beginGesture, editor, endGesture, gestureUpdate, useEditor } from '../state/editor';
 import { player } from '../engine/player';
@@ -157,6 +157,23 @@ function Fades({ clip, zoom }: { clip: Clip; zoom: number }) {
   );
 }
 
+/** Bands along the bottom of a clip showing where its in, out, combo and loop animations run. */
+function AnimMarks({ clip, zoom }: { clip: Clip; zoom: number }) {
+  const a = clip.anim;
+  if (!a) return null;
+  const io = inOutSeconds(clip);
+  const name = (id?: string) => (id ? animById(id)?.name ?? '' : '');
+  const loop = a.loop && clip.kind === 'text';
+  return (
+    <>
+      {a.combo && <span className="anim-mark combo" style={{ left: 0, right: 0 }} title={`Combo: ${name(a.combo.id)}`} />}
+      {loop && <span className="anim-mark loop" style={{ left: 0, right: 0 }} title={`Loop: ${name(a.loop!.id)}`} />}
+      {io.in > 0 && <span className="anim-mark in" style={{ left: 0, width: io.in * zoom }} title={`In: ${name(a.in?.id)}`} />}
+      {io.out > 0 && <span className="anim-mark out" style={{ right: 0, width: io.out * zoom }} title={`Out: ${name(a.out?.id)}`} />}
+    </>
+  );
+}
+
 export const ClipView = memo(function ClipView(p: ClipViewProps) {
   useEditor((s) => s.mediaVersion);
   const { clip, zoom, y, h } = p;
@@ -185,6 +202,7 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
         <Waveform clip={clip} height={clip.kind === 'video' ? '34%' : '78%'} color={clip.kind === 'video' ? 'rgba(170,220,255,.75)' : 'rgba(150,255,200,.8)'} />
       )}
       {(clip.kind === 'audio' || clip.kind === 'video') && <Fades clip={clip} zoom={zoom} />}
+      {clip.kind !== 'audio' && <AnimMarks clip={clip} zoom={zoom} />}
       <div className="clip-label">
         {clip.kind === 'text' && <IconText size={12} />}
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{clip.kind === 'text' ? clip.text?.content.split('\n')[0] : clip.name}</span>

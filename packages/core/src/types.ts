@@ -114,6 +114,23 @@ export interface Clip {
   fadeOut: number;
   text?: TextStyle;
   color?: string;
+  /** Preset movements: in at the start, out at the end, combo over the whole clip, loop repeating (text). */
+  anim?: ClipAnimations;
+}
+
+/** A chosen animation preset and how long it runs, in seconds (for a loop: one cycle). */
+export interface AnimRef {
+  id: string;
+  duration: number;
+}
+
+export interface ClipAnimations {
+  in?: AnimRef;
+  out?: AnimRef;
+  /** Runs over the whole clip and replaces in and out. */
+  combo?: AnimRef;
+  /** Repeats through the clip; text only. Works with in and out. */
+  loop?: AnimRef;
 }
 
 export type TrackKind = 'main' | 'overlay' | 'audio';

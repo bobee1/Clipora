@@ -118,8 +118,14 @@ export function layoutText(ctx: Ctx2D, s: TextStyle, k: number): TextLayout {
   };
 }
 
-/** Draws text centred on (0,0). */
-export function drawText(ctx: Ctx2D, s: TextStyle, k: number, L: TextLayout = layoutText(ctx, s, k)): void {
+/**
+ * Draws text centred on (0,0). `reveal` (0 to 1) draws only the first share of the letters, for typing animations;
+ * the layout stays that of the whole text so nothing shifts as letters appear.
+ */
+export function drawText(ctx: Ctx2D, s: TextStyle, k: number, L: TextLayout = layoutText(ctx, s, k), reveal = 1): void {
+  const total = L.glyphs ? L.glyphs.length : L.lines.reduce((n, l) => n + [...l].length, 0);
+  const shown = reveal >= 1 ? total : Math.floor(total * Math.max(0, reveal) + 1e-9);
+  if (shown <= 0) return;
   const px = s.size * k;
   const spacing = s.letterSpacing * k;
   ctx.font = L.font;
@@ -143,7 +149,7 @@ export function drawText(ctx: Ctx2D, s: TextStyle, k: number, L: TextLayout = la
     if (L.glyphs) {
       ctx.textAlign = 'center';
       setSpacing(ctx, 0);
-      for (const g of L.glyphs) {
+      for (const g of L.glyphs.slice(0, shown)) {
         ctx.save();
         ctx.translate(g.x, g.y);
         ctx.rotate(g.rot);
@@ -157,10 +163,26 @@ export function drawText(ctx: Ctx2D, s: TextStyle, k: number, L: TextLayout = la
     setSpacing(ctx, spacing);
     // Canvas adds the spacing after every letter, the last one too; move centred and right-aligned lines back by it.
     const shift = spacing === 0 ? 0 : s.align === 'center' ? spacing / 2 : s.align === 'right' ? spacing : 0;
+    let left2 = shown;
     L.lines.forEach((line, i) => {
+      if (left2 <= 0) return;
+      const chars = [...line];
       const y = top + i * L.lineHeight;
-      if (mode === 'fill') ctx.fillText(line, xFor + shift, y);
-      else ctx.strokeText(line, xFor + shift, y);
+      if (chars.length <= left2) {
+        left2 -= chars.length;
+        if (mode === 'fill') ctx.fillText(line, xFor + shift, y);
+        else ctx.strokeText(line, xFor + shift, y);
+        return;
+      }
+      // Part of a line: draw from where the whole line's first letter sits.
+      const part = chars.slice(0, left2).join('');
+      left2 = 0;
+      const ink = L.widths[i]! - spacing;
+      const x0 = s.align === 'left' ? left : s.align === 'right' ? right - ink : -ink / 2;
+      ctx.textAlign = 'left';
+      if (mode === 'fill') ctx.fillText(part, x0, y);
+      else ctx.strokeText(part, x0, y);
+      ctx.textAlign = s.align;
     });
   };
 
@@ -206,9 +228,22 @@ export function drawText(ctx: Ctx2D, s: TextStyle, k: number, L: TextLayout = la
 
   if (s.underline && !L.glyphs) {
     ctx.fillStyle = s.color;
-    L.lines.forEach((_line, i) => {
+    let left3 = shown;
+    L.lines.forEach((line, i) => {
+      if (left3 <= 0) return;
+      const chars = [...line];
       const y = top + i * L.lineHeight;
-      const w = Math.max(0, L.widths[i]! - spacing);
+      const full = Math.max(0, L.widths[i]! - spacing);
+      let w = full;
+      if (chars.length > left3) {
+        setSpacing(ctx, spacing);
+        w = Math.max(0, ctx.measureText(chars.slice(0, left3).join('')).width - spacing);
+        const x0 = s.align === 'left' ? left : s.align === 'right' ? right - full : -full / 2;
+        ctx.fillRect(x0, y + px * 0.42, w, Math.max(1, px * 0.06));
+        left3 = 0;
+        return;
+      }
+      left3 -= chars.length;
       const x0 = s.align === 'left' ? left : s.align === 'right' ? right - w : -w / 2;
       ctx.fillRect(x0, y + px * 0.42, w, Math.max(1, px * 0.06));
     });

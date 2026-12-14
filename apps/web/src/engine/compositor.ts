@@ -1,4 +1,6 @@
 import {
+  animAt,
+  NEUTRAL,
   valueAt,
   visualStackAt,
   type Clip,
@@ -27,6 +29,10 @@ export interface ClipBox {
   h: number;
   rotation: number;
   opacity: number;
+  /** From the clip's animation: blur in project pixels, share shown from the left, share of letters shown. */
+  blur: number;
+  wipe: number;
+  reveal: number;
 }
 
 let measureCtx: CanvasRenderingContext2D | null = null;
@@ -46,18 +52,23 @@ export function baseSize(p: Project, clip: Clip, pic: { w: number; h: number } |
   return { w: pic.w * s, h: pic.h * s };
 }
 
-export function clipBox(p: Project, clip: Clip, t: number, pic: { w: number; h: number } | null): ClipBox {
+/** `animated: false` gives the clip's own box, before its animation: what editing handles change. */
+export function clipBox(p: Project, clip: Clip, t: number, pic: { w: number; h: number } | null, animated = true): ClipBox {
   const lt = t - clip.start;
   const tr = clip.transform;
-  const scale = valueAt(tr.scale, lt);
+  const a = animated ? animAt(clip, lt) : NEUTRAL;
+  const scale = valueAt(tr.scale, lt) * a.scale;
   const b = baseSize(p, clip, pic);
   return {
-    cx: p.width / 2 + valueAt(tr.x, lt) * p.width,
-    cy: p.height / 2 + valueAt(tr.y, lt) * p.height,
-    w: b.w * scale,
-    h: b.h * scale,
-    rotation: valueAt(tr.rotation, lt),
-    opacity: Math.max(0, Math.min(1, valueAt(tr.opacity, lt))),
+    cx: p.width / 2 + (valueAt(tr.x, lt) + a.dx) * p.width,
+    cy: p.height / 2 + (valueAt(tr.y, lt) + a.dy) * p.height,
+    w: b.w * Math.max(0, scale),
+    h: b.h * Math.max(0, scale),
+    rotation: valueAt(tr.rotation, lt) + a.rotation,
+    opacity: Math.max(0, Math.min(1, valueAt(tr.opacity, lt) * a.opacity)),
+    blur: a.blur,
+    wipe: Math.max(0, Math.min(1, a.wipe)),
+    reveal: Math.max(0, Math.min(1, a.reveal)),
   };
 }
 
@@ -87,20 +98,27 @@ export function renderFrame(ctx: Ctx2D, p: Project, t: number, W: number, H: num
     const pic = clip.kind === 'video' || clip.kind === 'image' ? src.picture(clip, t) : null;
     if ((clip.kind === 'video' || clip.kind === 'image') && !pic) continue;
     const box = clipBox(p, clip, t, pic);
-    if (box.opacity <= 0 || box.w <= 0 || box.h <= 0) continue;
+    if (box.opacity <= 0 || box.w <= 0 || box.h <= 0 || box.wipe <= 0) continue;
     ctx.save();
     ctx.globalAlpha = box.opacity;
     ctx.translate(box.cx * k, box.cy * k);
     if (box.rotation) ctx.rotate((box.rotation * Math.PI) / 180);
     const w = box.w * k;
     const h = box.h * k;
+    if (box.wipe < 1) {
+      // Generous above and below so outlines and shadows aren't cut; only the right side is held back.
+      ctx.beginPath();
+      ctx.rect(-w / 2 - w, -h / 2 - h, w + w * box.wipe, h * 3);
+      ctx.clip();
+    }
+    if (box.blur > 0.05) ctx.filter = `blur(${(box.blur * k).toFixed(2)}px)`;
     if (clip.kind === 'color') {
       ctx.fillStyle = clip.color ?? '#000';
       ctx.fillRect(-w / 2, -h / 2, w, h);
     } else if (clip.kind === 'text' && clip.text) {
       const scale = box.w / Math.max(1, baseSize(p, clip, null).w);
       ctx.scale(scale, scale);
-      drawText(ctx, clip.text, k);
+      drawText(ctx, clip.text, k, undefined, box.reveal);
     } else if (pic) {
       ctx.drawImage(pic.el, -w / 2, -h / 2, w, h);
     }

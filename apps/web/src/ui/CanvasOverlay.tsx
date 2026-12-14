@@ -17,6 +17,11 @@ function boxOf(p: Project, c: Clip, t: number) {
   return clipBox(p, c, t, picSize(c));
 }
 
+/** The clip's own box, without its animation, for the handles to change. */
+function ownBox(p: Project, c: Clip, t: number) {
+  return clipBox(p, c, t, picSize(c), false);
+}
+
 /** True if project point (x, y) falls inside the clip's rotated box at time t. */
 function hits(p: Project, c: Clip, t: number, x: number, y: number): boolean {
   if (c.kind === 'audio') return false;
@@ -127,7 +132,7 @@ export function CanvasOverlay({ width }: { width: number }) {
 
   const startMove = (e: React.PointerEvent, c: Clip) => {
     const p0 = toProject(e.clientX, e.clientY);
-    const b = boxOf(project, c, getPlayhead());
+    const b = ownBox(project, c, getPlayhead());
     const ox = b.cx - p0.x;
     const oy = b.cy - p0.y;
     const fps = project.fps;
@@ -148,7 +153,7 @@ export function CanvasOverlay({ width }: { width: number }) {
   };
 
   const startScale = (e: React.PointerEvent, c: Clip) => {
-    const b = boxOf(project, c, getPlayhead());
+    const b = ownBox(project, c, getPlayhead());
     const p0 = toProject(e.clientX, e.clientY);
     const d0 = Math.max(1, Math.hypot(p0.x - b.cx, p0.y - b.cy));
     const nat = baseSize(project, c, picSize(c));
@@ -161,7 +166,7 @@ export function CanvasOverlay({ width }: { width: number }) {
   };
 
   const startRotate = (e: React.PointerEvent, c: Clip) => {
-    const b = boxOf(project, c, getPlayhead());
+    const b = ownBox(project, c, getPlayhead());
     const p0 = toProject(e.clientX, e.clientY);
     const a0 = (Math.atan2(p0.y - b.cy, p0.x - b.cx) * 180) / Math.PI;
     const r0 = b.rotation;
