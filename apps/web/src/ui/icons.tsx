@@ -271,3 +271,24 @@ export const IconSpeed = (p: P) => (
     <circle cx="12" cy="14" r="1.2" fill="currentColor" stroke="none" />
   </I>
 );
+export const IconMic = (p: P) => (
+  <I {...p}>
+    <rect x="9" y="3.5" width="6" height="11" rx="3" />
+    <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5M9 20.5h6" />
+  </I>
+);
+/** A small flag on a pole: a beat mark. */
+export const IconBeat = (p: P) => (
+  <I {...p}>
+    <path d="M6 20.5V4" />
+    <path d="M6 4.5h10l-2.5 3.5L16 11.5H6" />
+    <circle cx="6" cy="20.5" r="1.4" fill="currentColor" stroke="none" />
+  </I>
+);
+/** A film frame with its sound wave splitting off below. */
+export const IconSeparate = (p: P) => (
+  <I {...p}>
+    <rect x="3.5" y="3.5" width="17" height="8" rx="1.5" />
+    <path d="M3.5 17.5h2l1.5-2.5 2 5 2-6 2 6 2-5 1.5 2.5h2" />
+  </I>
+);

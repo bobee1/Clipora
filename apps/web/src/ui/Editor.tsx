@@ -1,3 +1,4 @@
+import { toggleBeatAtPlayhead } from '../state/audioActions';
 import { useEffect, useRef, useState } from 'react';
 import { clipEnd, projectDuration } from '@clipora/core';
 import { editor, getPlayhead, redo, select, toast, undo } from '../state/editor';
@@ -79,6 +80,7 @@ export function Editor() {
       else if (k === 'end') step(1e9);
       else if (k === 'escape') select([]);
       else if (mod && k === 'e') setExporting(true);
+      else if (!mod && k === 'm') toggleBeatAtPlayhead();
       else handled = false;
       if (handled) e.preventDefault();
     };

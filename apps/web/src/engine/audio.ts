@@ -1,5 +1,7 @@
-import { clipEnd, hasKeys, sourceTime, speedAt, valueAt, type Clip, type Project } from '@clipora/core';
+import { clipEnd, hasKeys, normalizeGain, sourceTime, speedAt, valueAt, voicePitch, type Clip, type Project } from '@clipora/core';
 import { needsStretch, stretchedFor } from './stretch';
+import { clipRms, denoised } from './cleanup';
+import { buildVoice } from './voice';
 
 /** Gain of a clip at clip-local time lt: its volume curve times its fades. */
 export function clipGain(c: Clip, lt: number): number {
@@ -26,31 +28,32 @@ export function scheduleAudio(
   when: number,
   bufferFor: (c: Clip) => AudioBuffer | undefined,
 ): Scheduled {
-  const nodes: AudioBufferSourceNode[] = [];
+  const nodes: AudioScheduledSourceNode[] = [];
   const muted = new Set(p.tracks.filter((t) => t.muted).map((t) => t.id));
   for (const c of p.clips) {
     if (c.kind !== 'audio' && c.kind !== 'video') continue;
-    if (muted.has(c.trackId) || clipEnd(c) <= from) continue;
-    const buf = bufferFor(c);
-    if (!buf) continue;
+    if (c.muted || muted.has(c.trackId) || clipEnd(c) <= from) continue;
+    const raw = bufferFor(c);
+    if (!raw) continue;
+    const buf = c.denoise ? denoised(raw, c.denoise) : raw;
     const localStart = Math.max(0, from - c.start);
     const startAt = when + Math.max(0, c.start - from);
     const span = c.duration - localStart;
     if (span <= 0) continue;
     const src = ctx.createBufferSource();
+    const k = voicePitch(c);
     let offset: number;
-    let srcDur: number;
-    if (needsStretch(c)) {
-      // Rebuilt at timeline rate with its pitch kept: play it straight.
-      const st = stretchedFor(c, buf);
+    if (needsStretch(c) || k !== 1) {
+      // Rebuilt to line up with the timeline at rate k, so the pitch is kept (k = 1) or moved by the voice effect.
+      const st = stretchedFor(c, buf, k);
       src.buffer = st;
-      offset = localStart;
-      srcDur = Math.min(span, st.duration - offset);
+      src.playbackRate.value = k;
+      offset = localStart * k;
+      if (offset >= st.duration) continue;
     } else {
       src.buffer = buf;
       offset = sourceTime(c, c.start + localStart);
       if (offset >= buf.duration) continue;
-      srcDur = Math.min(sourceTime(c, clipEnd(c)) - offset, buf.duration - offset);
       if (c.speedCurve) {
         // The pitch follows the speed: the rate moves along the curve.
         const n = Math.max(2, Math.ceil(span * 60));
@@ -60,19 +63,28 @@ export function scheduleAudio(
         src.playbackRate.setValueCurveAtTime(rates, startAt, span);
       } else src.playbackRate.value = c.speed;
     }
-    if (srcDur <= 0) continue;
     const g = ctx.createGain();
+    const level = c.normalize ? normalizeGain(clipRms(c, buf)) : 1;
     const animated = hasKeys(c.volume) || c.fadeIn > 0 || c.fadeOut > 0;
     if (!animated) {
-      g.gain.value = clipGain(c, localStart);
+      g.gain.value = clipGain(c, localStart) * level;
     } else {
       const n = Math.max(2, Math.ceil(span * 100));
       const curve = new Float32Array(n);
-      for (let i = 0; i < n; i++) curve[i] = clipGain(c, localStart + (span * i) / (n - 1));
+      for (let i = 0; i < n; i++) curve[i] = clipGain(c, localStart + (span * i) / (n - 1)) * level;
       g.gain.value = curve[0]!;
       g.gain.setValueCurveAtTime(curve, startAt, span);
     }
-    src.connect(g).connect(dest);
+    if (c.voice) {
+      const v = buildVoice(ctx, c.voice);
+      src.connect(g).connect(v.input);
+      v.output.connect(dest);
+      for (const o of v.sources) {
+        o.start(startAt);
+        o.stop(startAt + span + v.tail);
+        nodes.push(o);
+      }
+    } else src.connect(g).connect(dest);
     src.start(startAt, offset);
     src.stop(startAt + span);
     nodes.push(src);

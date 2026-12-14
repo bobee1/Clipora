@@ -9,8 +9,8 @@ import { sourceTime, type Clip } from '@clipora/core';
 const cache = new WeakMap<AudioBuffer, Map<string, AudioBuffer>>();
 const MAX_KEEP = 24;
 
-function keyOf(c: Clip): string {
-  return JSON.stringify([c.inPoint, c.duration, c.speed, c.speedCurve?.points ?? null]);
+function keyOf(c: Clip, k: number): string {
+  return JSON.stringify([c.inPoint, c.duration, c.speed, c.speedCurve?.points ?? null, k]);
 }
 
 /** True when a clip's sound has to be stretched to keep its pitch. */
@@ -18,26 +18,29 @@ export function needsStretch(c: Clip): boolean {
   return c.pitch !== true && (!!c.speedCurve || Math.abs(c.speed - 1) > 1e-3);
 }
 
-/** The clip's whole sound at timeline rate (clip-local time 0 is sample 0), pitch kept. */
-export function stretchedFor(c: Clip, src: AudioBuffer): AudioBuffer {
+/**
+ * The clip's whole sound with its pitch kept, laid out so that played at `k` times normal rate it lines up with the
+ * timeline (clip-local time t is at buffer time t * k). k = 1 keeps the pitch; k > 1 raises it, k < 1 lowers it.
+ */
+export function stretchedFor(c: Clip, src: AudioBuffer, k = 1): AudioBuffer {
   let m = cache.get(src);
   if (!m) cache.set(src, (m = new Map()));
-  const key = keyOf(c);
+  const key = keyOf(c, k);
   const hit = m.get(key);
   if (hit) return hit;
-  const out = stretch(src, c);
+  const out = stretch(src, c, k);
   if (m.size >= MAX_KEEP) m.delete(m.keys().next().value!);
   m.set(key, out);
   return out;
 }
 
-function stretch(src: AudioBuffer, c: Clip): AudioBuffer {
+function stretch(src: AudioBuffer, c: Clip, k: number): AudioBuffer {
   const sr = src.sampleRate;
   const chans = src.numberOfChannels;
   const N = 2 * Math.round((0.046 * sr) / 2); // grain, about 46 ms
   const H = N / 2;
   const tol = Math.round(0.012 * sr); // how far a grain may move to line up
-  const outLen = Math.max(1, Math.ceil(c.duration * sr));
+  const outLen = Math.max(1, Math.ceil(c.duration * k * sr));
   const out = new AudioBuffer({ length: outLen, numberOfChannels: chans, sampleRate: sr });
   const inData: Float32Array[] = [];
   for (let ch = 0; ch < chans; ch++) inData.push(src.getChannelData(ch));
@@ -65,7 +68,7 @@ function stretch(src: AudioBuffer, c: Clip): AudioBuffer {
   };
   let prev = NaN;
   for (let o = -H; o < outLen; o += H) {
-    const centre = sourceTime(c, c.start + (o + N / 2) / sr) * sr;
+    const centre = sourceTime(c, c.start + (o + N / 2) / (sr * k)) * sr;
     const want = Math.round(centre - N / 2);
     let a = want;
     if (Number.isFinite(prev)) {

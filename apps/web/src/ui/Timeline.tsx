@@ -31,6 +31,7 @@ import {
   useEditor,
 } from '../state/editor';
 import { deleteSelection, duplicateSelection, importFiles, splitAtPlayhead } from '../state/actions';
+import { canSeparate, separateAudio, soundClipAt, startVoiceover, toggleBeatAtPlayhead, useRec } from '../state/audioActions';
 import { getMedia, mediaDuration } from '../media/library';
 import { player } from '../engine/player';
 import { ClipView } from './ClipView';
@@ -41,6 +42,9 @@ import { addEffect, addFilterLayer } from '../state/layerActions';
 import { layoutRows, RULER_H, rulerLabel, targetAt, tickSpacing, type DropTarget, type Row } from './timelineLayout';
 import {
   IconCopy,
+  IconBeat,
+  IconMic,
+  IconSeparate,
   IconEye,
   IconEyeOff,
   IconFit,
@@ -527,6 +531,8 @@ export function Timeline() {
   const selected = new Set(selection);
   const dropRow = dropTarget?.target.kind === 'track' ? (dropTarget.target as { trackId: string }).trackId : null;
   const empty = project.clips.length === 0;
+  const recording = useRec((s) => s.phase !== 'idle');
+  const canSeparateNow = canSeparate(soundClipAt(project, getPlayhead(), 'video'));
 
   return (
     <section className="timeline" aria-label="Timeline">
@@ -546,6 +552,16 @@ export function Timeline() {
         </button>
         <button className="icon-btn" onClick={duplicateSelection} disabled={!selection.length} aria-label="Duplicate" title="Duplicate (Ctrl D)">
           <IconCopy />
+        </button>
+        <span className="sep" />
+        <button className="icon-btn" onClick={() => separateAudio()} disabled={!canSeparateNow} aria-label="Separate audio" title="Separate the video's sound onto its own track">
+          <IconSeparate />
+        </button>
+        <button className="icon-btn" onClick={toggleBeatAtPlayhead} disabled={empty} aria-label="Mark beat" title="Mark a beat at the playhead (M)">
+          <IconBeat />
+        </button>
+        <button className={'icon-btn' + (recording ? ' rec' : '')} onClick={() => void startVoiceover()} disabled={recording} aria-label="Record voice-over" title="Record a voice-over from the playhead">
+          <IconMic />
         </button>
         <div className="grow" />
         <button

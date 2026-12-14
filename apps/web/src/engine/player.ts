@@ -63,9 +63,18 @@ class Player {
     if (!this.audio) {
       this.audio = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
       this.master = this.audio.createGain();
+      this.master.gain.value = this.outputMuted ? 0 : 1;
       this.master.connect(this.audio.destination);
     }
     return this.audio;
+  }
+
+  private outputMuted = false;
+
+  /** Silences the preview's sound without stopping it, e.g. while a voice-over is recorded. */
+  setOutputMuted(m: boolean): void {
+    this.outputMuted = m;
+    if (this.master) this.master.gain.value = m ? 0 : 1;
   }
 
   isPlaying(): boolean {

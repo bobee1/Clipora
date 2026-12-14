@@ -4,7 +4,7 @@ import { newTrack } from './project';
 import { clone, uid } from './time';
 import { ADJUST_KEYS, isAdjustKey, setAdjust } from './grade';
 import { MASK_KEYS, isMaskKey, maskDefault } from './mask';
-import { clampSpeed, curveAverage, curveIntegral, curveSpeedAt, sliceCurve, type SpeedCurve } from './speed';
+import { clampSpeed, curveAverage, curveIntegral, curveInverse, curveSpeedAt, sliceCurve, type SpeedCurve } from './speed';
 
 const EPS = 1e-6;
 
@@ -443,13 +443,24 @@ export function visualStackAt(p: Project, t: number): Clip[] {
   return out;
 }
 
-/** Times a dragged edge or clip can snap to. */
+/** A clip's beat marks on the timeline (see audio.ts; repeated here to keep the modules free of cycles). */
+function beatMarks(c: Clip): number[] {
+  const out: number[] = [];
+  for (const s of c.beats ?? []) {
+    const t = c.speedCurve && c.duration > 0 ? c.start + c.duration * curveInverse(c.speedCurve, (s - c.inPoint) / c.duration) : c.start + (s - c.inPoint) / c.speed;
+    if (t >= c.start - 1e-6 && t <= clipEnd(c) + 1e-6) out.push(t);
+  }
+  return out;
+}
+
+/** Times a dragged edge or clip can snap to: edges, the playhead and beat marks. */
 export function snapPoints(p: Project, exclude: Id[], playhead: number): number[] {
   const pts = new Set<number>([0, playhead]);
   for (const c of p.clips) {
     if (exclude.includes(c.id)) continue;
     pts.add(c.start);
     pts.add(clipEnd(c));
+    if (c.beats?.length) for (const b of beatMarks(c)) pts.add(b);
   }
   return [...pts];
 }

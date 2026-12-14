@@ -29,6 +29,7 @@ import { editor, edit, getPlayhead, onPlayhead, toast, useEditor } from '../stat
 import { deleteSelection } from '../state/actions';
 import { getMedia, mediaDuration } from '../media/library';
 import { SpeedSection } from './SpeedPanel';
+import { SoundSwitch, SoundTools } from './AudioPanel';
 import { TEXT_FONTS } from '../fonts';
 import { ColorField, Field, KeyButton, RatioShape, SliderField, type KeyframeControl } from './controls';
 import { player } from '../engine/player';
@@ -312,8 +313,18 @@ function AudioSection({ c, t }: { c: Clip; t: number }) {
   const m = getMedia(c.mediaId);
   const noSound = c.kind === 'video' && m && (m.audioState === 'failed' || !m.asset.hasAudio);
   if (noSound) return <p className="muted" style={{ padding: '14px 0' }}>This clip has no sound.</p>;
+  if (c.muted)
+    return (
+      <div className="insp-section">
+        <SoundSwitch c={c} />
+        <p className="kf-hint">{c.kind === 'video' ? 'This clip’s own sound is off. If you separated it, the sound is on its own track below.' : 'This clip is muted.'}</p>
+      </div>
+    );
   return (
     <>
+      <div className="insp-section">
+        <SoundSwitch c={c} />
+      </div>
       <div className="insp-section">
         <h4>
           <span className="h4-title">Volume</span>
@@ -340,6 +351,7 @@ function AudioSection({ c, t }: { c: Clip; t: number }) {
         <SliderField label="Fade in" value={c.fadeIn} min={0} max={Math.min(10, c.duration)} step={0.1} decimals={1} suffix="s" apply={(d, v) => withClip(c.id, (cc) => (cc.fadeIn = v))(d)} />
         <SliderField label="Fade out" value={c.fadeOut} min={0} max={Math.min(10, c.duration)} step={0.1} decimals={1} suffix="s" apply={(d, v) => withClip(c.id, (cc) => (cc.fadeOut = v))(d)} />
       </div>
+      <SoundTools c={c} t={t} />
     </>
   );
 }

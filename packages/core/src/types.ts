@@ -3,6 +3,7 @@
 import type { ClipMask, MaskKey } from './mask';
 import type { ClipChroma } from './chroma';
 import type { SpeedCurve } from './speed';
+import type { ClipVoice } from './audio';
 
 export type Id = string;
 
@@ -133,6 +134,18 @@ export interface Clip {
   speedCurve?: SpeedCurve;
   /** True lets the pitch of the sound follow its speed; otherwise the sound is stretched and keeps its pitch. */
   pitch?: boolean;
+  /** The clip's own sound is off (muted, or separated onto an audio track). Video and audio. */
+  muted?: boolean;
+  /** Beat marks, in source seconds so they move with the sound. */
+  beats?: number[];
+  /** Set when the beats came from automatic detection, at that level. */
+  autoBeats?: 1 | 2;
+  /** A voice effect. */
+  voice?: ClipVoice;
+  /** Noise reduction strength, 0 to 1; absent is off. */
+  denoise?: number;
+  /** Brings the clip's sound to a standard loudness. */
+  normalize?: boolean;
   transform: Transform;
   volume: Animated;
   fadeIn: number;

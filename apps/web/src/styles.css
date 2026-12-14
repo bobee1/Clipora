@@ -2257,3 +2257,164 @@ input[type='range']::-moz-range-thumb {
   font-size: 10px;
   white-space: nowrap;
 }
+
+/* ---------- audio tools ---------- */
+.sound-sep {
+  width: 100%;
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.voice-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.voice-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 2px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-size: 11px;
+  cursor: pointer;
+}
+.voice-tile svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.voice-tile:hover {
+  color: var(--text);
+  border-color: var(--text-3);
+}
+.voice-tile.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.voice-tile.on svg path {
+  stroke: var(--accent-2);
+}
+.beat-auto {
+  margin-bottom: 10px;
+}
+.beat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.beat-row .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.beat-mark {
+  position: absolute;
+  bottom: 3px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: #ffd54a;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+  z-index: 3;
+  cursor: pointer;
+}
+.icon-btn.rec {
+  color: #ff5d5d;
+}
+.vo-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent 45%);
+  z-index: 20;
+}
+.vo-count {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 52px;
+  font-weight: 800;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+.vo-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.vo-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #777;
+}
+.vo-dot.on {
+  background: #ff4040;
+  animation: vo-blink 1s infinite;
+}
+@keyframes vo-blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+.vo-meter {
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+.vo-meter span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(to right, var(--ok), var(--warn), #ff4040);
+  transition: width 0.08s linear;
+}
+.vo-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.vo-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.vo-mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  font-size: 12px;
+}

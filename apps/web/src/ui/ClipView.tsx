@@ -1,9 +1,9 @@
 import { memo, useMemo } from 'react';
-import { ANIMATED_PROPS, animById, curveById, sourceTime, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
+import { ANIMATED_PROPS, animById, beatTimes, curveById, sourceTime, voiceById, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
 import { getMedia } from '../media/library';
 import { beginGesture, editor, endGesture, gestureUpdate, useEditor } from '../state/editor';
 import { player } from '../engine/player';
-import { IconAdjust, IconEffects, IconFilter, IconSpeed, IconText } from './icons';
+import { IconAdjust, IconEffects, IconFilter, IconMute, IconSpeed, IconText } from './icons';
 
 /** A speed as CapCut-style text: 2x, 0.5x, 1.25x. */
 export const speedLabel = (s: number) => `${s >= 10 ? Math.round(s) : +s.toFixed(2)}×`;
@@ -160,6 +160,28 @@ function Fades({ clip, zoom }: { clip: Clip; zoom: number }) {
   );
 }
 
+/** Yellow dots along the bottom of a clip at its beat marks; clicking one moves the playhead there. */
+function BeatMarks({ clip, zoom }: { clip: Clip; zoom: number }) {
+  return (
+    <>
+      {beatTimes(clip).map((t, i) => (
+        <span
+          key={i}
+          className="beat-mark"
+          data-beat={t.toFixed(3)}
+          style={{ left: (t - clip.start) * zoom }}
+          title="Beat"
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            e.stopPropagation();
+            player.seek(t);
+          }}
+        />
+      ))}
+    </>
+  );
+}
+
 /** Bands along the bottom of a clip showing where its in, out, combo and loop animations run. */
 function AnimMarks({ clip, zoom }: { clip: Clip; zoom: number }) {
   const a = clip.anim;
@@ -184,7 +206,7 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
   const w = Math.max(2, clip.duration * zoom);
   const locked = p.track.locked;
   const m = getMedia(clip.mediaId);
-  const showWave = clip.kind === 'audio' || (clip.kind === 'video' && m?.audio && !p.track.muted);
+  const showWave = clip.kind === 'audio' || (clip.kind === 'video' && m?.audio && !p.track.muted && !clip.muted);
   const cls = ['clip', clip.kind, p.selected && 'sel', p.dragging && 'dragging', locked && 'locked'].filter(Boolean).join(' ');
   return (
     <div
@@ -206,6 +228,7 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
       )}
       {(clip.kind === 'audio' || clip.kind === 'video') && <Fades clip={clip} zoom={zoom} />}
       {clip.kind !== 'audio' && <AnimMarks clip={clip} zoom={zoom} />}
+      {!!clip.beats?.length && <BeatMarks clip={clip} zoom={zoom} />}
       <div className="clip-label">
         {clip.kind === 'text' && <IconText size={12} />}
         {clip.kind === 'effect' && <IconEffects size={12} />}
@@ -220,6 +243,16 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
         {clip.adjust && clip.kind !== 'adjust' && (
           <span className="clip-badge" title="Adjusted" aria-label="Has adjustments">
             <IconAdjust size={11} />
+          </span>
+        )}
+        {clip.muted && (
+          <span className="clip-badge" title="Sound off" aria-label="Sound off">
+            <IconMute size={11} />
+          </span>
+        )}
+        {clip.voice && (
+          <span className="clip-speed" title={`Voice: ${voiceById(clip.voice.id)?.name ?? ''}`} aria-label={`Voice effect ${voiceById(clip.voice.id)?.name ?? ''}`}>
+            {voiceById(clip.voice.id)?.name}
           </span>
         )}
         {(clip.speedCurve || Math.abs(clip.speed - 1) > 1e-3) && (

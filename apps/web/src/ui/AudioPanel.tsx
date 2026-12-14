@@ -1,0 +1,160 @@
+import { VOICES, beatTimes, clipEnd, setMuted, setVoice, voiceById, type Clip, type VoiceId } from '@clipora/core';
+import { edit } from '../state/editor';
+import { autoBeats, canSeparate, separateAudio, toggleBeatAtPlayhead } from '../state/audioActions';
+import { player } from '../engine/player';
+import { SliderField } from './controls';
+import { withClip } from './kf';
+import { IconBeat, IconSeparate } from './icons';
+
+function Switch({ label, on, set, hideLabel }: { label: string; on: boolean; set: (on: boolean) => void; hideLabel?: boolean }) {
+  return (
+    <h4 className="toggle-head">
+      <span className="h4-title">{hideLabel ? '' : label}</span>
+      <button type="button" role="switch" aria-checked={on} aria-label={label} className={'switch' + (on ? ' on' : '')} onClick={() => set(!on)}>
+        <span />
+      </button>
+    </h4>
+  );
+}
+
+/** The clip's own sound on or off, and for video, moving the sound to its own track. */
+export function SoundSwitch({ c }: { c: Clip }) {
+  return (
+    <>
+      <Switch label="Sound" on={!c.muted} set={(on) => edit((d) => setMuted(d, c.id, !on))} />
+      {c.kind === 'video' && (
+        <button className="btn sound-sep" disabled={!canSeparate(c)} onClick={() => separateAudio(c.id)}>
+          <IconSeparate size={16} /> Separate audio
+        </button>
+      )}
+    </>
+  );
+}
+
+/** Lines that suggest how each voice effect sounds, for its tile. */
+const VOICE_PATHS: Record<VoiceId, string> = {
+  chipmunk: 'M2 12 Q4 4 6 12 T10 12 T14 12 T18 12 T22 12',
+  deep: 'M2 12 C6 2 10 2 12 12 S18 22 22 12',
+  monster: 'M2 12 C5 1 8 22 11 6 S16 20 22 10',
+  robot: 'M2 12 H5 V6 H9 V18 H13 V6 H17 V18 H20 V12 H22',
+  echo: 'M2 12 Q4 5 6 12 Q8 19 10 12 M12 12 Q13.5 8 15 12 Q16.5 16 18 12 M19.5 12 Q20.3 10 21 12',
+  hall: 'M3 19 V10 L12 4 L21 10 V19 M7 19 V12 M12 19 V12 M17 19 V12',
+  megaphone: 'M3 10 V14 L12 19 V5 Z M15 9 L19 7 M15 12 H20 M15 15 L19 17',
+  telephone: 'M5 4 Q3 4 3 7 Q4 15 12 20 Q15 21 17 19 L18 16 L14 14 L12 16 Q8 13 7 10 L9 8 L7 4 Z',
+  radio: 'M4 9 H20 V19 H4 Z M7 9 L16 4 M14.5 14 m-2.5 0 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 M6 12 H10 M6 15 H10',
+  underwater: 'M2 9 Q5 6 8 9 T14 9 T20 9 M2 15 Q5 12 8 15 T14 15 T20 15',
+  vibrato: 'M2 12 Q3.5 6 5 12 T8 12 T11 12 T14 12 T17 12 T20 12',
+  tremolo: 'M3 12 H5 M7 8 V16 M10 5 V19 M13 8 V16 M16 5 V19 M19 9 V15',
+};
+
+/** Clean-up, voice effects and beat marks for a clip with sound. */
+export function SoundTools({ c, t }: { c: Clip; t: number }) {
+  const voice = c.voice;
+  const beats = beatTimes(c);
+  const inClip = t >= c.start && t <= clipEnd(c);
+  const onBeat = beats.some((b) => Math.abs(b - t) < 0.05);
+  const pct = { toDisplay: (v: number) => v * 100, fromDisplay: (v: number) => v / 100, suffix: '%' };
+  return (
+    <>
+      <div className="insp-section">
+        <Switch label="Normalize loudness" on={!!c.normalize} set={(on) => edit(withClip(c.id, (cc) => (on ? (cc.normalize = true) : delete cc.normalize)))} />
+        <p className="kf-hint" style={{ marginBottom: 12 }}>Brings quiet or loud recordings to an even, standard level.</p>
+        <Switch
+          label="Reduce noise"
+          on={!!c.denoise}
+          set={(on) => edit(withClip(c.id, (cc) => (on ? (cc.denoise = 0.6) : delete cc.denoise)))}
+        />
+        {c.denoise ? (
+          <SliderField label="Noise reduction" value={c.denoise} min={0.05} max={1} step={0.05} {...pct} apply={(d, v) => withClip(c.id, (cc) => (cc.denoise = v))(d)} />
+        ) : (
+          <p className="kf-hint">Turns down steady background sound such as hum, hiss, wind or a fan.</p>
+        )}
+      </div>
+      <div className="insp-section">
+        <h4>
+          <span className="h4-title">Voice changer</span>
+          {voice && (
+            <button className="reset" onClick={() => edit((d) => void setVoice(d, c.id, null))}>
+              Remove
+            </button>
+          )}
+        </h4>
+        <div className="voice-grid" role="listbox" aria-label="Voice effects">
+          <button type="button" role="option" aria-selected={!voice} className={'voice-tile' + (!voice ? ' on' : '')} aria-label="Voice effect: None" onClick={() => edit((d) => void setVoice(d, c.id, null))}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M6 6 L18 18 M18 6 L6 18" />
+            </svg>
+            <span>None</span>
+          </button>
+          {VOICES.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              role="option"
+              aria-selected={voice?.id === v.id}
+              className={'voice-tile' + (voice?.id === v.id ? ' on' : '')}
+              aria-label={`Voice effect: ${v.name}`}
+              title={v.hint}
+              onClick={() => {
+                edit((d) => void setVoice(d, c.id, v.id));
+                // Hear it straight away, from the playhead or the clip's start.
+                const from = inClip ? t : c.start;
+                player.playRange(from, Math.min(clipEnd(c), from + 3));
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path d={VOICE_PATHS[v.id]} />
+              </svg>
+              <span>{v.name}</span>
+            </button>
+          ))}
+        </div>
+        {voice && (
+          <SliderField
+            label="Effect strength"
+            value={voice.amount}
+            min={0}
+            max={1}
+            step={0.01}
+            {...pct}
+            apply={(d, v) => withClip(c.id, (cc) => cc.voice && (cc.voice.amount = v))(d)}
+          />
+        )}
+        {voice && <p className="kf-hint">{voiceById(voice.id)?.hint}.</p>}
+      </div>
+      <div className="insp-section">
+        <h4>
+          <span className="h4-title">Beats</span>
+          {!!beats.length && (
+            <button className="reset" onClick={() => edit(withClip(c.id, (cc) => (delete cc.beats, delete cc.autoBeats)))}>
+              Clear
+            </button>
+          )}
+        </h4>
+        <div className="seg beat-auto" role="radiogroup" aria-label="Find beats automatically">
+          {([0, 1, 2] as const).map((lv) => (
+            <button
+              key={lv}
+              type="button"
+              role="radio"
+              aria-checked={(c.autoBeats ?? 0) === lv}
+              className={(c.autoBeats ?? 0) === lv ? 'on' : ''}
+              onClick={() => autoBeats(c.id, lv)}
+            >
+              {lv === 0 ? 'Off' : lv === 1 ? 'Main beats' : 'All beats'}
+            </button>
+          ))}
+        </div>
+        <div className="beat-row">
+          <span className="muted" data-testid="beat-count">
+            {beats.length ? `${beats.length} beat ${beats.length === 1 ? 'mark' : 'marks'}` : 'No beat marks'}
+          </span>
+          <button className="btn small" disabled={!inClip} onClick={toggleBeatAtPlayhead}>
+            <IconBeat size={14} /> {onBeat ? 'Remove beat' : 'Add beat'}
+          </button>
+        </div>
+        <p className="kf-hint">Clips snap to beat marks when you drag or trim them. Press M to mark a beat at the playhead while the music plays.</p>
+      </div>
+    </>
+  );
+}
