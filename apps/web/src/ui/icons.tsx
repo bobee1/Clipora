@@ -264,3 +264,10 @@ export const IconCloud = (p: P) => (
   </I>
 );
 export const IconSparkle = IconEffects;
+export const IconSpeed = (p: P) => (
+  <I {...p}>
+    <path d="M4.5 17a8 8 0 1 1 15 0" />
+    <path d="M12 13.5l4-4.5" />
+    <circle cx="12" cy="14" r="1.2" fill="currentColor" stroke="none" />
+  </I>
+);

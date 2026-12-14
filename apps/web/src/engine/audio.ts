@@ -1,4 +1,5 @@
-import { clipEnd, hasKeys, valueAt, type Clip, type Project } from '@clipora/core';
+import { clipEnd, hasKeys, sourceTime, speedAt, valueAt, type Clip, type Project } from '@clipora/core';
+import { needsStretch, stretchedFor } from './stretch';
 
 /** Gain of a clip at clip-local time lt: its volume curve times its fades. */
 export function clipGain(c: Clip, lt: number): number {
@@ -34,14 +35,32 @@ export function scheduleAudio(
     if (!buf) continue;
     const localStart = Math.max(0, from - c.start);
     const startAt = when + Math.max(0, c.start - from);
-    const offset = c.inPoint + localStart * c.speed;
-    if (offset >= buf.duration) continue;
-    const srcDur = Math.min((c.duration - localStart) * c.speed, buf.duration - offset);
-    if (srcDur <= 0) continue;
-    const span = srcDur / c.speed;
+    const span = c.duration - localStart;
+    if (span <= 0) continue;
     const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.playbackRate.value = c.speed;
+    let offset: number;
+    let srcDur: number;
+    if (needsStretch(c)) {
+      // Rebuilt at timeline rate with its pitch kept: play it straight.
+      const st = stretchedFor(c, buf);
+      src.buffer = st;
+      offset = localStart;
+      srcDur = Math.min(span, st.duration - offset);
+    } else {
+      src.buffer = buf;
+      offset = sourceTime(c, c.start + localStart);
+      if (offset >= buf.duration) continue;
+      srcDur = Math.min(sourceTime(c, clipEnd(c)) - offset, buf.duration - offset);
+      if (c.speedCurve) {
+        // The pitch follows the speed: the rate moves along the curve.
+        const n = Math.max(2, Math.ceil(span * 60));
+        const rates = new Float32Array(n);
+        for (let i = 0; i < n; i++) rates[i] = speedAt(c, c.start + localStart + (span * i) / (n - 1));
+        src.playbackRate.value = rates[0]!;
+        src.playbackRate.setValueCurveAtTime(rates, startAt, span);
+      } else src.playbackRate.value = c.speed;
+    }
+    if (srcDur <= 0) continue;
     const g = ctx.createGain();
     const animated = hasKeys(c.volume) || c.fadeIn > 0 || c.fadeOut > 0;
     if (!animated) {
@@ -54,7 +73,8 @@ export function scheduleAudio(
       g.gain.setValueCurveAtTime(curve, startAt, span);
     }
     src.connect(g).connect(dest);
-    src.start(startAt, offset, srcDur);
+    src.start(startAt, offset);
+    src.stop(startAt + span);
     nodes.push(src);
   }
   return {

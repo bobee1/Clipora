@@ -28,6 +28,7 @@ import {
 import { editor, edit, getPlayhead, onPlayhead, toast, useEditor } from '../state/editor';
 import { deleteSelection } from '../state/actions';
 import { getMedia, mediaDuration } from '../media/library';
+import { SpeedSection } from './SpeedPanel';
 import { TEXT_FONTS } from '../fonts';
 import { ColorField, Field, KeyButton, RatioShape, SliderField, type KeyframeControl } from './controls';
 import { player } from '../engine/player';
@@ -343,34 +344,6 @@ function AudioSection({ c, t }: { c: Clip; t: number }) {
   );
 }
 
-function SpeedSection({ c }: { c: Clip }) {
-  return (
-    <div className="insp-section">
-      <h4>
-        Speed
-        <button className="reset" onClick={() => edit((d) => void setSpeed(d, c.id, 1, mediaDuration))}>
-          Reset
-        </button>
-      </h4>
-      <SliderField
-        label="Speed"
-        value={Math.log2(c.speed)}
-        min={Math.log2(0.1)}
-        max={Math.log2(10)}
-        step={0.01}
-        decimals={2}
-        suffix="×"
-        toDisplay={(v) => 2 ** v}
-        fromDisplay={(v) => Math.log2(Math.max(0.1, v))}
-        apply={(d, v) => void setSpeed(d, c.id, Math.round(2 ** v * 100) / 100, mediaDuration)}
-      />
-      <p className="muted" style={{ fontSize: 12, margin: 0 }}>
-        Length on the timeline: {c.duration.toFixed(1)}s. Speed curves arrive in feature step 10.
-      </p>
-    </div>
-  );
-}
-
 const CASES: { id: TextStyle['textCase']; label: string; title: string }[] = [
   { id: 'none', label: 'Aa', title: 'As typed' },
   { id: 'upper', label: 'AA', title: 'All capitals' },
@@ -660,7 +633,7 @@ export function Inspector() {
         {clip && active === 'cutout' && <ChromaSection c={clip} />}
         {clip && (active === 'effect' || active === 'adjust') && isLayerKind(clip.kind) && <DurationSection c={clip} />}
         {clip && active === 'audio' && <AudioSection c={clip} t={t} />}
-        {clip && active === 'speed' && <SpeedSection c={clip} />}
+        {clip && active === 'speed' && <SpeedSection c={clip} t={t} />}
       </div>
     </section>
   );

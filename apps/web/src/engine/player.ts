@@ -1,4 +1,4 @@
-import { projectDuration, sourceTime, visibleAt, type Clip, type Project } from '@clipora/core';
+import { projectDuration, sourceTime, speedAt, visibleAt, type Clip, type Project } from '@clipora/core';
 import { editor, getPlayhead, onPlayhead, setPlayhead } from '../state/editor';
 import { getMedia } from '../media/library';
 import { renderFrame, type FrameSource, type Picture } from './compositor';
@@ -190,12 +190,13 @@ class Player {
       const target = active ? Math.max(0, Math.min(raw, end)) : c.inPoint;
       if (active && (v.seeking || v.readyState < 2)) this.pending = true;
       if (active && playing && !hold) {
-        const rate = Math.min(16, Math.max(0.0625, c.speed));
-        if (v.playbackRate !== rate) v.playbackRate = rate;
+        const sp = speedAt(c, t);
+        const rate = Math.min(16, Math.max(0.0625, Math.round(sp * 100) / 100));
+        if (Math.abs(v.playbackRate - rate) > 0.005) v.playbackRate = rate;
         if (v.paused) {
           v.currentTime = target;
           void v.play().catch(() => {});
-        } else if (Math.abs(v.currentTime - target) > 0.2 * Math.max(1, c.speed)) {
+        } else if (Math.abs(v.currentTime - target) > 0.2 * Math.max(1, sp)) {
           v.currentTime = target;
         }
       } else {

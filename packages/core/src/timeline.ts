@@ -4,6 +4,7 @@ import { newTrack } from './project';
 import { clone, uid } from './time';
 import { ADJUST_KEYS, isAdjustKey, setAdjust } from './grade';
 import { MASK_KEYS, isMaskKey, maskDefault } from './mask';
+import { clampSpeed, curveAverage, curveIntegral, curveSpeedAt, sliceCurve, type SpeedCurve } from './speed';
 
 const EPS = 1e-6;
 
@@ -229,11 +230,13 @@ export function trimBounds(p: Project, c: Clip, edge: 'start' | 'end', mediaDur:
   if (edge === 'start') {
     const end = clipEnd(c);
     let lo = isMain ? -Infinity : 0;
+    // A curved clip is only trimmed inward: the curve has no shape beyond its ends.
+    if (c.speedCurve) lo = Math.max(lo, c.start);
     if (src !== undefined) lo = Math.max(lo, c.start - c.inPoint / c.speed);
     if (!isMain) for (const n of neighbours) if (clipEnd(n) <= c.start + EPS) lo = Math.max(lo, clipEnd(n));
     return [lo, end - min];
   }
-  let hi = Infinity;
+  let hi = c.speedCurve ? clipEnd(c) : Infinity;
   if (src !== undefined) hi = Math.min(hi, c.start + (src - c.inPoint) / c.speed);
   if (!isMain) for (const n of neighbours) if (n.start >= clipEnd(c) - EPS) hi = Math.min(hi, n.start);
   return [c.start + min, hi];
@@ -252,13 +255,15 @@ export function trimClip(p: Project, id: Id, edge: 'start' | 'end', time: number
   if (edge === 'start') {
     const delta = t - c.start;
     if (Math.abs(delta) < EPS) return false;
-    if (c.kind === 'video' || c.kind === 'audio') c.inPoint = Math.max(0, c.inPoint + delta * c.speed);
+    if (c.kind === 'video' || c.kind === 'audio') c.inPoint = Math.max(0, sourceTime(c, t));
+    if (c.speedCurve) setCurveKeepingTime(c, sliceCurve(c.speedCurve, delta / c.duration, 1));
     c.duration -= delta;
     if (!isMain) c.start = t;
     forEachAnimated(c, (a, set) => set(shiftKeys(a, delta)));
   } else {
     const d = t - c.start;
     if (Math.abs(d - c.duration) < EPS) return false;
+    if (c.speedCurve) setCurveKeepingTime(c, sliceCurve(c.speedCurve, 0, d / c.duration));
     c.duration = d;
   }
   c.fadeIn = Math.min(c.fadeIn, c.duration);
@@ -278,7 +283,12 @@ export function splitClip(p: Project, id: Id, t: number): Clip | null {
   right.id = uid('c');
   right.start = t;
   right.duration = clipEnd(c) - t;
-  if (c.kind === 'video' || c.kind === 'audio') right.inPoint = c.inPoint + local * c.speed;
+  if (c.kind === 'video' || c.kind === 'audio') right.inPoint = sourceTime(c, t);
+  if (c.speedCurve) {
+    const a = local / c.duration;
+    setCurveKeepingTime(right, sliceCurve(c.speedCurve, a, 1));
+    setCurveKeepingTime(c, sliceCurve(c.speedCurve, 0, a));
+  }
   right.fadeIn = 0;
   // The left half keeps the entrance, the right half keeps the exit.
   if (c.anim?.out) delete c.anim.out;
@@ -342,30 +352,78 @@ export function duplicateClip(p: Project, id: Id): Clip | null {
   return copy;
 }
 
-/** Changes a clip's speed. Its length on the timeline changes so it shows the same part of the source. */
+/** Changes a clip's speed. Its length on the timeline changes so it shows the same part of the source. A speed curve is dropped. */
 export function setSpeed(p: Project, id: Id, speed: number, mediaDur: MediaDuration): boolean {
   const c = clipById(p, id);
-  if (!c || speed <= 0) return false;
-  const factor = c.speed / speed;
-  let dur = c.duration * factor;
+  if (!c || !(speed > 0)) return false;
+  speed = clampSpeed(speed);
+  const L = c.duration * c.speed;
+  delete c.speedCurve;
+  let dur = L / speed;
   if (c.mediaId && hasSourceLimit(c)) {
     const src = mediaDur(c.mediaId);
     if (src !== undefined) dur = Math.min(dur, (src - c.inPoint) / speed);
   }
+  c.speed = speed;
+  resize(p, c, dur);
+  return true;
+}
+
+/**
+ * Puts a speed curve on a clip, or takes it off (back to normal speed). The clip keeps showing the same part of
+ * its source, so its length changes with the curve's average speed.
+ */
+export function setSpeedCurve(p: Project, id: Id, curve: SpeedCurve | null): boolean {
+  const c = clipById(p, id);
+  if (!c || (c.kind !== 'video' && c.kind !== 'audio')) return false;
+  const L = c.duration * c.speed;
+  if (!curve) {
+    if (!c.speedCurve) return false;
+    delete c.speedCurve;
+    c.speed = 1;
+    resize(p, c, L);
+    return true;
+  }
+  c.speedCurve = { id: curve.id, points: curve.points.map((q) => ({ ...q })) };
+  c.speed = curveAverage(c.speedCurve);
+  resize(p, c, L / c.speed);
+  return true;
+}
+
+/** Sets the clip's length on the timeline by changing its constant speed (0.1x to 100x). */
+export function setDurationBySpeed(p: Project, id: Id, duration: number, mediaDur: MediaDuration): boolean {
+  const c = clipById(p, id);
+  if (!c || !(duration > 0)) return false;
+  return setSpeed(p, id, (c.duration * c.speed) / duration, mediaDur);
+}
+
+/** Changes a clip's length, scaling its keyframes and fades with it, and keeps its track tidy. */
+function resize(p: Project, c: Clip, dur: number): void {
   dur = Math.max(minDuration(p), dur);
   forEachAnimated(c, (a, set) => set(scaleKeys(a, dur / c.duration)));
-  c.speed = speed;
   c.duration = dur;
   c.fadeIn = Math.min(c.fadeIn, dur);
   c.fadeOut = Math.min(c.fadeOut, dur);
   if (c.trackId === mainTrack(p).id) packMain(p);
   else if (!fits(p, c.trackId, c.start, clipEnd(c), [c.id])) placeOnFreeTrack(p, c);
-  return true;
 }
 
-/** Time inside the source media shown at timeline time t. */
+/** Swaps in a new curve over the same stretch of timeline, keeping `speed` as its average. */
+function setCurveKeepingTime(c: Clip, curve: SpeedCurve): void {
+  c.speedCurve = curve;
+  c.speed = curveAverage(curve);
+}
+
+/** Time inside the source media shown at timeline time t. Outside the clip the end speeds carry on. */
 export function sourceTime(c: Clip, t: number): number {
+  if (c.speedCurve && c.duration > 0) return c.inPoint + c.duration * curveIntegral(c.speedCurve, (t - c.start) / c.duration);
   return c.inPoint + (t - c.start) * c.speed;
+}
+
+/** The clip's speed at timeline time t. */
+export function speedAt(c: Clip, t: number): number {
+  if (c.speedCurve && c.duration > 0) return curveSpeedAt(c.speedCurve, Math.min(1, Math.max(0, (t - c.start) / c.duration)));
+  return c.speed;
 }
 
 export function isActiveAt(c: Clip, t: number): boolean {

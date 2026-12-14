@@ -2089,3 +2089,171 @@ input[type='range']::-moz-range-thumb {
 .cv-loupe.off {
   opacity: 0.4;
 }
+
+/* ---------- speed ---------- */
+.speed-section .speed-modes {
+  margin-bottom: 12px;
+}
+.speed-marks {
+  position: relative;
+  height: 14px;
+  margin: -4px 64px 8px 7px;
+  font-size: 10px;
+  color: var(--text-3);
+}
+.speed-marks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.speed-quick {
+  margin-bottom: 10px;
+}
+.speed-dur {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.speed-dur-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.speed-dur-box .num {
+  width: 64px;
+}
+.speed-foot {
+  margin: 10px 0 12px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-size: 12px;
+}
+.speed-foot strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.curve-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.curve-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px 5px;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-size: 11px;
+  cursor: pointer;
+}
+.curve-tile:hover {
+  border-color: var(--text-3);
+  color: var(--text);
+}
+.curve-tile.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.curve-mini path {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.curve-mini path.none {
+  stroke: var(--text-3);
+}
+.curve-mini .mid {
+  stroke: var(--line-2);
+  stroke-dasharray: 2 2;
+}
+.curve-editor {
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--panel-2);
+  padding: 8px;
+}
+.curve-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.curve-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  cursor: crosshair;
+  background: var(--panel);
+  border-radius: 6px;
+}
+.curve-svg .grid line {
+  stroke: var(--line);
+}
+.curve-svg .grid.one line {
+  stroke: var(--line-2);
+  stroke-dasharray: 3 3;
+}
+.curve-svg .grid text {
+  fill: var(--text-3);
+  font-size: 9px;
+}
+.curve-line {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.curve-playhead {
+  stroke: #fff;
+  stroke-width: 1;
+  opacity: 0.8;
+  pointer-events: none;
+}
+.curve-pt {
+  fill: var(--panel);
+  stroke: var(--accent-2);
+  stroke-width: 2;
+  cursor: grab;
+}
+.curve-pt.on {
+  fill: var(--accent);
+  stroke: #fff;
+}
+.curve-pt:focus-visible {
+  outline: none;
+  stroke: var(--focus);
+  stroke-width: 3;
+}
+.curve-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.curve-tools .muted {
+  flex: 1;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.clip-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 10px;
+  white-space: nowrap;
+}

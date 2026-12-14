@@ -2,6 +2,7 @@
 
 import type { ClipMask, MaskKey } from './mask';
 import type { ClipChroma } from './chroma';
+import type { SpeedCurve } from './speed';
 
 export type Id = string;
 
@@ -126,7 +127,12 @@ export interface Clip {
   duration: number;
   /** Where playback starts inside the source media. */
   inPoint: number;
+  /** Source seconds per timeline second. With a speed curve, the curve's average. */
   speed: number;
+  /** Changes the speed across the clip. Video and audio. */
+  speedCurve?: SpeedCurve;
+  /** True lets the pitch of the sound follow its speed; otherwise the sound is stretched and keeps its pitch. */
+  pitch?: boolean;
   transform: Transform;
   volume: Animated;
   fadeIn: number;

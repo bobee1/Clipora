@@ -1,9 +1,12 @@
 import { memo, useMemo } from 'react';
-import { ANIMATED_PROPS, animById, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
+import { ANIMATED_PROPS, animById, curveById, sourceTime, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
 import { getMedia } from '../media/library';
 import { beginGesture, editor, endGesture, gestureUpdate, useEditor } from '../state/editor';
 import { player } from '../engine/player';
-import { IconAdjust, IconEffects, IconFilter, IconText } from './icons';
+import { IconAdjust, IconEffects, IconFilter, IconSpeed, IconText } from './icons';
+
+/** A speed as CapCut-style text: 2x, 0.5x, 1.25x. */
+export const speedLabel = (s: number) => `${s >= 10 ? Math.round(s) : +s.toFixed(2)}×`;
 
 export interface ClipViewProps {
   clip: Clip;
@@ -33,7 +36,7 @@ function Filmstrip({ clip, w, h, left, viewL, viewR }: { clip: Clip; w: number; 
   const tiles = [];
   for (let i = from; i < to; i++) {
     const tl = ((i + 0.5) * tileW) / (w / clip.duration);
-    const src = clip.inPoint + tl * clip.speed;
+    const src = sourceTime(clip, clip.start + tl);
     const idx = Math.max(0, Math.min(s.frames - 1, Math.floor((src / srcDur) * s.frames)));
     tiles.push(
       <div
@@ -63,7 +66,7 @@ function Waveform({ clip, height, color }: { clip: Clip; height: string; color: 
     let bottom = '';
     for (let i = 0; i <= n; i++) {
       const tl = (clip.duration * i) / n;
-      const src = clip.inPoint + tl * clip.speed;
+      const src = sourceTime(clip, clip.start + tl);
       const pi = Math.min(peaks.length - 1, Math.max(0, Math.floor(src * 100)));
       let a = peaks[pi]! * vol * (hasKeys(clip.volume) ? valueAt(clip.volume, tl) : 1);
       if (clip.fadeIn > 0 && tl < clip.fadeIn) a *= tl / clip.fadeIn;
@@ -73,7 +76,7 @@ function Waveform({ clip, height, color }: { clip: Clip; height: string; color: 
       bottom = ` L${tl.toFixed(3)} ${(0.5 + v).toFixed(3)}` + bottom;
     }
     return top + bottom + ' Z';
-  }, [peaks, clip.duration, clip.inPoint, clip.speed, clip.volume, clip.fadeIn, clip.fadeOut]);
+  }, [peaks, clip.start, clip.duration, clip.inPoint, clip.speed, clip.speedCurve, clip.volume, clip.fadeIn, clip.fadeOut]);
   if (!peaks) return null;
   return (
     <svg className="clip-wave" style={{ height }} viewBox={`0 0 ${clip.duration} 1`} preserveAspectRatio="none" aria-hidden="true">
@@ -219,7 +222,12 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
             <IconAdjust size={11} />
           </span>
         )}
-        {clip.speed !== 1 && <span className="d">{clip.speed}×</span>}
+        {(clip.speedCurve || Math.abs(clip.speed - 1) > 1e-3) && (
+          <span className="clip-speed" title={clip.speedCurve ? `Speed curve: ${curveById(clip.speedCurve.id)?.name ?? 'Custom'}` : `Speed ${speedLabel(clip.speed)}`} aria-label={clip.speedCurve ? 'Has a speed curve' : `Speed ${speedLabel(clip.speed)}`}>
+            <IconSpeed size={11} />
+            {clip.speedCurve ? curveById(clip.speedCurve.id)?.name ?? 'Curve' : speedLabel(clip.speed)}
+          </span>
+        )}
         {w > 70 && <span className="d">{shortDuration(clip.duration)}</span>}
       </div>
       {p.selected && <KeyMarks clip={clip} zoom={zoom} locked={!!locked} />}
