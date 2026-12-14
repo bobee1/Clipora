@@ -35,7 +35,22 @@ export interface Animated {
   keys?: Keyframe[];
 }
 
-export type AnimatedProp = 'x' | 'y' | 'scale' | 'rotation' | 'opacity' | 'volume';
+/** The Adjust sliders. Each is stored from -1 to 1 (fade, sharpen and grain from 0 to 1); 0 leaves the picture alone. */
+export type AdjustKey =
+  | 'exposure'
+  | 'brightness'
+  | 'contrast'
+  | 'saturation'
+  | 'temperature'
+  | 'tint'
+  | 'highlights'
+  | 'shadows'
+  | 'fade'
+  | 'vignette'
+  | 'sharpen'
+  | 'grain';
+
+export type AnimatedProp = 'x' | 'y' | 'scale' | 'rotation' | 'opacity' | 'volume' | 'filter' | AdjustKey;
 
 export interface Transform {
   /** Offset of the clip's centre from the canvas centre, as a fraction of canvas width / height. */
@@ -118,6 +133,15 @@ export interface Clip {
   anim?: ClipAnimations;
   /** Transition into the next clip on the main track, centred on the cut. */
   transition?: AnimRef;
+  /** A colour look and how strongly it shows (0 to 1). Video and pictures. */
+  filter?: ClipFilter;
+  /** Adjust sliders that differ from 0. Video and pictures. */
+  adjust?: Partial<Record<AdjustKey, Animated>>;
+}
+
+export interface ClipFilter {
+  id: string;
+  intensity: Animated;
 }
 
 /** A chosen animation preset and how long it runs, in seconds (for a loop: one cycle). */

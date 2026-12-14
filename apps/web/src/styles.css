@@ -1844,3 +1844,69 @@ input[type='range']::-moz-range-thumb {
   flex-wrap: wrap;
   margin-top: 6px;
 }
+
+/* ---------- filters and adjust ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.chip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.chip:hover {
+  color: var(--text);
+}
+.chip.on {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg, #14151a);
+}
+.look-tile-wrap {
+  position: relative;
+  display: flex;
+}
+.look-tile-wrap .look-tile {
+  flex: 1;
+  min-width: 0;
+}
+.look-del {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+  opacity: 0;
+}
+.look-tile-wrap:hover .look-del,
+.look-del:focus-visible {
+  opacity: 1;
+}
+.grade-name {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.clip-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  flex: none;
+}

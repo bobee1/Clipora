@@ -1,5 +1,6 @@
 import {
   animAt,
+  gradeAt,
   NEUTRAL,
   transitionAt,
   valueAt,
@@ -9,6 +10,7 @@ import {
 } from '@clipora/core';
 import { layoutText, drawText } from './text';
 import { drawTransition } from './transitions';
+import { cssGrade, gradePicture } from './grade';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -114,7 +116,13 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
     ctx.scale(scale, scale);
     drawText(ctx, clip.text, k, undefined, box.reveal);
   } else if (pic) {
-    ctx.drawImage(pic.el, -w / 2, -h / 2, w, h);
+    const g = gradeAt(clip, t - clip.start);
+    const graded = g ? gradePicture(pic.el, pic.w, pic.h, w, h, g, t) : null;
+    if (graded) ctx.drawImage(graded, -w / 2, -h / 2, w, h);
+    else {
+      if (g) ctx.filter = (ctx.filter && ctx.filter !== 'none' ? ctx.filter + ' ' : '') + cssGrade(g);
+      ctx.drawImage(pic.el, -w / 2, -h / 2, w, h);
+    }
   }
   ctx.restore();
 }

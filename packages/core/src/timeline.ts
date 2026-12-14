@@ -2,6 +2,7 @@ import type { Animated, AnimatedProp, Clip, ClipKind, Id, Project, Track, TrackK
 import { keyIndexAt, scaleKeys, shiftKeys, splitAnimated } from './keyframes';
 import { newTrack } from './project';
 import { clone, uid } from './time';
+import { ADJUST_KEYS, isAdjustKey, setAdjust } from './grade';
 
 const EPS = 1e-6;
 
@@ -189,18 +190,25 @@ function hasSourceLimit(c: Clip): boolean {
   return c.kind === 'video' || c.kind === 'audio';
 }
 
-export const ANIMATED_PROPS: AnimatedProp[] = ['x', 'y', 'scale', 'rotation', 'opacity', 'volume'];
+export const ANIMATED_PROPS: AnimatedProp[] = ['x', 'y', 'scale', 'rotation', 'opacity', 'volume', 'filter', ...ADJUST_KEYS];
 
 function forEachAnimated(c: Clip, fn: (a: Animated, set: (a: Animated) => void) => void): void {
   for (const prop of ANIMATED_PROPS) fn(getAnimated(c, prop), (a) => setAnimated(c, prop, a));
 }
 
 export function getAnimated(c: Clip, prop: AnimatedProp): Animated {
-  return prop === 'volume' ? c.volume : c.transform[prop];
+  if (prop === 'volume') return c.volume;
+  if (prop === 'filter') return c.filter?.intensity ?? { value: 0 };
+  if (isAdjustKey(prop)) return c.adjust?.[prop] ?? { value: 0 };
+  return c.transform[prop];
 }
 
+/** A filter's intensity is only kept while the clip has a filter; an Adjust slider back at 0 is dropped. */
 export function setAnimated(c: Clip, prop: AnimatedProp, a: Animated): void {
   if (prop === 'volume') c.volume = a;
+  else if (prop === 'filter') {
+    if (c.filter) c.filter = { ...c.filter, intensity: a };
+  } else if (isAdjustKey(prop)) setAdjust(c, prop, a);
   else c.transform[prop] = a;
 }
 

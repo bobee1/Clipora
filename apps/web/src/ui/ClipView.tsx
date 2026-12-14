@@ -1,9 +1,9 @@
 import { memo, useMemo } from 'react';
-import { ANIMATED_PROPS, animById, clipById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
+import { ANIMATED_PROPS, animById, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
 import { getMedia } from '../media/library';
 import { beginGesture, editor, endGesture, gestureUpdate, useEditor } from '../state/editor';
 import { player } from '../engine/player';
-import { IconText } from './icons';
+import { IconAdjust, IconFilter, IconText } from './icons';
 
 export interface ClipViewProps {
   clip: Clip;
@@ -206,6 +206,16 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
       <div className="clip-label">
         {clip.kind === 'text' && <IconText size={12} />}
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{clip.kind === 'text' ? clip.text?.content.split('\n')[0] : clip.name}</span>
+        {clip.filter && (
+          <span className="clip-badge" title={`Filter: ${filterById(clip.filter.id)?.name ?? ''}`} aria-label="Has a filter">
+            <IconFilter size={11} />
+          </span>
+        )}
+        {clip.adjust && (
+          <span className="clip-badge" title="Adjusted" aria-label="Has adjustments">
+            <IconAdjust size={11} />
+          </span>
+        )}
         {clip.speed !== 1 && <span className="d">{clip.speed}×</span>}
         {w > 70 && <span className="d">{shortDuration(clip.duration)}</span>}
       </div>

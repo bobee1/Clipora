@@ -33,7 +33,9 @@ import { player } from '../engine/player';
 import { keyTime } from '../state/keys';
 import { TEXT_LOOKS, lookPreviewCss } from './textStyles';
 import { AnimationSection } from './AnimationPanel';
+import { kfControl, localT, withClip } from './kf';
 import { TransitionSection } from './TransitionsPanel';
+import { AdjustSection } from './GradePanel';
 import { useEffect, useState } from 'react';
 
 function usePlayheadTick(): number {
@@ -49,16 +51,6 @@ function usePlayheadTick(): number {
 }
 
 /** Clip-local time used when reading or writing animated values. */
-function localT(c: Clip, t: number): number {
-  return Math.min(c.duration, Math.max(0, t - c.start));
-}
-
-function withClip(id: string, fn: (c: Clip, d: Project) => void) {
-  return (d: Project) => {
-    const c = clipById(d, id);
-    if (c) fn(c, d);
-  };
-}
 
 // ---------- keyframes ----------
 
@@ -71,20 +63,6 @@ const EASES: [Ease, string][] = [
   ['hold', 'Hold'],
 ];
 
-function kfControl(c: Clip, prop: AnimatedProp, t: number, fps: number): KeyframeControl {
-  const kt = keyTime(c, t, fps);
-  const a = getAnimated(c, prop);
-  return {
-    on: kt !== null && keyIndexAt(a, kt) >= 0,
-    animated: hasKeys(a),
-    disabled: kt === null,
-    toggle: () => {
-      const at = keyTime(c, getPlayhead(), fps);
-      if (at === null) return;
-      edit(withClip(c.id, (cc) => setAnimated(cc, prop, toggleKey(getAnimated(cc, prop), at))));
-    },
-  };
-}
 
 const IconKeyPrev = () => (
   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -586,6 +564,7 @@ function tabsFor(c: Clip): TabDef[] {
       return [
         { id: 'video', label: 'Video' },
         { id: 'anim', label: 'Animation' },
+        { id: 'adjust', label: 'Adjust' },
         { id: 'audio', label: 'Audio' },
         { id: 'speed', label: 'Speed' },
       ];
@@ -593,6 +572,7 @@ function tabsFor(c: Clip): TabDef[] {
       return [
         { id: 'video', label: 'Picture' },
         { id: 'anim', label: 'Animation' },
+        { id: 'adjust', label: 'Adjust' },
       ];
     case 'color':
       return [
@@ -660,6 +640,7 @@ export function Inspector() {
         )}
         {clip && active === 'text' && clip.text && <TextSection c={clip} />}
         {clip && active === 'anim' && <AnimationSection key={clip.id} c={clip} />}
+        {clip && active === 'adjust' && <AdjustSection c={clip} t={t} />}
         {clip && active === 'audio' && <AudioSection c={clip} t={t} />}
         {clip && active === 'speed' && <SpeedSection c={clip} />}
       </div>

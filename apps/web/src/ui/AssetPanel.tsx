@@ -20,6 +20,7 @@ import {
 import { TEXT_PRESETS } from './textPresets';
 import { endDrag, startDrag } from './dnd';
 import { TransitionsTab } from './TransitionsPanel';
+import { AdjustTab, FiltersTab } from './GradePanel';
 
 const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.Element; step?: number }[] = [
   { id: 'media', label: 'Media', icon: IconMedia },
@@ -28,8 +29,8 @@ const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.E
   { id: 'stickers', label: 'Stickers', icon: IconSticker, step: 12 },
   { id: 'effects', label: 'Effects', icon: IconEffects, step: 7 },
   { id: 'transitions', label: 'Transitions', icon: IconTransition },
-  { id: 'filters', label: 'Filters', icon: IconFilter, step: 6 },
-  { id: 'adjust', label: 'Adjust', icon: IconAdjust, step: 6 },
+  { id: 'filters', label: 'Filters', icon: IconFilter },
+  { id: 'adjust', label: 'Adjust', icon: IconAdjust },
 ];
 
 const COLORS = ['#000000', '#ffffff', '#ff4f73', '#ff9f43', '#ffd84a', '#3ccf91', '#2fb8ff', '#6c5ce7', '#1e2a44', '#3b2b2b', '#c8b9a6', '#7a7f87'];
@@ -325,6 +326,8 @@ export function AssetPanel() {
         {tab === 'audio' && <AudioTab />}
         {tab === 'text' && <TextTab />}
         {tab === 'transitions' && <TransitionsTab />}
+        {tab === 'filters' && <FiltersTab />}
+        {tab === 'adjust' && <AdjustTab />}
         {def.step && <Soon tab={def} />}
       </div>
     </section>

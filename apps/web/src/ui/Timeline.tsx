@@ -36,6 +36,7 @@ import { player } from '../engine/player';
 import { ClipView } from './ClipView';
 import { currentDrag, endDrag, type DragPayload } from './dnd';
 import { applyTransition, cutsOf, nearestCut, selectTransition } from '../state/transitionActions';
+import { applyFilter } from '../state/gradeActions';
 import { layoutRows, RULER_H, rulerLabel, targetAt, tickSpacing, type DropTarget, type Row } from './timelineLayout';
 import {
   IconCopy,
@@ -154,6 +155,7 @@ export function Timeline() {
   const snapGuide = useEditor((s) => s.snapGuide);
   const transitionSel = useEditor((s) => s.transitionSel);
   const [dropCut, setDropCut] = useState<string | null>(null);
+  const [dropClip, setDropClip] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const headsRef = useRef<HTMLDivElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
@@ -430,6 +432,15 @@ export function Timeline() {
     const payload = currentDrag();
     const files = e.dataTransfer.types.includes('Files');
     if (!payload && !files) return;
+    if (payload?.type === 'filter') {
+      const id = gradeClipAt(e.clientX, e.clientY);
+      setDropTarget(null);
+      setDropClip(id);
+      if (!id) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      return;
+    }
     if (payload?.type === 'transition') {
       const cut = nearestCut(editor.get().project, timeAtClientX(e.clientX));
       setDropTarget(null);
@@ -448,6 +459,12 @@ export function Timeline() {
     e.preventDefault();
     const payload = currentDrag();
     endDrag();
+    if (payload?.type === 'filter') {
+      const id = gradeClipAt(e.clientX, e.clientY);
+      setDropClip(null);
+      if (id) applyFilter(payload.id, id);
+      return;
+    }
     if (payload?.type === 'transition') {
       const cut = nearestCut(editor.get().project, timeAtClientX(e.clientX));
       setDropCut(null);
@@ -470,7 +487,7 @@ export function Timeline() {
   };
 
   const placePayload = (payload: DragPayload, target: DropTarget, t: number) => {
-    if (payload.type === 'transition') return;
+    if (payload.type === 'transition' || payload.type === 'filter') return;
     let clip: Clip;
     if (payload.type === 'media') {
       const m = getMedia(payload.id);
@@ -566,6 +583,7 @@ export function Timeline() {
             if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) {
               setDropTarget(null);
               setDropCut(null);
+              setDropClip(null);
             }
           }}
           onDrop={(e) => void onDrop(e)}
@@ -600,7 +618,7 @@ export function Timeline() {
                       zoom={zoom}
                       y={r.y}
                       h={r.h}
-                      selected={selected.has(c.id)}
+                      selected={selected.has(c.id) || dropClip === c.id}
                       dragging={draggingId === c.id}
                       viewL={view.left}
                       viewR={view.left + view.width}
@@ -631,6 +649,17 @@ export function Timeline() {
       </div>
     </section>
   );
+}
+
+/** The video or photo clip under a point on the timeline, for dropping a filter on. */
+function gradeClipAt(x: number, y: number): string | null {
+  for (const el of document.elementsFromPoint(x, y)) {
+    const id = (el as HTMLElement).dataset?.clip;
+    if (!id) continue;
+    const c = clipById(editor.get().project, id);
+    return c && (c.kind === 'video' || c.kind === 'image') ? id : null;
+  }
+  return null;
 }
 
 /** The transition spans and the buttons that sit on each cut of the main track. */
