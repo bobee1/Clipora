@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { baseSize, clipBox } from '../engine/compositor';
-import { clipById, isLayerKind, visualStackAt, type Clip, type Project } from '@clipora/core';
+import { clipById, isLayerKind, maskAt, maskById, visualStackAt, type Clip, type MaskKey, type Project } from '@clipora/core';
+import { maskPath } from '../engine/mask';
 import { beginGesture, editor, endGesture, gestureUpdate, getPlayhead, onPlayhead, select, useEditor } from '../state/editor';
 import { setPropAt } from '../state/keys';
 import { getMedia } from '../media/library';
@@ -63,6 +64,7 @@ function commitFocusedField() {
 export function CanvasOverlay({ width }: { width: number }) {
   const project = useEditor((s) => s.project);
   const selection = useEditor((s) => s.selection);
+  const inspectorTab = useEditor((s) => s.inspectorTab);
   const [, tick] = useReducer((n: number) => n + 1, 0);
   const [guides, setGuides] = useState<Guides>({ v: false, h: false, angle: null });
   const ref = useRef<HTMLDivElement>(null);
@@ -93,6 +95,7 @@ export function CanvasOverlay({ width }: { width: number }) {
     ((sel.kind !== 'video' && sel.kind !== 'image') || picSize(sel));
   const box = showBox ? boxOf(project, sel, Math.min(t, sel.start + sel.duration - 1e-4)) : null;
   const locked = !!track?.locked;
+  const mask = box && sel && inspectorTab === 'mask' ? maskAt(sel, Math.min(Math.max(0, t - sel.start), sel.duration)) : null;
 
   const toProject = (clientX: number, clientY: number) => {
     const r = ref.current!.getBoundingClientRect();
@@ -190,6 +193,80 @@ export function CanvasOverlay({ width }: { width: number }) {
     });
   };
 
+  // ---------- mask editing ----------
+  /** Where the mask sits, in project pixels, and the numbers its handles need. */
+  const maskFrame = (c: Clip) => {
+    const b = boxOf(project, c, getPlayhead());
+    const m = maskAt(c, Math.min(Math.max(0, getPlayhead() - c.start), c.duration))!;
+    const cr = (b.rotation * Math.PI) / 180;
+    const ox = m.x * b.w;
+    const oy = m.y * b.h;
+    const mx = b.cx + ox * Math.cos(cr) - oy * Math.sin(cr);
+    const my = b.cy + ox * Math.sin(cr) + oy * Math.cos(cr);
+    return { b, m, mx, my, S: Math.min(b.w, b.h), R: b.rotation + m.rotation };
+  };
+  /** A point in project pixels, in the mask's own turned frame (u along its width, v along its height). */
+  const inMask = (pt: { x: number; y: number }, mx: number, my: number, R: number) => {
+    const r = (-R * Math.PI) / 180;
+    const dx = pt.x - mx;
+    const dy = pt.y - my;
+    return { u: dx * Math.cos(r) - dy * Math.sin(r), v: dx * Math.sin(r) + dy * Math.cos(r) };
+  };
+  const setMask = (cc: Clip, key: MaskKey, v: number, fps: number) => setPropAt(cc, key, getPlayhead(), fps, Math.round(v * 1000) / 1000);
+
+  const startMaskMove = (e: React.PointerEvent, c: Clip) => {
+    const { b, m } = maskFrame(c);
+    const cr = (-b.rotation * Math.PI) / 180;
+    const local = (pt: { x: number; y: number }) => {
+      const dx = pt.x - b.cx;
+      const dy = pt.y - b.cy;
+      return { x: dx * Math.cos(cr) - dy * Math.sin(cr), y: dx * Math.sin(cr) + dy * Math.cos(cr) };
+    };
+    const l0 = local(toProject(e.clientX, e.clientY));
+    const gx = l0.x - m.x * b.w;
+    const gy = l0.y - m.y * b.h;
+    drag(e, c.id, (pt, ev, d, cc) => {
+      const l = local(pt);
+      let x = (l.x - gx) / b.w;
+      let y = (l.y - gy) / b.h;
+      if (editor.get().snapping && !ev.altKey) {
+        if (Math.abs(x) < 0.015) x = 0;
+        if (Math.abs(y) < 0.015) y = 0;
+      }
+      setMask(cc, 'maskX', x, d.fps);
+      setMask(cc, 'maskY', y, d.fps);
+    });
+  };
+  const startMaskRotate = (e: React.PointerEvent, c: Clip) => {
+    const { m, mx, my } = maskFrame(c);
+    const p0 = toProject(e.clientX, e.clientY);
+    const a0 = (Math.atan2(p0.y - my, p0.x - mx) * 180) / Math.PI;
+    drag(e, c.id, (pt, ev, d, cc) => {
+      let r = m.rotation + (Math.atan2(pt.y - my, pt.x - mx) * 180) / Math.PI - a0;
+      while (r > 180) r -= 360;
+      while (r < -180) r += 360;
+      if (ev.shiftKey) r = Math.round(r / 15) * 15;
+      else if (editor.get().snapping && !ev.altKey && Math.abs(r - Math.round(r / 90) * 90) < 4) r = Math.round(r / 90) * 90;
+      setGuides({ v: false, h: false, angle: Math.round(r) });
+      setMask(cc, 'maskRotation', r, d.fps);
+    });
+  };
+  const startMaskSize = (e: React.PointerEvent, c: Clip, key: 'maskWidth' | 'maskHeight') => {
+    const { mx, my, S, R } = maskFrame(c);
+    drag(e, c.id, (pt, _ev, d, cc) => {
+      const q = inMask(pt, mx, my, R);
+      setMask(cc, key, Math.max(0.02, Math.min(4, (2 * Math.abs(key === 'maskWidth' ? q.u : q.v)) / S)), d.fps);
+    });
+  };
+  const startMaskFeather = (e: React.PointerEvent, c: Clip) => {
+    const { m, mx, my, S, R } = maskFrame(c);
+    const v0 = inMask(toProject(e.clientX, e.clientY), mx, my, R).v;
+    drag(e, c.id, (pt, _ev, d, cc) => {
+      const v = inMask(pt, mx, my, R).v;
+      setMask(cc, 'maskFeather', Math.max(0, Math.min(1, m.feather + (v - v0) / (S * 0.5))), d.fps);
+    });
+  };
+
   const onBackgroundDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     commitFocusedField();
@@ -235,11 +312,12 @@ export function CanvasOverlay({ width }: { width: number }) {
           }}
           onPointerDown={(e) => {
             if (e.button !== 0 || locked) return;
-            startMove(e, sel);
+            if (mask) startMaskMove(e, sel);
+            else startMove(e, sel);
           }}
           onDoubleClick={openTextEditor}
         >
-          {!locked && (
+          {!locked && !mask && (
             <>
               {handle('nw', (e) => startScale(e, sel), 'Resize')}
               {handle('ne', (e) => startScale(e, sel), 'Resize')}
@@ -256,6 +334,108 @@ export function CanvasOverlay({ width }: { width: number }) {
           {guides.angle !== null && <div className="cv-angle">{guides.angle}°</div>}
         </div>
       )}
+      {mask && sel && box && (
+        <MaskOutline
+          k={k}
+          box={box}
+          m={mask}
+          locked={locked}
+          onMove={(e) => startMaskMove(e, sel)}
+          onRotate={(e) => startMaskRotate(e, sel)}
+          onWidth={(e) => startMaskSize(e, sel, 'maskWidth')}
+          onHeight={(e) => startMaskSize(e, sel, 'maskHeight')}
+          onFeather={(e) => startMaskFeather(e, sel)}
+        />
+      )}
     </div>
+  );
+}
+
+type Down = (e: React.PointerEvent) => void;
+
+/** The mask's outline on the preview, cut to the clip, with its handles. */
+function MaskOutline({
+  k,
+  box,
+  m,
+  locked,
+  onMove,
+  onRotate,
+  onWidth,
+  onHeight,
+  onFeather,
+}: {
+  k: number;
+  box: { cx: number; cy: number; w: number; h: number; rotation: number };
+  m: NonNullable<ReturnType<typeof maskAt>>;
+  locked: boolean;
+  onMove: Down;
+  onRotate: Down;
+  onWidth: Down;
+  onHeight: Down;
+  onFeather: Down;
+}) {
+  const cr = (box.rotation * Math.PI) / 180;
+  const ox = m.x * box.w;
+  const oy = m.y * box.h;
+  const mx = (box.cx + ox * Math.cos(cr) - oy * Math.sin(cr)) * k;
+  const my = (box.cy + ox * Math.sin(cr) + oy * Math.cos(cr)) * k;
+  const S = Math.min(box.w, box.h) * k;
+  const R = box.rotation + m.rotation;
+  const rr = (R * Math.PI) / 180;
+  const far = (box.w + box.h) * k;
+  const sized = !!maskById(m.shape)?.sized;
+  const halfH = sized || m.shape === 'mirror' ? (m.height * S) / 2 : 0;
+  const halfW = (m.width * S) / 2;
+  /** Screen position of a point given in the mask's own frame, in screen pixels. */
+  const at = (u: number, v: number) => ({ left: mx + u * Math.cos(rr) - v * Math.sin(rr), top: my + u * Math.sin(rr) + v * Math.cos(rr) });
+  const outline =
+    m.shape === 'linear'
+      ? `M${-far} 0H${far}`
+      : m.shape === 'mirror'
+        ? `M${-far} ${-halfH}H${far}M${-far} ${halfH}H${far}`
+        : maskPath(m, S, far);
+  const featherOff = 22 + m.feather * S * 0.5;
+  const h = (cls: string, pos: { left: number; top: number }, onDown: Down, label: string, children?: React.ReactNode) => (
+    <div
+      className={'cv-mask-handle ' + cls}
+      style={{ left: pos.left, top: pos.top, transform: `translate(-50%, -50%) rotate(${R}deg)` }}
+      onPointerDown={(e) => {
+        if (e.button !== 0 || locked) return;
+        onDown(e);
+      }}
+      aria-label={label}
+      title={label}
+    >
+      {children}
+    </div>
+  );
+  return (
+    <>
+      <svg className="cv-mask" width="100%" height="100%" aria-hidden="true">
+        <defs>
+          <clipPath id="cv-mask-clip">
+            <rect x={-box.w * k / 2} y={-box.h * k / 2} width={box.w * k} height={box.h * k} transform={`translate(${box.cx * k} ${box.cy * k}) rotate(${box.rotation})`} />
+          </clipPath>
+        </defs>
+        <g clipPath="url(#cv-mask-clip)">
+          <path d={outline} transform={`translate(${mx} ${my}) rotate(${R})`} className="cv-mask-line" />
+        </g>
+      </svg>
+      {h('move', at(0, 0), onMove, 'Move mask')}
+      {h('rotate', at(0, -halfH - 30), onRotate, 'Turn mask (hold Shift for 15° steps)', (
+        <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <path d="M13 8a5 5 0 1 1-1.5-3.6" />
+          <path d="M12 1.8v2.8H9.2" />
+        </svg>
+      ))}
+      {sized && h('size w', at(halfW, 0), onWidth, 'Mask width')}
+      {(sized || m.shape === 'mirror') && h('size h', at(0, halfH), onHeight, m.shape === 'mirror' ? 'Band thickness' : 'Mask height')}
+      {h('feather', at(0, halfH + featherOff), onFeather, 'Feather: drag to soften the edge', (
+        <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+          <path d="M6 1.5v9M3 4l3-2.5L9 4M3 8l3 2.5L9 8" />
+        </svg>
+      ))}
+    </>
   );
 }

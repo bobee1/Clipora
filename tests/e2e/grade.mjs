@@ -65,7 +65,8 @@ await page.click('.chip:has-text("All")');
 // apply to the selected clip
 await page.evaluate((id) => window.__clipora.editor.set({ selection: [id] }), c1.id);
 await seek(c1.start + 1);
-const plain = await preview();
+let plain = await preview();
+for (let i = 0; i < 20 && plain.chroma < 5; i++) { await page.waitForTimeout(150); plain = await preview(); }
 await page.click('.look-tile[data-look="noir"]');
 await page.waitForTimeout(300);
 let a = await clip(c1.id);

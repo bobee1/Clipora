@@ -3,6 +3,7 @@ import { keyIndexAt, scaleKeys, shiftKeys, splitAnimated } from './keyframes';
 import { newTrack } from './project';
 import { clone, uid } from './time';
 import { ADJUST_KEYS, isAdjustKey, setAdjust } from './grade';
+import { MASK_KEYS, isMaskKey, maskDefault } from './mask';
 
 const EPS = 1e-6;
 
@@ -194,7 +195,7 @@ function hasSourceLimit(c: Clip): boolean {
   return c.kind === 'video' || c.kind === 'audio';
 }
 
-export const ANIMATED_PROPS: AnimatedProp[] = ['x', 'y', 'scale', 'rotation', 'opacity', 'volume', 'filter', ...ADJUST_KEYS];
+export const ANIMATED_PROPS: AnimatedProp[] = ['x', 'y', 'scale', 'rotation', 'opacity', 'volume', 'filter', ...ADJUST_KEYS, ...MASK_KEYS];
 
 function forEachAnimated(c: Clip, fn: (a: Animated, set: (a: Animated) => void) => void): void {
   for (const prop of ANIMATED_PROPS) fn(getAnimated(c, prop), (a) => setAnimated(c, prop, a));
@@ -204,6 +205,7 @@ export function getAnimated(c: Clip, prop: AnimatedProp): Animated {
   if (prop === 'volume') return c.volume;
   if (prop === 'filter') return c.filter?.intensity ?? { value: 0 };
   if (isAdjustKey(prop)) return c.adjust?.[prop] ?? { value: 0 };
+  if (isMaskKey(prop)) return c.mask?.[prop] ?? { value: maskDefault(prop) };
   return c.transform[prop];
 }
 
@@ -213,7 +215,9 @@ export function setAnimated(c: Clip, prop: AnimatedProp, a: Animated): void {
   else if (prop === 'filter') {
     if (c.filter) c.filter = { ...c.filter, intensity: a };
   } else if (isAdjustKey(prop)) setAdjust(c, prop, a);
-  else c.transform[prop] = a;
+  else if (isMaskKey(prop)) {
+    if (c.mask) c.mask = { ...c.mask, [prop]: a };
+  } else c.transform[prop] = a;
 }
 
 /** Limits on where a clip's edge can be dragged to. */

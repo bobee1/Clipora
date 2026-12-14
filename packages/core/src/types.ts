@@ -1,5 +1,7 @@
 /** Clipora project model. Times are in seconds unless a name says otherwise. */
 
+import type { ClipMask, MaskKey } from './mask';
+
 export type Id = string;
 
 export type MediaKind = 'video' | 'image' | 'audio';
@@ -50,7 +52,7 @@ export type AdjustKey =
   | 'sharpen'
   | 'grain';
 
-export type AnimatedProp = 'x' | 'y' | 'scale' | 'rotation' | 'opacity' | 'volume' | 'filter' | AdjustKey;
+export type AnimatedProp = 'x' | 'y' | 'scale' | 'rotation' | 'opacity' | 'volume' | 'filter' | AdjustKey | MaskKey;
 
 export interface Transform {
   /** Offset of the clip's centre from the canvas centre, as a fraction of canvas width / height. */
@@ -138,6 +140,8 @@ export interface Clip {
   filter?: ClipFilter;
   /** For an effect clip. */
   effect?: ClipEffect;
+  /** Shows only part of a video or photo clip. */
+  mask?: ClipMask;
   /** Adjust sliders that differ from 0. Video, pictures and adjustment layers. */
   adjust?: Partial<Record<AdjustKey, Animated>>;
 }

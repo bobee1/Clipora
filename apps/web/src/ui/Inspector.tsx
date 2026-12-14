@@ -38,6 +38,7 @@ import { kfControl, localT, withClip } from './kf';
 import { TransitionSection } from './TransitionsPanel';
 import { AdjustSection } from './GradePanel';
 import { EffectSection } from './EffectsPanel';
+import { MaskSection } from './MaskPanel';
 import { useEffect, useState } from 'react';
 
 function usePlayheadTick(): number {
@@ -567,6 +568,7 @@ function tabsFor(c: Clip): TabDef[] {
         { id: 'video', label: 'Video' },
         { id: 'anim', label: 'Animation' },
         { id: 'adjust', label: 'Adjust' },
+        { id: 'mask', label: 'Mask' },
         { id: 'audio', label: 'Audio' },
         { id: 'speed', label: 'Speed' },
       ];
@@ -575,6 +577,7 @@ function tabsFor(c: Clip): TabDef[] {
         { id: 'video', label: 'Picture' },
         { id: 'anim', label: 'Animation' },
         { id: 'adjust', label: 'Adjust' },
+        { id: 'mask', label: 'Mask' },
       ];
     case 'color':
       return [
@@ -650,6 +653,7 @@ export function Inspector() {
         {clip && active === 'anim' && <AnimationSection key={clip.id} c={clip} />}
         {clip && active === 'adjust' && <AdjustSection c={clip} t={t} />}
         {clip && active === 'effect' && <EffectSection c={clip} />}
+        {clip && active === 'mask' && <MaskSection c={clip} t={t} />}
         {clip && (active === 'effect' || active === 'adjust') && isLayerKind(clip.kind) && <DurationSection c={clip} />}
         {clip && active === 'audio' && <AudioSection c={clip} t={t} />}
         {clip && active === 'speed' && <SpeedSection c={clip} />}

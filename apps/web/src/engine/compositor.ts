@@ -3,6 +3,8 @@ import {
   effectAt,
   gradeAt,
   isLayerKind,
+  maskAt,
+  type MaskState,
   NEUTRAL,
   transitionAt,
   valueAt,
@@ -14,6 +16,7 @@ import { layoutText, drawText } from './text';
 import { drawTransition } from './transitions';
 import { cssGrade, gradePicture } from './grade';
 import { effectPass } from './effects';
+import { featherPx, paintMask } from './mask';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -122,13 +125,39 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
   } else if (pic) {
     const g = gradeAt(clip, t - clip.start);
     const graded = g ? gradePicture(pic.el, pic.w, pic.h, w, h, g, t) : null;
-    if (graded) ctx.drawImage(graded, -w / 2, -h / 2, w, h);
+    const m = maskAt(clip, t - clip.start);
+    if (m) drawMasked(ctx, graded ?? pic.el, !graded && g ? cssGrade(g) : null, m, w, h);
+    else if (graded) ctx.drawImage(graded, -w / 2, -h / 2, w, h);
     else {
       if (g) ctx.filter = (ctx.filter && ctx.filter !== 'none' ? ctx.filter + ' ' : '') + cssGrade(g);
       ctx.drawImage(pic.el, -w / 2, -h / 2, w, h);
     }
   }
   ctx.restore();
+}
+
+/** Largest side of the scratch canvases a masked clip is drawn through. */
+const MASK_MAX = 4096;
+
+/**
+ * Draws a picture through its mask, centred on the current transform, w by h pixels: the picture goes into one
+ * scratch canvas, the mask's coverage into another, and only the covered part is kept.
+ */
+function drawMasked(ctx: Ctx2D, img: CanvasImageSource, filter: string | null, m: MaskState, w: number, h: number): void {
+  const f = Math.min(1, MASK_MAX / Math.max(w, h));
+  const W = Math.max(1, Math.round(w * f));
+  const H = Math.max(1, Math.round(h * f));
+  const pad = Math.ceil(featherPx(m, Math.min(W, H)) * 3) + 2;
+  const pic = layer(3, W, H);
+  if (filter) pic.ctx.filter = filter;
+  pic.ctx.drawImage(img, 0, 0, W, H);
+  pic.ctx.filter = 'none';
+  const cover = layer(4, W + pad * 2, H + pad * 2);
+  paintMask(cover.ctx, m, W, H, pad);
+  pic.ctx.globalCompositeOperation = 'destination-in';
+  pic.ctx.drawImage(cover.canvas, -pad, -pad);
+  pic.ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(pic.canvas, -w / 2, -h / 2, w, h);
 }
 
 type Layer = OffscreenCanvas | HTMLCanvasElement;
@@ -145,6 +174,7 @@ function layer(i: number, W: number, H: number): { canvas: Layer; ctx: Ctx2D } {
   const ctx = c.getContext('2d') as Ctx2D;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
   ctx.filter = 'none';
   ctx.clearRect(0, 0, W, H);
   return { canvas: c, ctx };
