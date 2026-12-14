@@ -29,6 +29,7 @@ import { getMedia, mediaDuration } from '../media/library';
 import { TEXT_FONTS } from '../fonts';
 import { ColorField, Field, KeyButton, RatioShape, SliderField, type KeyframeControl } from './controls';
 import { player } from '../engine/player';
+import { keyTime } from '../state/keys';
 import { useEffect, useState } from 'react';
 
 function usePlayheadTick(): number {
@@ -65,13 +66,6 @@ const EASES: [Ease, string][] = [
   ['easeInOut', 'Ease in and out'],
   ['hold', 'Hold'],
 ];
-
-/** Clip-local key time for the playhead, on the frame grid, or null when the playhead is outside the clip. */
-function keyTime(c: Clip, t: number, fps: number): number | null {
-  const lt = t - c.start;
-  if (lt < -1e-6 || lt > c.duration + 1e-6) return null;
-  return Math.min(c.duration, Math.max(0, Math.round(lt * fps) / fps));
-}
 
 function kfControl(c: Clip, prop: AnimatedProp, t: number, fps: number): KeyframeControl {
   const kt = keyTime(c, t, fps);
@@ -521,7 +515,7 @@ export function Inspector() {
   const active = tabs.find((x) => x.id === tab)?.id ?? tabs[0]!.id;
 
   return (
-    <section className="panel" aria-label="Properties">
+    <section className="panel inspector" aria-label="Properties">
       <div className="insp-tabs" role="tablist">
         {tabs.map((x) => (
           <button key={x.id} role="tab" aria-selected={active === x.id} className={'insp-tab' + (active === x.id ? ' on' : '')} onClick={() => editor.set({ inspectorTab: x.id })}>

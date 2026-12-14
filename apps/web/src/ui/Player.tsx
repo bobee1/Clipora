@@ -4,6 +4,7 @@ import { edit, getPlayhead, onPlayhead, useEditor } from '../state/editor';
 import { player } from '../engine/player';
 import { IconChevronDown, IconFullscreen, IconNextFrame, IconPause, IconPlay, IconPrevFrame } from './icons';
 import { RatioShape, usePopup } from './controls';
+import { CanvasOverlay } from './CanvasOverlay';
 
 export function Player() {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -59,6 +60,7 @@ export function Player() {
       <div className="player-stage" ref={stageRef}>
         <div className="player-frame" style={{ width: box.w, height: box.h }}>
           <canvas ref={canvasRef} aria-label="Video preview" />
+          {!empty && box.w > 10 && <CanvasOverlay width={box.w} />}
           {empty && (
             <div className="player-empty">
               <div>

@@ -1520,3 +1520,64 @@ input[type='range']::-moz-range-thumb {
   font-size: 11px;
   margin: 6px 0 0;
 }
+
+/* ---------- on-canvas editing ---------- */
+.cv-overlay {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.cv-box {
+  position: absolute;
+  box-shadow: 0 0 0 1px #fff, 0 0 0 2px rgba(0, 0, 0, 0.35);
+  cursor: move;
+}
+.cv-box.locked {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
+  cursor: default;
+}
+.cv-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  border-radius: 50%;
+}
+.cv-handle.nw { left: -5px; top: -5px; cursor: nwse-resize; }
+.cv-handle.ne { right: -5px; top: -5px; cursor: nesw-resize; }
+.cv-handle.sw { left: -5px; bottom: -5px; cursor: nesw-resize; }
+.cv-handle.se { right: -5px; bottom: -5px; cursor: nwse-resize; }
+.cv-rotate {
+  position: absolute;
+  left: 50%;
+  bottom: -30px;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  border-radius: 50%;
+  background: #fff;
+  color: #1b1c20;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.cv-angle {
+  position: absolute;
+  left: 50%;
+  top: -28px;
+  transform: translateX(-50%);
+  font: 11px var(--mono);
+  background: rgba(0, 0, 0, 0.7);
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.cv-guide {
+  position: absolute;
+  background: var(--accent);
+  pointer-events: none;
+}
+.cv-guide.v { left: 50%; top: 0; bottom: 0; width: 1px; }
+.cv-guide.h { top: 50%; left: 0; right: 0; height: 1px; }
