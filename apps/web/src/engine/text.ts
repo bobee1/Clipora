@@ -1,13 +1,25 @@
-import type { TextStyle } from '@clipora/core';
+import { applyTextCase, rgba, type TextStyle } from '@clipora/core';
+
+/** One letter placed on a curve, relative to the text's centre. */
+export interface Glyph {
+  ch: string;
+  x: number;
+  y: number;
+  rot: number;
+}
 
 export interface TextLayout {
   lines: string[];
   widths: number[];
   lineHeight: number;
+  /** Size of the whole block, box padding included. */
   width: number;
   height: number;
   font: string;
-  pad: number;
+  padX: number;
+  padY: number;
+  /** Set when the text is curved: each letter's place and turn. */
+  glyphs?: Glyph[];
 }
 
 export function fontString(s: TextStyle, px: number): string {
@@ -16,9 +28,65 @@ export function fontString(s: TextStyle, px: number): string {
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
-function applySpacing(ctx: Ctx2D, s: TextStyle, k: number): void {
+function setSpacing(ctx: Ctx2D, px: number): void {
   const c = ctx as Ctx2D & { letterSpacing?: string };
-  if ('letterSpacing' in c) c.letterSpacing = `${s.letterSpacing * k}px`;
+  if ('letterSpacing' in c) c.letterSpacing = `${px}px`;
+}
+
+/** Largest arc the widest line can bend through at curve 100. */
+const MAX_ARC = Math.PI * 1.5;
+
+/** Lays letters out along concentric arcs and returns them centred on (0,0), with the size they cover. */
+function curveGlyphs(ctx: Ctx2D, lines: string[], s: TextStyle, spacing: number, lh: number) {
+  setSpacing(ctx, 0);
+  const adv = lines.map((l) => [...l].map((ch) => ctx.measureText(ch).width + spacing));
+  const widths = adv.map((a) => a.reduce((x, y) => x + y, 0) - (a.length ? spacing : 0));
+  const wMax = Math.max(1, ...widths);
+  const up = s.curve > 0;
+  const arc = (Math.abs(s.curve) / 100) * MAX_ARC;
+  const R0 = wMax / arc;
+  const n = lines.length;
+  // Lines sit at yLine(i) before bending; the circle's centre is below the block for an arch, above it for a dip.
+  const yLine = (i: number) => (i - (n - 1) / 2) * lh;
+  const cy = up ? yLine(n - 1) + R0 : yLine(0) - R0;
+  const glyphs: Glyph[] = [];
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  lines.forEach((line, i) => {
+    const R = Math.abs(cy - yLine(i));
+    const chars = [...line];
+    let pos = -widths[i]! / 2;
+    chars.forEach((ch, j) => {
+      const w = adv[i]![j]! - spacing;
+      const a = (pos + w / 2) / R;
+      pos += adv[i]![j]!;
+      const x = R * Math.sin(a);
+      const y = up ? cy - R * Math.cos(a) : cy + R * Math.cos(a);
+      const rot = up ? a : -a;
+      glyphs.push({ ch, x, y, rot });
+      // Treat each letter as a box of its width by the line height, turned with the letter.
+      const hw = w / 2;
+      const hh = lh / 2;
+      const cs = Math.abs(Math.cos(rot));
+      const sn = Math.abs(Math.sin(rot));
+      const ex = hw * cs + hh * sn;
+      const ey = hw * sn + hh * cs;
+      minX = Math.min(minX, x - ex);
+      maxX = Math.max(maxX, x + ex);
+      minY = Math.min(minY, y - ey);
+      maxY = Math.max(maxY, y + ey);
+    });
+  });
+  if (!glyphs.length) return { glyphs, widths, w: 1, h: lh };
+  const ox = (minX + maxX) / 2;
+  const oy = (minY + maxY) / 2;
+  for (const g of glyphs) {
+    g.x -= ox;
+    g.y -= oy;
+  }
+  return { glyphs, widths, w: maxX - minX, h: maxY - minY };
 }
 
 /** Measures text in output pixels. `k` converts project pixels to output pixels. */
@@ -26,64 +94,124 @@ export function layoutText(ctx: Ctx2D, s: TextStyle, k: number): TextLayout {
   const px = s.size * k;
   const font = fontString(s, px);
   ctx.font = font;
-  applySpacing(ctx, s, k);
-  const lines = (s.content || ' ').split('\n');
-  const widths = lines.map((l) => ctx.measureText(l || ' ').width);
+  const spacing = s.letterSpacing * k;
+  const lines = (applyTextCase(s.content, s.textCase) || ' ').split('\n');
   const lineHeight = px * s.lineHeight;
-  const pad = s.background ? px * 0.3 : 0;
+  const padX = s.background ? px * s.bgPadX : 0;
+  const padY = s.background ? px * s.bgPadY : 0;
+  if (s.curve !== 0 && lines.some((l) => l.trim().length > 0)) {
+    const c = curveGlyphs(ctx, lines, s, spacing, lineHeight);
+    return { lines, widths: c.widths, lineHeight, width: c.w + padX * 2, height: c.h + padY * 2, font, padX, padY, glyphs: c.glyphs };
+  }
+  setSpacing(ctx, spacing);
+  const widths = lines.map((l) => ctx.measureText(l || ' ').width);
+  setSpacing(ctx, 0);
   return {
     lines,
     widths,
     lineHeight,
-    width: Math.max(1, ...widths) + pad * 2,
-    height: lineHeight * lines.length + pad * 2,
+    width: Math.max(1, ...widths) + padX * 2,
+    height: lineHeight * lines.length + padY * 2,
     font,
-    pad,
+    padX,
+    padY,
   };
 }
 
 /** Draws text centred on (0,0). */
 export function drawText(ctx: Ctx2D, s: TextStyle, k: number, L: TextLayout = layoutText(ctx, s, k)): void {
   const px = s.size * k;
+  const spacing = s.letterSpacing * k;
   ctx.font = L.font;
-  applySpacing(ctx, s, k);
   ctx.textBaseline = 'middle';
-  ctx.textAlign = s.align;
-  const left = -L.width / 2 + L.pad;
-  const right = L.width / 2 - L.pad;
-  const xFor = s.align === 'left' ? left : s.align === 'right' ? right : 0;
-  if (s.background) {
-    ctx.fillStyle = s.background;
-    const r = Math.min(px * 0.25, L.height / 2);
+
+  if (s.background && s.bgOpacity > 0) {
+    ctx.fillStyle = rgba(s.background, s.bgOpacity);
+    const r = Math.min(px * s.bgRadius, L.height / 2, L.width / 2);
     ctx.beginPath();
-    (ctx as CanvasRenderingContext2D).roundRect(-L.width / 2, -L.height / 2, L.width, L.height, r);
+    (ctx as CanvasRenderingContext2D).roundRect(-L.width / 2, -L.height / 2, L.width, L.height, Math.max(0, r));
     ctx.fill();
   }
-  const top = -L.height / 2 + L.pad + L.lineHeight / 2;
-  L.lines.forEach((line, i) => {
-    const y = top + i * L.lineHeight;
+
+  const left = -L.width / 2 + L.padX;
+  const right = L.width / 2 - L.padX;
+  const xFor = s.align === 'left' ? left : s.align === 'right' ? right : 0;
+  const top = -L.height / 2 + L.padY + L.lineHeight / 2;
+
+  /** Draws every letter once, either filled or outlined. */
+  const pass = (mode: 'fill' | 'stroke') => {
+    if (L.glyphs) {
+      ctx.textAlign = 'center';
+      setSpacing(ctx, 0);
+      for (const g of L.glyphs) {
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.rotate(g.rot);
+        if (mode === 'fill') ctx.fillText(g.ch, 0, 0);
+        else ctx.strokeText(g.ch, 0, 0);
+        ctx.restore();
+      }
+      return;
+    }
+    ctx.textAlign = s.align;
+    setSpacing(ctx, spacing);
+    // Canvas adds the spacing after every letter, the last one too; move centred and right-aligned lines back by it.
+    const shift = spacing === 0 ? 0 : s.align === 'center' ? spacing / 2 : s.align === 'right' ? spacing : 0;
+    L.lines.forEach((line, i) => {
+      const y = top + i * L.lineHeight;
+      if (mode === 'fill') ctx.fillText(line, xFor + shift, y);
+      else ctx.strokeText(line, xFor + shift, y);
+    });
+  };
+
+  // Canvas shadows are measured on the screen, outside the current scale and turn, so map ours through them.
+  const T = ctx.getTransform();
+  const m = Math.hypot(T.a, T.b) || 1;
+  const toScreen = (vx: number, vy: number) => ({ x: T.a * vx + T.c * vy, y: T.b * vx + T.d * vy });
+
+  const hasStroke = s.strokeWidth > 0;
+  if (hasStroke) {
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+    ctx.lineWidth = s.strokeWidth * k * 2;
+    ctx.strokeStyle = s.strokeColor;
+  }
+
+  if (s.glow > 0) {
     ctx.save();
-    if (s.shadow) {
-      ctx.shadowColor = 'rgba(0,0,0,0.55)';
-      ctx.shadowBlur = px * 0.12;
-      ctx.shadowOffsetY = px * 0.04;
-    }
-    if (s.strokeWidth > 0) {
-      ctx.lineJoin = 'round';
-      ctx.miterLimit = 2;
-      ctx.lineWidth = s.strokeWidth * k * 2;
-      ctx.strokeStyle = s.strokeColor;
-      ctx.strokeText(line, xFor, y);
-      ctx.shadowColor = 'transparent';
-    }
-    ctx.fillStyle = s.color;
-    ctx.fillText(line, xFor, y);
+    ctx.shadowColor = s.glowColor;
+    ctx.shadowBlur = s.glow * px * m;
+    ctx.fillStyle = s.glowColor;
+    ctx.strokeStyle = s.glowColor;
+    for (let i = 0; i < 2; i++) pass(hasStroke ? 'stroke' : 'fill');
     ctx.restore();
-    if (s.underline) {
-      const w = L.widths[i]!;
+  }
+
+  ctx.save();
+  if (s.shadow && s.shadowOpacity > 0) {
+    const a = (s.shadowAngle * Math.PI) / 180;
+    ctx.shadowColor = rgba(s.shadowColor, s.shadowOpacity);
+    const off = toScreen(Math.cos(a) * s.shadowDistance * px, Math.sin(a) * s.shadowDistance * px);
+    ctx.shadowBlur = s.shadowBlur * px * m;
+    ctx.shadowOffsetX = off.x;
+    ctx.shadowOffsetY = off.y;
+  }
+  if (hasStroke) {
+    pass('stroke');
+    ctx.shadowColor = 'transparent';
+  }
+  ctx.fillStyle = s.color;
+  pass('fill');
+  ctx.restore();
+
+  if (s.underline && !L.glyphs) {
+    ctx.fillStyle = s.color;
+    L.lines.forEach((_line, i) => {
+      const y = top + i * L.lineHeight;
+      const w = Math.max(0, L.widths[i]! - spacing);
       const x0 = s.align === 'left' ? left : s.align === 'right' ? right - w : -w / 2;
-      ctx.fillStyle = s.color;
       ctx.fillRect(x0, y + px * 0.42, w, Math.max(1, px * 0.06));
-    }
-  });
+    });
+  }
+  setSpacing(ctx, 0);
 }

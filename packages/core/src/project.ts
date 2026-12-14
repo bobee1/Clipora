@@ -58,11 +58,79 @@ export function defaultText(content = 'Your text'): TextStyle {
     align: 'center',
     letterSpacing: 0,
     lineHeight: 1.2,
+    textCase: 'none',
     strokeColor: '#000000',
     strokeWidth: 0,
     background: null,
+    bgOpacity: 1,
+    bgRadius: 0.25,
+    bgPadX: 0.3,
+    bgPadY: 0.3,
     shadow: true,
+    shadowColor: '#000000',
+    shadowOpacity: 0.55,
+    shadowBlur: 0.12,
+    shadowDistance: 0.04,
+    shadowAngle: 90,
+    glow: 0,
+    glowColor: '#ff4f73',
+    curve: 0,
   };
+}
+
+/** Every text field except the words: what "apply style" copies between text clips. */
+export function textAppearance(s: TextStyle): Omit<TextStyle, 'content'> {
+  const { content: _content, ...rest } = s;
+  return rest;
+}
+
+/** Fills in fields added since a text style was saved, and turns an old rgba() box colour into colour plus opacity. */
+export function normalizeText(raw: Partial<TextStyle>): TextStyle {
+  const s: TextStyle = { ...defaultText(), ...raw };
+  if (s.background && !s.background.startsWith('#')) {
+    const c = parseColor(s.background);
+    s.background = c.hex;
+    if (raw.bgOpacity === undefined) s.bgOpacity = c.alpha;
+  }
+  return s;
+}
+
+/** Reads #rgb, #rrggbb or rgb()/rgba() into #rrggbb plus alpha. Unknown input becomes black. */
+export function parseColor(input: string): { hex: string; alpha: number } {
+  const v = input.trim();
+  const hex = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  let m = /^#([0-9a-f]{3})$/i.exec(v);
+  if (m) return { hex: '#' + m[1]!.split('').map((c) => c + c).join('').toLowerCase(), alpha: 1 };
+  m = /^#([0-9a-f]{6})$/i.exec(v);
+  if (m) return { hex: '#' + m[1]!.toLowerCase(), alpha: 1 };
+  m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)$/i.exec(v);
+  if (m) {
+    let a = 1;
+    if (m[4] !== undefined) a = m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
+    return { hex: '#' + hex(+m[1]!) + hex(+m[2]!) + hex(+m[3]!), alpha: Math.max(0, Math.min(1, a)) };
+  }
+  return { hex: '#000000', alpha: 1 };
+}
+
+/** #rrggbb plus alpha as an rgba() string for canvas. */
+export function rgba(hex: string, alpha: number): string {
+  const { hex: h } = parseColor(hex);
+  const n = parseInt(h.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, alpha))})`;
+}
+
+/** The words as they are shown for a text case. */
+export function applyTextCase(content: string, mode: TextStyle['textCase']): string {
+  switch (mode) {
+    case 'upper':
+      return content.toUpperCase();
+    case 'lower':
+      return content.toLowerCase();
+    case 'title':
+      return content.toLowerCase().replace(/(^|[\s\-/(\["“])(\p{L})/gu, (_m, pre: string, ch: string) => pre + ch.toUpperCase());
+    default:
+      return content;
+  }
 }
 
 export interface ClipInit {
@@ -91,7 +159,7 @@ export function createClip(kind: ClipKind, init: ClipInit = {}): Clip {
     fadeOut: 0,
   };
   if (init.mediaId) clip.mediaId = init.mediaId;
-  if (kind === 'text') clip.text = { ...defaultText(), ...init.text };
+  if (kind === 'text') clip.text = normalizeText(init.text ?? {});
   if (kind === 'color') clip.color = init.color ?? '#000000';
   return clip;
 }
@@ -112,5 +180,6 @@ export function migrate(raw: unknown): Project {
   if (!p.tracks.some((t) => t.kind === 'main')) p.tracks.push(newTrack('main'));
   if (!p.background) p.background = defaultBackground();
   if (!p.fps) p.fps = 30;
+  for (const c of p.clips) if (c.kind === 'text') c.text = normalizeText(c.text ?? {});
   return p;
 }

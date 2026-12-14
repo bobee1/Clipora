@@ -63,11 +63,35 @@ export interface TextStyle {
   align: TextAlign;
   letterSpacing: number;
   lineHeight: number;
+  /** How letters are shown; the typed content is kept as written. */
+  textCase: TextCase;
   strokeColor: string;
+  /** Outline thickness in project pixels; 0 is off. */
   strokeWidth: number;
+  /** Box colour as #rrggbb, or null for no box. */
   background: string | null;
+  bgOpacity: number;
+  /** Corner radius as a share of the font size. */
+  bgRadius: number;
+  /** Padding inside the box as a share of the font size. */
+  bgPadX: number;
+  bgPadY: number;
   shadow: boolean;
+  shadowColor: string;
+  shadowOpacity: number;
+  /** Blur and distance are shares of the font size. */
+  shadowBlur: number;
+  shadowDistance: number;
+  /** Direction the shadow falls, in degrees clockwise from the right (90 is straight down). */
+  shadowAngle: number;
+  /** Glow size as a share of the font size; 0 is off. */
+  glow: number;
+  glowColor: string;
+  /** Bends the lines into an arc: positive arches up, negative dips down, 0 is straight. -100 to 100. */
+  curve: number;
 }
+
+export type TextCase = 'none' | 'upper' | 'lower' | 'title';
 
 export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'color';
 

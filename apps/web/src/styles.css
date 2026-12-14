@@ -1581,3 +1581,70 @@ input[type='range']::-moz-range-thumb {
 }
 .cv-guide.v { left: 50%; top: 0; bottom: 0; width: 1px; }
 .cv-guide.h { top: 50%; left: 0; right: 0; height: 1px; }
+
+/* ---------- text styling ---------- */
+.btn.small {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.look-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.look-btn {
+  height: 40px;
+  border-radius: 7px;
+  border: 1px solid var(--line-2);
+  background: #3a3b44;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.look-btn:hover {
+  border-color: var(--accent);
+}
+.look-btn span {
+  font-size: 17px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  line-height: 1.2;
+}
+.toggle-head {
+  min-height: 22px;
+}
+.switch {
+  position: relative;
+  width: 30px;
+  height: 17px;
+  border-radius: 9px;
+  border: 0;
+  padding: 0;
+  background: var(--line-2);
+  transition: background 0.15s;
+  flex: none;
+}
+.switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.switch.on {
+  background: var(--accent);
+}
+.switch.on span {
+  transform: translateX(13px);
+}
+.switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

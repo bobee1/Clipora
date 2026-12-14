@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { shortDuration } from '@clipora/core';
+import { rgba, shortDuration } from '@clipora/core';
 import { editor, useEditor, type AssetTab } from '../state/editor';
 import { addColor, addMediaToTimeline, addText, importFiles, loadSampleProject, removeMedia } from '../state/actions';
 import { allMedia, type RuntimeMedia } from '../media/library';
@@ -266,11 +266,12 @@ function TextTab() {
                   color: s.color ?? '#fff',
                   letterSpacing: (s.letterSpacing ?? 0) / 5,
                   WebkitTextStroke: s.strokeWidth ? `${Math.min(1.5, s.strokeWidth / 4)}px ${s.strokeColor}` : undefined,
-                  background: s.background ?? undefined,
+                  background: s.background ? rgba(s.background, s.bgOpacity ?? 1) : undefined,
                   padding: s.background ? '2px 6px' : 0,
-                  borderRadius: 4,
+                  borderRadius: s.background ? Math.min(12, (s.bgRadius ?? 0.25) * 16) : 4,
                   whiteSpace: 'nowrap',
-                  textShadow: s.shadow === false ? 'none' : '0 1px 4px rgba(0,0,0,.6)',
+                  textShadow: s.glow ? `0 0 6px ${s.glowColor}, 0 0 10px ${s.glowColor}` : s.shadow === false ? 'none' : '0 1px 4px rgba(0,0,0,.6)',
+                  transform: s.curve ? `perspective(60px) rotateX(${s.curve > 0 ? 8 : -8}deg)` : undefined,
                 }}
               >
                 {s.content}

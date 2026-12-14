@@ -21,15 +21,17 @@ import {
   type Ease,
   type Clip,
   type Project,
+  textAppearance,
   type TextStyle,
 } from '@clipora/core';
-import { editor, edit, getPlayhead, onPlayhead, useEditor } from '../state/editor';
+import { editor, edit, getPlayhead, onPlayhead, toast, useEditor } from '../state/editor';
 import { deleteSelection } from '../state/actions';
 import { getMedia, mediaDuration } from '../media/library';
 import { TEXT_FONTS } from '../fonts';
 import { ColorField, Field, KeyButton, RatioShape, SliderField, type KeyframeControl } from './controls';
 import { player } from '../engine/player';
 import { keyTime } from '../state/keys';
+import { TEXT_LOOKS, lookPreviewCss } from './textStyles';
 import { useEffect, useState } from 'react';
 
 function usePlayheadTick(): number {
@@ -385,6 +387,27 @@ function SpeedSection({ c }: { c: Clip }) {
   );
 }
 
+const CASES: { id: TextStyle['textCase']; label: string; title: string }[] = [
+  { id: 'none', label: 'Aa', title: 'As typed' },
+  { id: 'upper', label: 'AA', title: 'All capitals' },
+  { id: 'lower', label: 'aa', title: 'All lower case' },
+  { id: 'title', label: 'Ab', title: 'Capital first letters' },
+];
+
+const pct = { toDisplay: (v: number) => v * 100, fromDisplay: (v: number) => v / 100, suffix: '%' };
+
+/** A section heading with an on/off switch, for parts of a style that can be left off. */
+function ToggleHead({ title, on, set }: { title: string; on: boolean; set: (on: boolean) => void }) {
+  return (
+    <h4 className="toggle-head">
+      <span className="h4-title">{title}</span>
+      <button type="button" role="switch" aria-checked={on} aria-label={title} className={'switch' + (on ? ' on' : '')} onClick={() => set(!on)}>
+        <span />
+      </button>
+    </h4>
+  );
+}
+
 function TextSection({ c }: { c: Clip }) {
   const s = c.text!;
   const setStyle = (patch: Partial<TextStyle>) =>
@@ -394,8 +417,23 @@ function TextSection({ c }: { c: Clip }) {
         if (patch.content !== undefined) cc.name = patch.content.split('\n')[0]!.slice(0, 40) || 'Text';
       }),
     );
+  /** The apply function for one field, for sliders and colour pickers. */
+  const tf =
+    <K extends keyof TextStyle>(key: K) =>
+    (d: Project, v: TextStyle[K]) =>
+      withClip(c.id, (cc) => {
+        cc.text = { ...cc.text!, [key]: v };
+      })(d);
   const [content, setContent] = useState(s.content);
   useEffect(() => setContent(s.content), [s.content, c.id]);
+  const otherTexts = useEditor((st) => st.project.clips.filter((x) => x.kind === 'text' && x.id !== c.id).length);
+  const applyToAll = () => {
+    const look = textAppearance(s);
+    edit((d) => {
+      for (const x of d.clips) if (x.kind === 'text' && x.id !== c.id) x.text = { ...x.text!, ...look };
+    });
+    toast(`Style copied to ${otherTexts} other text ${otherTexts === 1 ? 'clip' : 'clips'}`);
+  };
   return (
     <>
       <div className="insp-section">
@@ -408,6 +446,24 @@ function TextSection({ c }: { c: Clip }) {
           onBlur={() => content !== s.content && setStyle({ content })}
           style={{ marginTop: 8 }}
         />
+      </div>
+      <div className="insp-section">
+        <h4>Looks</h4>
+        <div className="look-grid" role="list">
+          {TEXT_LOOKS.map((l) => (
+            <button key={l.name} type="button" role="listitem" className="look-btn" aria-label={`Look: ${l.name}`} title={l.name} onClick={() => setStyle(l.look)}>
+              <span style={{ fontFamily: `"${s.font}", Inter`, ...lookPreviewCss(l.look) }}>Aa</span>
+            </button>
+          ))}
+        </div>
+        {otherTexts > 0 && (
+          <button type="button" className="btn small" style={{ marginTop: 8, width: '100%' }} onClick={applyToAll}>
+            Use this style on all text
+          </button>
+        )}
+      </div>
+      <div className="insp-section">
+        <h4>Basic</h4>
         <Field label="Font">
           <select className="input" value={s.font} onChange={(e) => setStyle({ font: e.target.value })} style={{ fontFamily: `"${s.font}"` }}>
             {TEXT_FONTS.map((f) => (
@@ -417,7 +473,7 @@ function TextSection({ c }: { c: Clip }) {
             ))}
           </select>
         </Field>
-        <SliderField label="Size" value={s.size} min={12} max={400} step={1} apply={(d, v) => withClip(c.id, (cc) => (cc.text = { ...cc.text!, size: v }))(d)} />
+        <SliderField label="Size" value={s.size} min={12} max={400} step={1} apply={tf('size')} />
         <div className="field">
           <span>Style</span>
           <div className="style-row">
@@ -430,7 +486,24 @@ function TextSection({ c }: { c: Clip }) {
             <button className={'icon-btn' + (s.underline ? ' on' : '')} aria-pressed={s.underline} aria-label="Underline" onClick={() => setStyle({ underline: !s.underline })} style={{ textDecoration: 'underline' }}>
               U
             </button>
-            <span style={{ width: 4 }} />
+          </div>
+        </div>
+        <div className="field">
+          <span>Case</span>
+          <div className="seg">
+            {CASES.map((x) => (
+              <button key={x.id} type="button" className={s.textCase === x.id ? 'on' : ''} aria-pressed={s.textCase === x.id} aria-label={x.title} title={x.title} onClick={() => setStyle({ textCase: x.id })}>
+                {x.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <ColorField label="Color" value={s.color} apply={tf('color')} />
+        <SliderField label="Letter spacing" value={s.letterSpacing} min={-10} max={60} step={0.5} decimals={1} apply={tf('letterSpacing')} />
+        <SliderField label="Line spacing" value={s.lineHeight} min={0.6} max={3} step={0.05} decimals={2} apply={tf('lineHeight')} />
+        <div className="field">
+          <span>Align</span>
+          <div className="style-row">
             {(['left', 'center', 'right'] as const).map((a) => (
               <button key={a} className={'icon-btn' + (s.align === a ? ' on' : '')} aria-label={`Align ${a}`} aria-pressed={s.align === a} onClick={() => setStyle({ align: a })}>
                 <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
@@ -440,37 +513,64 @@ function TextSection({ c }: { c: Clip }) {
             ))}
           </div>
         </div>
-        <ColorField label="Color" value={s.color} apply={(d, v) => withClip(c.id, (cc) => (cc.text = { ...cc.text!, color: v }))(d)} />
       </div>
       <div className="insp-section">
-        <h4>Outline and shadow</h4>
-        <SliderField label="Outline" value={s.strokeWidth} min={0} max={20} step={0.5} decimals={1} apply={(d, v) => withClip(c.id, (cc) => (cc.text = { ...cc.text!, strokeWidth: v }))(d)} />
-        {s.strokeWidth > 0 && <ColorField label="Outline color" value={s.strokeColor} apply={(d, v) => withClip(c.id, (cc) => (cc.text = { ...cc.text!, strokeColor: v }))(d)} />}
-        <div className="field">
-          <span>Shadow</span>
-          <div className="seg">
-            <button className={s.shadow ? 'on' : ''} onClick={() => setStyle({ shadow: true })}>
-              On
+        <ToggleHead title="Outline" on={s.strokeWidth > 0} set={(on) => setStyle({ strokeWidth: on ? 4 : 0 })} />
+        {s.strokeWidth > 0 && (
+          <>
+            <ColorField label="Outline color" value={s.strokeColor} apply={tf('strokeColor')} />
+            <SliderField label="Thickness" value={s.strokeWidth} min={0.5} max={20} step={0.5} decimals={1} apply={tf('strokeWidth')} />
+          </>
+        )}
+      </div>
+      <div className="insp-section">
+        <ToggleHead title="Background" on={!!s.background} set={(on) => setStyle({ background: on ? s.background ?? '#000000' : null, bgOpacity: on && !s.background ? 0.6 : s.bgOpacity })} />
+        {s.background && (
+          <>
+            <ColorField label="Box color" value={s.background} apply={tf('background')} />
+            <SliderField label="Box opacity" value={s.bgOpacity} min={0} max={1} step={0.01} {...pct} apply={tf('bgOpacity')} />
+            <SliderField label="Roundness" value={s.bgRadius} min={0} max={1} step={0.01} {...pct} apply={tf('bgRadius')} />
+            <SliderField label="Box height" value={s.bgPadY} min={0} max={1.5} step={0.01} {...pct} apply={tf('bgPadY')} />
+            <SliderField label="Box width" value={s.bgPadX} min={0} max={1.5} step={0.01} {...pct} apply={tf('bgPadX')} />
+          </>
+        )}
+      </div>
+      <div className="insp-section">
+        <ToggleHead title="Shadow" on={s.shadow} set={(on) => setStyle({ shadow: on })} />
+        {s.shadow && (
+          <>
+            <ColorField label="Shadow color" value={s.shadowColor} apply={tf('shadowColor')} />
+            <SliderField label="Shadow opacity" value={s.shadowOpacity} min={0} max={1} step={0.01} {...pct} apply={tf('shadowOpacity')} />
+            <SliderField label="Blur" value={s.shadowBlur} min={0} max={0.5} step={0.005} {...pct} apply={tf('shadowBlur')} />
+            <SliderField label="Distance" value={s.shadowDistance} min={0} max={0.5} step={0.005} {...pct} apply={tf('shadowDistance')} />
+            <SliderField label="Angle" value={s.shadowAngle} min={-180} max={180} step={1} suffix="°" apply={tf('shadowAngle')} />
+          </>
+        )}
+      </div>
+      <div className="insp-section">
+        <ToggleHead title="Glow" on={s.glow > 0} set={(on) => setStyle({ glow: on ? 0.3 : 0 })} />
+        {s.glow > 0 && (
+          <>
+            <ColorField label="Glow color" value={s.glowColor} apply={tf('glowColor')} />
+            <SliderField label="Strength" value={s.glow} min={0.02} max={1} step={0.01} {...pct} apply={tf('glow')} />
+          </>
+        )}
+      </div>
+      <div className="insp-section">
+        <h4 className="toggle-head">
+          <span className="h4-title">Curve</span>
+          {s.curve !== 0 && (
+            <button type="button" className="reset" onClick={() => setStyle({ curve: 0 })}>
+              Straighten
             </button>
-            <button className={!s.shadow ? 'on' : ''} onClick={() => setStyle({ shadow: false })}>
-              Off
-            </button>
-          </div>
-        </div>
-        <div className="field">
-          <span>Background</span>
-          <div className="seg">
-            <button className={!s.background ? 'on' : ''} onClick={() => setStyle({ background: null })}>
-              None
-            </button>
-            <button className={s.background ? 'on' : ''} onClick={() => setStyle({ background: s.background ?? 'rgba(0,0,0,0.6)' })}>
-              Box
-            </button>
-          </div>
-        </div>
-        <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>
-          Spacing, more effects and text animations arrive in feature steps 3 and 4.
-        </p>
+          )}
+        </h4>
+        <SliderField label="Bend" value={s.curve} min={-100} max={100} step={1} apply={tf('curve')} />
+        {s.curve !== 0 && s.underline && (
+          <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>
+            Underline is hidden while text is curved.
+          </p>
+        )}
       </div>
     </>
   );
