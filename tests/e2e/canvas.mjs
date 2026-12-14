@@ -105,6 +105,12 @@ await page.screenshot({ path: out + 'cv-2.png' });
 await page.mouse.dblclick(end.x + end.width / 2, end.y + end.height / 2);
 await page.waitForTimeout(200);
 ok(await page.evaluate(() => document.activeElement?.tagName === 'TEXTAREA'), 'double-clicking text opens it for typing');
+await page.keyboard.press('Control+A');
+await page.keyboard.type('Typed on canvas');
+const pb = await page.locator('.cv-overlay').boundingBox();
+await page.mouse.click(pb.x + 6, pb.y + 6);
+await page.waitForTimeout(200);
+ok(await page.evaluate((id) => window.__clipora.editor.get().project.clips.find((c) => c.id === id).text.content, text.id) === 'Typed on canvas', 'typed text is kept when clicking the preview');
 
 // locked track: no box handles, no moves
 await page.keyboard.press('Escape');

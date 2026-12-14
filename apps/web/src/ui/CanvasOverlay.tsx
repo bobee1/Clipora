@@ -45,6 +45,12 @@ export function clipAtPoint(p: Project, t: number, x: number, y: number): Clip |
 type Guides = { v: boolean; h: boolean; angle: number | null };
 const SNAP_PX = 8;
 
+/** Blurs a focused text field so its pending edit is saved before the canvas changes the selection. */
+function commitFocusedField() {
+  const a = document.activeElement;
+  if (a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement || a instanceof HTMLSelectElement) a.blur();
+}
+
 /**
  * Lets the user edit the selected clip directly on the preview: drag to move, corners to resize,
  * the round handle to rotate. Clicking picks the clip under the pointer.
@@ -89,6 +95,7 @@ export function CanvasOverlay({ width }: { width: number }) {
 
   /** Runs a drag: `apply` gets the pointer in project pixels and the modifier keys for each move. */
   const drag = (e: React.PointerEvent, id: string, apply: (pt: { x: number; y: number }, ev: PointerEvent, d: Project, c: Clip) => void) => {
+    commitFocusedField();
     e.preventDefault();
     e.stopPropagation();
     player.pause();
@@ -179,6 +186,7 @@ export function CanvasOverlay({ width }: { width: number }) {
 
   const onBackgroundDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
+    commitFocusedField();
     const pt = toProject(e.clientX, e.clientY);
     const p = editor.get().project;
     const hit = clipAtPoint(p, getPlayhead(), pt.x, pt.y);
