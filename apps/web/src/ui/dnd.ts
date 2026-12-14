@@ -1,0 +1,23 @@
+import type { TextStyle } from '@clipora/core';
+
+/** What is being dragged from the asset panel onto the timeline. */
+export type DragPayload =
+  | { type: 'media'; id: string; kind: 'video' | 'image' | 'audio'; duration: number }
+  | { type: 'text'; style: Partial<TextStyle> }
+  | { type: 'color'; color: string };
+
+let current: DragPayload | null = null;
+
+export function startDrag(e: React.DragEvent, p: DragPayload): void {
+  current = p;
+  e.dataTransfer.effectAllowed = 'copy';
+  e.dataTransfer.setData('application/x-clipora', JSON.stringify(p));
+}
+
+export function endDrag(): void {
+  current = null;
+}
+
+export function currentDrag(): DragPayload | null {
+  return current;
+}

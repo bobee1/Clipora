@@ -1,0 +1,329 @@
+import { useState } from 'react';
+import { shortDuration } from '@clipora/core';
+import { editor, useEditor, type AssetTab } from '../state/editor';
+import { addColor, addMediaToTimeline, addText, importFiles, loadSampleProject, removeMedia } from '../state/actions';
+import { allMedia, type RuntimeMedia } from '../media/library';
+import { sampleMusic } from '../media/samples';
+import {
+  IconAdjust,
+  IconAudio,
+  IconEffects,
+  IconFilter,
+  IconMedia,
+  IconPlus,
+  IconSticker,
+  IconText,
+  IconTransition,
+  IconUpload,
+  IconTrash,
+} from './icons';
+import { TEXT_PRESETS } from './textPresets';
+import { endDrag, startDrag } from './dnd';
+
+const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.Element; step?: number }[] = [
+  { id: 'media', label: 'Media', icon: IconMedia },
+  { id: 'audio', label: 'Audio', icon: IconAudio },
+  { id: 'text', label: 'Text', icon: IconText },
+  { id: 'stickers', label: 'Stickers', icon: IconSticker, step: 12 },
+  { id: 'effects', label: 'Effects', icon: IconEffects, step: 7 },
+  { id: 'transitions', label: 'Transitions', icon: IconTransition, step: 5 },
+  { id: 'filters', label: 'Filters', icon: IconFilter, step: 6 },
+  { id: 'adjust', label: 'Adjust', icon: IconAdjust, step: 6 },
+];
+
+const COLORS = ['#000000', '#ffffff', '#ff4f73', '#ff9f43', '#ffd84a', '#3ccf91', '#2fb8ff', '#6c5ce7', '#1e2a44', '#3b2b2b', '#c8b9a6', '#7a7f87'];
+
+function pickFiles(accept: string, onFiles: (f: File[]) => void) {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.multiple = true;
+  inp.accept = accept;
+  inp.onchange = () => onFiles([...(inp.files ?? [])]);
+  inp.click();
+}
+
+function ImportBox({ accept, label, hint }: { accept: string; label: string; hint: string }) {
+  const [over, setOver] = useState(false);
+  return (
+    <div
+      className={'import-box' + (over ? ' drag' : '')}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) {
+          e.preventDefault();
+          e.stopPropagation();
+          setOver(true);
+        }
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setOver(false);
+        void importFiles([...e.dataTransfer.files]);
+      }}
+    >
+      <button className="btn primary" onClick={() => pickFiles(accept, (f) => void importFiles(f))}>
+        <IconUpload size={16} /> {label}
+      </button>
+      <span>{hint}</span>
+    </div>
+  );
+}
+
+function MediaCard({ m, used }: { m: RuntimeMedia; used: boolean }) {
+  const a = m.asset;
+  return (
+    <div
+      className="media-card"
+      draggable
+      onDragStart={(e) => startDrag(e, { type: 'media', id: a.id, kind: a.kind, duration: a.kind === 'image' ? 4 : a.duration })}
+      onDragEnd={endDrag}
+      onDoubleClick={() => addMediaToTimeline(a.id)}
+      title={`${a.name}\nDrag to the timeline, or press + to add at the playhead`}
+    >
+      <div className="thumb" style={{ backgroundImage: m.poster ? `url(${m.poster})` : undefined }}>
+        {!m.poster && (a.kind === 'audio' ? <IconAudio size={22} /> : <span className="spinner" />)}
+      </div>
+      {a.kind === 'video' && <span className="dur">{shortDuration(a.duration)}</span>}
+      {used && <span className="used">Added</span>}
+      <button className="add" aria-label={`Add ${a.name} to the timeline`} onClick={() => addMediaToTimeline(a.id)}>
+        <IconPlus size={14} />
+      </button>
+      <div className="name">{a.name}</div>
+    </div>
+  );
+}
+
+function MediaTab() {
+  useEditor((s) => s.mediaVersion);
+  const clips = useEditor((s) => s.project.clips);
+  const used = new Set(clips.map((c) => c.mediaId));
+  const [nav, setNav] = useState<'import' | 'colors'>('import');
+  const items = allMedia().filter((m) => m.asset.kind !== 'audio');
+  return (
+    <div className="asset-body">
+      <nav className="asset-nav">
+        <button className={nav === 'import' ? 'on' : ''} onClick={() => setNav('import')}>
+          Your files
+        </button>
+        <button className={nav === 'colors' ? 'on' : ''} onClick={() => setNav('colors')}>
+          Solid color
+        </button>
+      </nav>
+      <div className="asset-content">
+        {nav === 'import' ? (
+          <>
+            <ImportBox accept="video/*,image/*" label="Import" hint="Video and photos. You can also drop files here." />
+            {items.length === 0 ? (
+              <div style={{ textAlign: 'center' }} className="muted">
+                <p>Nothing imported yet.</p>
+                <button className="btn" onClick={() => void loadSampleProject()}>
+                  Add sample clips
+                </button>
+              </div>
+            ) : (
+              <div className="media-grid">
+                {items.map((m) => (
+                  <MediaCard key={m.asset.id} m={m} used={used.has(m.asset.id)} />
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="subhead">Solid color clips</div>
+            <div className="color-grid">
+              {COLORS.map((c) => (
+                <div
+                  key={c}
+                  className="color-chip"
+                  style={{ background: c }}
+                  draggable
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Add a ${c} color clip`}
+                  onDragStart={(e) => startDrag(e, { type: 'color', color: c })}
+                  onDragEnd={endDrag}
+                  onClick={() => addColor(c)}
+                  onKeyDown={(e) => e.key === 'Enter' && addColor(c)}
+                />
+              ))}
+            </div>
+            <p className="muted" style={{ fontSize: 12 }}>
+              Click to add at the playhead, or drag onto the timeline.
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AudioTab() {
+  useEditor((s) => s.mediaVersion);
+  const clips = useEditor((s) => s.project.clips);
+  const used = new Set(clips.map((c) => c.mediaId));
+  const items = allMedia().filter((m) => m.asset.kind === 'audio');
+  const [nav, setNav] = useState<'yours' | 'samples'>('yours');
+  return (
+    <div className="asset-body">
+      <nav className="asset-nav">
+        <button className={nav === 'yours' ? 'on' : ''} onClick={() => setNav('yours')}>
+          Your audio
+        </button>
+        <button className={nav === 'samples' ? 'on' : ''} onClick={() => setNav('samples')}>
+          Sample music
+        </button>
+      </nav>
+      <div className="asset-content">
+        {nav === 'yours' ? (
+          <>
+            <ImportBox accept="audio/*" label="Import audio" hint="Music, voice-over or sound effects." />
+            {items.length === 0 && <p className="muted">No audio yet. Video clips keep their own sound.</p>}
+            {items.map((m) => (
+              <div
+                key={m.asset.id}
+                className="audio-row"
+                draggable
+                onDragStart={(e) => startDrag(e, { type: 'media', id: m.asset.id, kind: 'audio', duration: m.asset.duration })}
+                onDragEnd={endDrag}
+                onDoubleClick={() => addMediaToTimeline(m.asset.id)}
+              >
+                <span className="wave">
+                  <IconAudio size={20} />
+                </span>
+                <span className="meta">
+                  <b>{m.asset.name}</b>
+                  <span>
+                    {shortDuration(m.asset.duration)}
+                    {used.has(m.asset.id) ? ' · added' : ''}
+                  </span>
+                </span>
+                <button className="icon-btn" aria-label={`Add ${m.asset.name}`} onClick={() => addMediaToTimeline(m.asset.id)}>
+                  <IconPlus />
+                </button>
+                <button className="icon-btn" aria-label={`Remove ${m.asset.name} from the project`} onClick={() => void removeMedia(m.asset.id)}>
+                  <IconTrash size={16} />
+                </button>
+              </div>
+            ))}
+          </>
+        ) : (
+          <>
+            <div className="subhead">Made on this device</div>
+            <div className="audio-row" onClick={async () => {
+              const [a] = await importFiles([sampleMusic()]);
+              if (a) addMediaToTimeline(a.id, 0);
+            }} role="button" tabIndex={0}>
+              <span className="wave">
+                <IconAudio size={20} />
+              </span>
+              <span className="meta">
+                <b>Synth loop</b>
+                <span>16.0s · calm, 120 bpm</span>
+              </span>
+              <IconPlus />
+            </div>
+            <p className="muted" style={{ fontSize: 12 }}>
+              A music library with licensed tracks comes with accounts and cloud storage (phase 3 of the roadmap).
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TextTab() {
+  return (
+    <div className="asset-content" style={{ padding: 12 }}>
+      <button className="btn primary" style={{ width: '100%', marginBottom: 14 }} onClick={() => addText()}>
+        <IconPlus size={16} /> Add text
+      </button>
+      <div className="subhead">Text styles</div>
+      <div className="text-presets">
+        {TEXT_PRESETS.map((p) => {
+          const s = p.style;
+          return (
+            <div
+              key={p.name}
+              className="text-preset"
+              draggable
+              role="button"
+              tabIndex={0}
+              title={`${p.name}: click to add at the playhead, or drag onto the timeline`}
+              onDragStart={(e) => startDrag(e, { type: 'text', style: s })}
+              onDragEnd={endDrag}
+              onClick={() => addText(s)}
+              onKeyDown={(e) => e.key === 'Enter' && addText(s)}
+            >
+              <span
+                style={{
+                  fontFamily: `"${s.font}", Inter`,
+                  fontWeight: s.bold ? 700 : 400,
+                  fontStyle: s.italic ? 'italic' : 'normal',
+                  fontSize: Math.min(26, (s.size ?? 96) / 4.2),
+                  color: s.color ?? '#fff',
+                  letterSpacing: (s.letterSpacing ?? 0) / 5,
+                  WebkitTextStroke: s.strokeWidth ? `${Math.min(1.5, s.strokeWidth / 4)}px ${s.strokeColor}` : undefined,
+                  background: s.background ?? undefined,
+                  padding: s.background ? '2px 6px' : 0,
+                  borderRadius: 4,
+                  whiteSpace: 'nowrap',
+                  textShadow: s.shadow === false ? 'none' : '0 1px 4px rgba(0,0,0,.6)',
+                }}
+              >
+                {s.content}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Soon({ tab }: { tab: (typeof TABS)[number] }) {
+  const Icon = tab.icon;
+  return (
+    <div className="soon">
+      <span className="side-icon">
+        <Icon size={20} />
+      </span>
+      <b>{tab.label}</b>
+      <span>This panel arrives in feature step {tab.step} of the roadmap, built one feature at a time.</span>
+    </div>
+  );
+}
+
+export function AssetPanel() {
+  const tab = useEditor((s) => s.assetTab);
+  const def = TABS.find((t) => t.id === tab)!;
+  return (
+    <section className="panel" aria-label="Assets">
+      <div className="asset-tabs" role="tablist">
+        {TABS.map((t) => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              className={'asset-tab' + (tab === t.id ? ' on' : '')}
+              onClick={() => editor.set({ assetTab: t.id })}
+            >
+              <Icon size={19} />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        {tab === 'media' && <MediaTab />}
+        {tab === 'audio' && <AudioTab />}
+        {tab === 'text' && <TextTab />}
+        {def.step && <Soon tab={def} />}
+      </div>
+    </section>
+  );
+}

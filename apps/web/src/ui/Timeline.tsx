@@ -1,0 +1,609 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  addClip,
+  addTrack,
+  clipById,
+  clipEnd,
+  createClip,
+  freeKindFor,
+  moveClip,
+  projectDuration,
+  snap,
+  snapPoints,
+  trimClip,
+  type Clip,
+  type Project,
+} from '@clipora/core';
+import {
+  beginGesture,
+  cancelGesture,
+  edit,
+  editor,
+  endGesture,
+  getPlayhead,
+  gestureUpdate,
+  onPlayhead,
+  redo,
+  select,
+  undo,
+  useEditor,
+} from '../state/editor';
+import { deleteSelection, duplicateSelection, importFiles, splitAtPlayhead } from '../state/actions';
+import { getMedia, mediaDuration } from '../media/library';
+import { player } from '../engine/player';
+import { ClipView } from './ClipView';
+import { currentDrag, endDrag, type DragPayload } from './dnd';
+import { layoutRows, RULER_H, rulerLabel, targetAt, tickSpacing, type DropTarget, type Row } from './timelineLayout';
+import {
+  IconCopy,
+  IconEye,
+  IconEyeOff,
+  IconFit,
+  IconLayers,
+  IconLock,
+  IconMagnet,
+  IconMute,
+  IconRedo,
+  IconSplit,
+  IconTrash,
+  IconUndo,
+  IconUnlock,
+  IconVideoTrack,
+  IconVolume,
+  IconZoomIn,
+  IconZoomOut,
+  IconAudio,
+} from './icons';
+
+const MIN_ZOOM = 4;
+const MAX_ZOOM = 600;
+const zoomToSlider = (z: number) => Math.log(z / MIN_ZOOM) / Math.log(MAX_ZOOM / MIN_ZOOM);
+const sliderToZoom = (v: number) => MIN_ZOOM * (MAX_ZOOM / MIN_ZOOM) ** v;
+
+function Ruler({ zoom, fps, scrollLeft, width, onSeekStart }: { zoom: number; fps: number; scrollLeft: number; width: number; onSeekStart: (e: React.PointerEvent) => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const dpr = window.devicePixelRatio || 1;
+    c.width = Math.max(1, Math.round(width * dpr));
+    c.height = RULER_H * dpr;
+    c.style.width = width + 'px';
+    c.style.height = RULER_H + 'px';
+    const x = c.getContext('2d')!;
+    x.scale(dpr, dpr);
+    x.clearRect(0, 0, width, RULER_H);
+    const { major, minor } = tickSpacing(zoom, fps);
+    const t0 = scrollLeft / zoom;
+    const t1 = (scrollLeft + width) / zoom;
+    x.strokeStyle = '#4a4b53';
+    x.fillStyle = '#8b8d96';
+    x.font = '10px "JetBrains Mono", monospace';
+    x.textBaseline = 'top';
+    x.beginPath();
+    for (let i = Math.floor(t0 / minor); i * minor <= t1; i++) {
+      const t = i * minor;
+      const px = Math.round(t * zoom - scrollLeft) + 0.5;
+      const isMajor = Math.abs(t / major - Math.round(t / major)) < 1e-6;
+      x.moveTo(px, isMajor ? 12 : 19);
+      x.lineTo(px, RULER_H);
+      if (isMajor) x.fillText(rulerLabel(t, major, fps), px + 3, 3);
+    }
+    x.stroke();
+  }, [zoom, fps, scrollLeft, width]);
+  return (
+    <div className="ruler" onPointerDown={onSeekStart} aria-label="Time ruler: click or drag to move the playhead">
+      <canvas ref={ref} style={{ left: scrollLeft }} />
+    </div>
+  );
+}
+
+function TrackHead({ row, index, counts }: { row: Row; index: number; counts: { overlay: number; audio: number } }) {
+  const t = row.track;
+  void index;
+  const label = t.kind === 'main' ? 'Main' : t.kind === 'overlay' ? `Overlay ${counts.overlay}` : `Audio ${counts.audio}`;
+  const Icon = t.kind === 'main' ? IconVideoTrack : t.kind === 'overlay' ? IconLayers : IconAudio;
+  const toggle = (k: 'locked' | 'hidden' | 'muted') =>
+    edit((d) => {
+      const tr = d.tracks.find((x) => x.id === t.id);
+      if (tr) tr[k] = !tr[k];
+    });
+  return (
+    <div className="tl-head" style={{ top: row.y, height: row.h }}>
+      <span className="label">
+        <Icon size={14} /> {label}
+      </span>
+      <button className={'icon-btn' + (t.locked ? ' active' : '')} aria-pressed={t.locked} aria-label={t.locked ? `Unlock ${label}` : `Lock ${label}`} title={t.locked ? 'Unlock track' : 'Lock track'} onClick={() => toggle('locked')}>
+        {t.locked ? <IconLock size={14} /> : <IconUnlock size={14} />}
+      </button>
+      {t.kind !== 'audio' && (
+        <button className={'icon-btn' + (t.hidden ? ' active' : '')} aria-pressed={t.hidden} aria-label={t.hidden ? `Show ${label}` : `Hide ${label}`} title={t.hidden ? 'Show track' : 'Hide track'} onClick={() => toggle('hidden')}>
+          {t.hidden ? <IconEyeOff size={14} /> : <IconEye size={14} />}
+        </button>
+      )}
+      {t.kind !== 'overlay' && (
+        <button className={'icon-btn' + (t.muted ? ' active' : '')} aria-pressed={t.muted} aria-label={t.muted ? `Unmute ${label}` : `Mute ${label}`} title={t.muted ? 'Unmute track' : 'Mute track'} onClick={() => toggle('muted')}>
+          {t.muted ? <IconMute size={14} /> : <IconVolume size={14} />}
+        </button>
+      )}
+    </div>
+  );
+}
+
+interface DragState {
+  id: string;
+  part: 'body' | 'l' | 'r';
+  x0: number;
+  y0: number;
+  origStart: number;
+  origEnd: number;
+  origTrack: string;
+  moved: boolean;
+}
+
+export function Timeline() {
+  const project = useEditor((s) => s.project);
+  const selection = useEditor((s) => s.selection);
+  const zoom = useEditor((s) => s.zoom);
+  const snapping = useEditor((s) => s.snapping);
+  const canUndo = useEditor((s) => s.canUndo);
+  const canRedo = useEditor((s) => s.canRedo);
+  const snapGuide = useEditor((s) => s.snapGuide);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const headsRef = useRef<HTMLDivElement>(null);
+  const playheadRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({ left: 0, top: 0, width: 800, height: 300 });
+  const [dropTarget, setDropTarget] = useState<{ target: DropTarget; t: number } | null>(null);
+  const drag = useRef<DragState | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+
+  const { rows, height } = layoutRows(project);
+  const duration = projectDuration(project);
+  const contentW = Math.max(view.width, (duration + Math.max(20, view.width / zoom / 2)) * zoom);
+  const contentH = Math.max(view.height - RULER_H, height);
+
+  // Track counters for labels: Overlay 1 is the one nearest main.
+  const mi = project.tracks.findIndex((t) => t.kind === 'main');
+  const counts = rows.map((r, i) => ({
+    overlay: i < mi ? mi - i : 0,
+    audio: i > mi ? i - mi : 0,
+  }));
+
+  // ---------- view tracking ----------
+  useEffect(() => {
+    const el = scrollRef.current!;
+    let raf = 0;
+    const read = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        setView({ left: el.scrollLeft, top: el.scrollTop, width: el.clientWidth, height: el.clientHeight });
+        if (headsRef.current) headsRef.current.style.transform = `translateY(${RULER_H - el.scrollTop}px)`;
+      });
+    };
+    read();
+    el.addEventListener('scroll', read, { passive: true });
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener('scroll', read);
+      ro.disconnect();
+    };
+  }, []);
+
+  // ---------- playhead ----------
+  useEffect(() => {
+    const place = (t: number) => {
+      const el = playheadRef.current;
+      const sc = scrollRef.current;
+      if (!el || !sc) return;
+      const z = editor.get().zoom;
+      const x = t * z;
+      el.style.transform = `translateX(${x}px)`;
+      if (editor.get().playing) {
+        const right = sc.scrollLeft + sc.clientWidth;
+        if (x > right - 40 || x < sc.scrollLeft) sc.scrollLeft = Math.max(0, x - 60);
+      }
+    };
+    place(getPlayhead());
+    return onPlayhead(place);
+  }, []);
+  useEffect(() => {
+    if (playheadRef.current) playheadRef.current.style.transform = `translateX(${getPlayhead() * zoom}px)`;
+  }, [zoom]);
+
+  const timeAtClientX = useCallback((clientX: number) => {
+    const el = scrollRef.current!;
+    const r = el.getBoundingClientRect();
+    return Math.max(0, (clientX - r.left + el.scrollLeft) / editor.get().zoom);
+  }, []);
+  const yAtClientY = useCallback((clientY: number) => {
+    const el = scrollRef.current!;
+    const r = el.getBoundingClientRect();
+    return clientY - r.top + el.scrollTop - RULER_H;
+  }, []);
+
+  // ---------- zoom ----------
+  const setZoom = useCallback((z: number, anchorClientX?: number) => {
+    const el = scrollRef.current!;
+    const old = editor.get().zoom;
+    const nz = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+    const r = el.getBoundingClientRect();
+    const ax = anchorClientX !== undefined ? anchorClientX - r.left : getPlayhead() * old - el.scrollLeft;
+    const tAnchor = (el.scrollLeft + ax) / old;
+    editor.set({ zoom: nz });
+    requestAnimationFrame(() => {
+      el.scrollLeft = Math.max(0, tAnchor * nz - ax);
+    });
+  }, []);
+
+  const fit = useCallback(() => {
+    const el = scrollRef.current!;
+    const d = projectDuration(editor.get().project);
+    if (d <= 0) return;
+    editor.set({ zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (el.clientWidth - 60) / d)) });
+    requestAnimationFrame(() => (el.scrollLeft = 0));
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current!;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        setZoom(editor.get().zoom * Math.exp(-e.deltaY * 0.004), e.clientX);
+      } else if (e.shiftKey && Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable]')) return;
+      if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
+        e.preventDefault();
+        setZoom(editor.get().zoom * 1.4);
+      } else if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+        e.preventDefault();
+        setZoom(editor.get().zoom / 1.4);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [setZoom]);
+
+  // Fit the whole project the first time something lands on an empty timeline.
+  const hadClips = useRef(project.clips.length > 0);
+  useEffect(() => {
+    if (!hadClips.current && project.clips.length > 0) {
+      hadClips.current = true;
+      fit();
+    }
+    if (project.clips.length === 0) hadClips.current = false;
+  }, [project.clips.length, fit]);
+
+  // ---------- seeking ----------
+  const startSeek = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const wasPlaying = editor.get().playing;
+    player.pause();
+    player.seek(timeAtClientX(e.clientX));
+    const move = (ev: PointerEvent) => player.seek(timeAtClientX(ev.clientX));
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      if (wasPlaying) player.play();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  // ---------- clip dragging and trimming ----------
+  const snapThreshold = () => 8 / editor.get().zoom;
+
+  const onClipPointerDown = useCallback(
+    (e: React.PointerEvent, clip: Clip, part: 'body' | 'l' | 'r') => {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      const p = editor.get().project;
+      const track = p.tracks.find((t) => t.id === clip.trackId);
+      const sel = editor.get().selection;
+      if (e.shiftKey || e.ctrlKey || e.metaKey) {
+        select(sel.includes(clip.id) ? sel.filter((x) => x !== clip.id) : [...sel, clip.id]);
+        return;
+      }
+      if (!sel.includes(clip.id) || sel.length > 1) select([clip.id]);
+      if (track?.locked) return;
+      drag.current = {
+        id: clip.id,
+        part,
+        x0: e.clientX,
+        y0: e.clientY,
+        origStart: clip.start,
+        origEnd: clipEnd(clip),
+        origTrack: clip.trackId,
+        moved: false,
+      };
+      (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+      const move = (ev: PointerEvent) => {
+        const d = drag.current;
+        if (!d) return;
+        const dx = ev.clientX - d.x0;
+        const dy = ev.clientY - d.y0;
+        if (!d.moved) {
+          if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+          d.moved = true;
+          beginGesture();
+          setDraggingId(d.id);
+        }
+        const z = editor.get().zoom;
+        const ph = getPlayhead();
+        const useSnap = editor.get().snapping && !ev.altKey;
+        if (d.part === 'body') {
+          const len = d.origEnd - d.origStart;
+          let start = Math.max(0, d.origStart + dx / z);
+          let guide: number | null = null;
+          if (useSnap) {
+            const pts = snapPoints(editor.get().project, [d.id], ph);
+            const a = snap(start, pts, snapThreshold());
+            const b = snap(start + len, pts, snapThreshold());
+            if (a.to !== undefined && (b.to === undefined || Math.abs(a.t - start) <= Math.abs(b.t - (start + len)))) {
+              start = a.t;
+              guide = a.to;
+            } else if (b.to !== undefined) {
+              start = b.t - len;
+              guide = b.to;
+            }
+          }
+          const target = targetAt(layoutRows(editor.get().project).rows, yAtClientY(ev.clientY));
+          gestureUpdate((draft) => {
+            const c = clipById(draft, d.id);
+            if (!c) return false;
+            let trackId = d.origTrack;
+            if (target.kind === 'track') trackId = target.trackId;
+            else if (target.kind === 'new-overlay' && freeKindFor(c.kind) === 'overlay') trackId = addTrack(draft, 'overlay').id;
+            else if (target.kind === 'new-audio' && freeKindFor(c.kind) === 'audio') trackId = addTrack(draft, 'audio').id;
+            const tr = draft.tracks.find((t) => t.id === trackId);
+            if (!tr || tr.locked) trackId = d.origTrack;
+            if (!moveClip(draft, d.id, start, trackId)) moveClip(draft, d.id, start, d.origTrack);
+          });
+          editor.set({ snapGuide: guide });
+        } else {
+          const edge = d.part === 'l' ? 'start' : 'end';
+          let time = (edge === 'start' ? d.origStart : d.origEnd) + dx / z;
+          let guide: number | null = null;
+          if (useSnap) {
+            const s = snap(time, snapPoints(editor.get().project, [d.id], ph), snapThreshold());
+            time = s.t;
+            guide = s.to ?? null;
+          }
+          gestureUpdate((draft) => trimClip(draft, d.id, edge, time, mediaDuration));
+          editor.set({ snapGuide: guide });
+        }
+      };
+      const up = (ev: PointerEvent) => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('keydown', esc);
+        const d = drag.current;
+        drag.current = null;
+        setDraggingId(null);
+        if (d?.moved) endGesture();
+        else if (d && d.part === 'body') {
+          // A plain click on a clip also moves the playhead there, as in most editors.
+          player.seek(timeAtClientX(ev.clientX));
+        }
+      };
+      const esc = (ev: KeyboardEvent) => {
+        if (ev.key !== 'Escape') return;
+        cancelGesture();
+        drag.current = null;
+        setDraggingId(null);
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('keydown', esc);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('keydown', esc);
+    },
+    [timeAtClientX, yAtClientY],
+  );
+
+  // ---------- drop from the asset panel or from the desktop ----------
+  const dropTime = (clientX: number, payload: DragPayload | null) => {
+    let t = timeAtClientX(clientX);
+    if (payload?.type === 'media' && editor.get().snapping) {
+      const s = snap(t, snapPoints(editor.get().project, [], getPlayhead()), snapThreshold());
+      t = s.t;
+    }
+    return t;
+  };
+  const onDragOver = (e: React.DragEvent) => {
+    const payload = currentDrag();
+    const files = e.dataTransfer.types.includes('Files');
+    if (!payload && !files) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    const target = targetAt(rows, yAtClientY(e.clientY));
+    setDropTarget({ target, t: dropTime(e.clientX, payload) });
+  };
+  const onDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    const payload = currentDrag();
+    endDrag();
+    const target = targetAt(rows, yAtClientY(e.clientY));
+    const t = dropTime(e.clientX, payload);
+    setDropTarget(null);
+    if (!payload && e.dataTransfer.files.length) {
+      const assets = await importFiles([...e.dataTransfer.files]);
+      let at = t;
+      for (const a of assets) {
+        placePayload({ type: 'media', id: a.id, kind: a.kind, duration: a.kind === 'image' ? 4 : a.duration }, target, at);
+        at += a.kind === 'image' ? 4 : a.duration;
+      }
+      return;
+    }
+    if (payload) placePayload(payload, target, t);
+  };
+
+  const placePayload = (payload: DragPayload, target: DropTarget, t: number) => {
+    let clip: Clip;
+    if (payload.type === 'media') {
+      const m = getMedia(payload.id);
+      if (!m) return;
+      clip = createClip(payload.kind, { name: m.asset.name, mediaId: payload.id, duration: payload.duration });
+    } else if (payload.type === 'text') {
+      clip = createClip('text', { name: payload.style.content?.split('\n')[0] ?? 'Text', text: payload.style, duration: 3 });
+    } else {
+      clip = createClip('color', { color: payload.color, duration: 3 });
+    }
+    edit((d: Project) => {
+      const kind = freeKindFor(clip.kind);
+      let trackId: string | undefined;
+      if (target.kind === 'track') trackId = target.trackId;
+      else if (target.kind === 'new-overlay' && kind === 'overlay') trackId = addTrack(d, 'overlay').id;
+      else if (target.kind === 'new-audio' && kind === 'audio') trackId = addTrack(d, 'audio').id;
+      const main = d.tracks.find((x) => x.kind === 'main')!;
+      addClip(d, clip, { at: t, trackId, toMain: trackId === main.id || (trackId === undefined && target.kind !== 'new-overlay') });
+    }, [clip.id]);
+  };
+
+  // ---------- render ----------
+  const selected = new Set(selection);
+  const dropRow = dropTarget?.target.kind === 'track' ? (dropTarget.target as { trackId: string }).trackId : null;
+  const empty = project.clips.length === 0;
+
+  return (
+    <section className="timeline" aria-label="Timeline">
+      <div className="tl-toolbar">
+        <button className="icon-btn" disabled={!canUndo} onClick={undo} aria-label="Undo" title="Undo (Ctrl Z)">
+          <IconUndo />
+        </button>
+        <button className="icon-btn" disabled={!canRedo} onClick={redo} aria-label="Redo" title="Redo (Ctrl Shift Z)">
+          <IconRedo />
+        </button>
+        <span className="sep" />
+        <button className="icon-btn" onClick={splitAtPlayhead} disabled={empty} aria-label="Split" title="Split at playhead (Ctrl B)">
+          <IconSplit />
+        </button>
+        <button className="icon-btn" onClick={deleteSelection} disabled={!selection.length} aria-label="Delete" title="Delete (Del)">
+          <IconTrash />
+        </button>
+        <button className="icon-btn" onClick={duplicateSelection} disabled={!selection.length} aria-label="Duplicate" title="Duplicate (Ctrl D)">
+          <IconCopy />
+        </button>
+        <div className="grow" />
+        <button
+          className={'icon-btn' + (snapping ? ' on' : '')}
+          aria-pressed={snapping}
+          aria-label="Snapping"
+          title={snapping ? 'Snapping on (hold Alt while dragging to turn it off)' : 'Snapping off'}
+          onClick={() => editor.set({ snapping: !snapping })}
+        >
+          <IconMagnet />
+        </button>
+        <span className="sep" />
+        <div className="zoom">
+          <button className="icon-btn" aria-label="Zoom out" title="Zoom out (Ctrl −)" onClick={() => setZoom(zoom / 1.4)}>
+            <IconZoomOut size={16} />
+          </button>
+          <input
+            type="range"
+            aria-label="Timeline zoom"
+            min={0}
+            max={1}
+            step={0.001}
+            value={zoomToSlider(zoom)}
+            style={{ ['--fill' as string]: zoomToSlider(zoom) * 100 + '%' }}
+            onChange={(e) => setZoom(sliderToZoom(+e.target.value))}
+          />
+          <button className="icon-btn" aria-label="Zoom in" title="Zoom in (Ctrl +)" onClick={() => setZoom(zoom * 1.4)}>
+            <IconZoomIn size={16} />
+          </button>
+        </div>
+        <button className="icon-btn" aria-label="Fit the whole video" title="Fit the whole video" onClick={fit}>
+          <IconFit size={16} />
+        </button>
+      </div>
+      <div className="tl-body">
+        <div className="tl-heads">
+          <div style={{ height: RULER_H, borderBottom: '1px solid var(--line)', position: 'relative', zIndex: 2, background: 'var(--panel)' }} />
+          <div className="tl-heads-inner" ref={headsRef} style={{ top: 0, height: contentH }}>
+            {rows.map((r, i) => (
+              <TrackHead key={r.track.id} row={r} index={i} counts={counts[i]!} />
+            ))}
+          </div>
+        </div>
+        <div
+          className="tl-scroll"
+          ref={scrollRef}
+          onDragOver={onDragOver}
+          onDragLeave={(e) => {
+            if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setDropTarget(null);
+          }}
+          onDrop={(e) => void onDrop(e)}
+        >
+          <div className="tl-canvas" style={{ width: contentW, height: contentH + RULER_H }}>
+            <Ruler zoom={zoom} fps={project.fps} scrollLeft={view.left} width={view.width} onSeekStart={startSeek} />
+            <div
+              style={{ position: 'absolute', left: 0, top: RULER_H, width: contentW, height: contentH }}
+              onPointerDown={(e) => {
+                if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('track-row')) return;
+                select([]);
+                startSeek(e);
+              }}
+            >
+              {rows.map((r) => (
+                <div
+                  key={r.track.id}
+                  className={'track-row' + (r.track.kind === 'main' ? ' main' : '') + (dropRow === r.track.id ? ' drop' : '')}
+                  style={{ top: r.y, height: r.h }}
+                />
+              ))}
+              {dropTarget?.target.kind === 'new-overlay' && <div className="track-row drop" style={{ top: 4, height: 22 }} />}
+              {dropTarget?.target.kind === 'new-audio' && <div className="track-row drop" style={{ top: height - 36, height: 26 }} />}
+              {rows.map((r) =>
+                project.clips
+                  .filter((c) => c.trackId === r.track.id)
+                  .map((c) => (
+                    <ClipView
+                      key={c.id}
+                      clip={c}
+                      track={r.track}
+                      zoom={zoom}
+                      y={r.y}
+                      h={r.h}
+                      selected={selected.has(c.id)}
+                      dragging={draggingId === c.id}
+                      viewL={view.left}
+                      viewR={view.left + view.width}
+                      onPointerDown={onClipPointerDown}
+                    />
+                  )),
+              )}
+              {dropTarget && <div className="snap-line" style={{ left: dropTarget.t * zoom, background: 'var(--accent)' }} />}
+              {snapGuide !== null && <div className="snap-line" style={{ left: snapGuide * zoom }} />}
+              {empty && (
+                <div className="tl-empty" style={{ left: 16, top: (rows.find((r) => r.track.kind === 'main')?.y ?? 30) + 20 }}>
+                  Drag video, photos, text or music here
+                </div>
+              )}
+            </div>
+            <div className="playhead" ref={playheadRef} style={{ left: 0, height: contentH + RULER_H }}>
+              <div
+                className="knob"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  startSeek(e);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

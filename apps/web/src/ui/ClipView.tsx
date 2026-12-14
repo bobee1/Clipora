@@ -1,0 +1,143 @@
+import { memo, useMemo } from 'react';
+import { hasKeys, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
+import { getMedia } from '../media/library';
+import { useEditor } from '../state/editor';
+import { IconText } from './icons';
+
+export interface ClipViewProps {
+  clip: Clip;
+  track: Track;
+  zoom: number;
+  y: number;
+  h: number;
+  selected: boolean;
+  dragging: boolean;
+  /** Visible horizontal range of the timeline, in pixels, for drawing only the film-strip tiles on screen. */
+  viewL: number;
+  viewR: number;
+  onPointerDown: (e: React.PointerEvent, clip: Clip, part: 'body' | 'l' | 'r') => void;
+}
+
+function Filmstrip({ clip, w, h, left, viewL, viewR }: { clip: Clip; w: number; h: number; left: number; viewL: number; viewR: number }) {
+  const m = getMedia(clip.mediaId);
+  const s = m?.strip;
+  if (!s) {
+    return m?.poster ? <div className="clip-strip" style={{ backgroundImage: `url(${m.poster})`, backgroundSize: 'auto 100%', backgroundRepeat: 'repeat-x', opacity: 0.85 }} /> : null;
+  }
+  const tileW = (s.frameW * h) / s.frameH;
+  const n = Math.ceil(w / tileW);
+  const from = Math.max(0, Math.floor((viewL - left) / tileW) - 1);
+  const to = Math.min(n, Math.ceil((viewR - left) / tileW) + 1);
+  const srcDur = m.asset.duration || 1;
+  const tiles = [];
+  for (let i = from; i < to; i++) {
+    const tl = ((i + 0.5) * tileW) / (w / clip.duration);
+    const src = clip.inPoint + tl * clip.speed;
+    const idx = Math.max(0, Math.min(s.frames - 1, Math.floor((src / srcDur) * s.frames)));
+    tiles.push(
+      <div
+        key={i}
+        className="tile"
+        style={{
+          left: i * tileW,
+          width: tileW,
+          backgroundImage: `url(${s.url})`,
+          backgroundSize: `${s.frames * tileW}px ${h}px`,
+          backgroundPosition: `${-idx * tileW}px 0`,
+        }}
+      />,
+    );
+  }
+  return <div className="clip-strip">{tiles}</div>;
+}
+
+function Waveform({ clip, height, color }: { clip: Clip; height: string; color: string }) {
+  const m = getMedia(clip.mediaId);
+  const peaks = m?.peaks;
+  const path = useMemo(() => {
+    if (!peaks) return '';
+    const n = Math.min(1500, Math.max(2, Math.round(clip.duration * 40)));
+    const vol = hasKeys(clip.volume) ? 1 : Math.min(1.6, clip.volume.value);
+    let top = `M0 0.5`;
+    let bottom = '';
+    for (let i = 0; i <= n; i++) {
+      const tl = (clip.duration * i) / n;
+      const src = clip.inPoint + tl * clip.speed;
+      const pi = Math.min(peaks.length - 1, Math.max(0, Math.floor(src * 100)));
+      let a = peaks[pi]! * vol * (hasKeys(clip.volume) ? valueAt(clip.volume, tl) : 1);
+      if (clip.fadeIn > 0 && tl < clip.fadeIn) a *= tl / clip.fadeIn;
+      if (clip.fadeOut > 0 && clip.duration - tl < clip.fadeOut) a *= (clip.duration - tl) / clip.fadeOut;
+      const v = Math.min(0.5, a * 0.5);
+      top += ` L${tl.toFixed(3)} ${(0.5 - v).toFixed(3)}`;
+      bottom = ` L${tl.toFixed(3)} ${(0.5 + v).toFixed(3)}` + bottom;
+    }
+    return top + bottom + ' Z';
+  }, [peaks, clip.duration, clip.inPoint, clip.speed, clip.volume, clip.fadeIn, clip.fadeOut]);
+  if (!peaks) return null;
+  return (
+    <svg className="clip-wave" style={{ height }} viewBox={`0 0 ${clip.duration} 1`} preserveAspectRatio="none" aria-hidden="true">
+      <path d={path} fill={color} />
+    </svg>
+  );
+}
+
+function Fades({ clip, zoom }: { clip: Clip; zoom: number }) {
+  return (
+    <>
+      {clip.fadeIn > 0 && (
+        <svg className="fade-mark" style={{ left: 0, width: clip.fadeIn * zoom }} viewBox="0 0 1 1" preserveAspectRatio="none">
+          <path d="M0 0 L1 0 L0 1 Z" fill="rgba(0,0,0,.35)" />
+        </svg>
+      )}
+      {clip.fadeOut > 0 && (
+        <svg className="fade-mark" style={{ right: 0, width: clip.fadeOut * zoom }} viewBox="0 0 1 1" preserveAspectRatio="none">
+          <path d="M0 0 L1 0 L1 1 Z" fill="rgba(0,0,0,.35)" />
+        </svg>
+      )}
+    </>
+  );
+}
+
+export const ClipView = memo(function ClipView(p: ClipViewProps) {
+  useEditor((s) => s.mediaVersion);
+  const { clip, zoom, y, h } = p;
+  const left = clip.start * zoom;
+  const w = Math.max(2, clip.duration * zoom);
+  const locked = p.track.locked;
+  const m = getMedia(clip.mediaId);
+  const showWave = clip.kind === 'audio' || (clip.kind === 'video' && m?.audio && !p.track.muted);
+  const cls = ['clip', clip.kind, p.selected && 'sel', p.dragging && 'dragging', locked && 'locked'].filter(Boolean).join(' ');
+  return (
+    <div
+      className={cls}
+      style={{ left, top: y, width: w, height: h, opacity: p.track.hidden ? 0.45 : undefined }}
+      data-clip={clip.id}
+      onPointerDown={(e) => p.onPointerDown(e, clip, 'body')}
+      role="button"
+      aria-label={`${clip.name}, ${shortDuration(clip.duration)}`}
+      aria-pressed={p.selected}
+    >
+      {clip.kind === 'video' && <Filmstrip clip={clip} w={w} h={h} left={left} viewL={p.viewL} viewR={p.viewR} />}
+      {clip.kind === 'image' && m?.poster && (
+        <div className="clip-strip" style={{ backgroundImage: `url(${m.poster})`, backgroundSize: 'auto 100%', backgroundRepeat: 'repeat-x' }} />
+      )}
+      {clip.kind === 'color' && <div className="clip-strip" style={{ background: clip.color, opacity: 0.85, margin: '18px 4px 4px', borderRadius: 4 }} />}
+      {showWave && (
+        <Waveform clip={clip} height={clip.kind === 'video' ? '34%' : '78%'} color={clip.kind === 'video' ? 'rgba(170,220,255,.75)' : 'rgba(150,255,200,.8)'} />
+      )}
+      {(clip.kind === 'audio' || clip.kind === 'video') && <Fades clip={clip} zoom={zoom} />}
+      <div className="clip-label">
+        {clip.kind === 'text' && <IconText size={12} />}
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{clip.kind === 'text' ? clip.text?.content.split('\n')[0] : clip.name}</span>
+        {clip.speed !== 1 && <span className="d">{clip.speed}×</span>}
+        {w > 70 && <span className="d">{shortDuration(clip.duration)}</span>}
+      </div>
+      {!locked && (
+        <>
+          <div className="handle l" onPointerDown={(e) => p.onPointerDown(e, clip, 'l')} aria-label="Trim start" />
+          <div className="handle r" onPointerDown={(e) => p.onPointerDown(e, clip, 'r')} aria-label="Trim end" />
+        </>
+      )}
+    </div>
+  );
+});

@@ -1,0 +1,387 @@
+import type { Animated, AnimatedProp, Clip, ClipKind, Id, Project, Track, TrackKind } from './types';
+import { scaleKeys, shiftKeys, splitAnimated } from './keyframes';
+import { newTrack } from './project';
+import { clone, uid } from './time';
+
+const EPS = 1e-6;
+
+/** Smallest clip length allowed: one frame. */
+export function minDuration(p: Project): number {
+  return 1 / p.fps;
+}
+
+export function mainTrack(p: Project): Track {
+  const t = p.tracks.find((tr) => tr.kind === 'main');
+  if (!t) throw new Error('Project has no main track');
+  return t;
+}
+
+export function trackById(p: Project, id: Id): Track | undefined {
+  return p.tracks.find((t) => t.id === id);
+}
+
+export function clipById(p: Project, id: Id): Clip | undefined {
+  return p.clips.find((c) => c.id === id);
+}
+
+export function clipsOnTrack(p: Project, trackId: Id): Clip[] {
+  return p.clips.filter((c) => c.trackId === trackId).sort((a, b) => a.start - b.start);
+}
+
+export function clipEnd(c: Clip): number {
+  return c.start + c.duration;
+}
+
+export function projectDuration(p: Project): number {
+  let d = 0;
+  for (const c of p.clips) d = Math.max(d, clipEnd(c));
+  return d;
+}
+
+export function accepts(kind: TrackKind, clip: ClipKind): boolean {
+  if (kind === 'main') return clip === 'video' || clip === 'image' || clip === 'color';
+  if (kind === 'audio') return clip === 'audio';
+  return clip !== 'audio';
+}
+
+/** The kind of track a clip goes on when it isn't put on the main track. */
+export function freeKindFor(clip: ClipKind): TrackKind {
+  return clip === 'audio' ? 'audio' : 'overlay';
+}
+
+/** Lays the main track's clips end to end with no gaps, keeping their order. */
+export function packMain(p: Project): void {
+  let t = 0;
+  for (const c of clipsOnTrack(p, mainTrack(p).id)) {
+    c.start = t;
+    t += c.duration;
+  }
+}
+
+export function fits(p: Project, trackId: Id, start: number, end: number, exclude: Id[] = []): boolean {
+  return !p.clips.some(
+    (c) => c.trackId === trackId && !exclude.includes(c.id) && c.start < end - EPS && clipEnd(c) > start + EPS,
+  );
+}
+
+/** Adds a track. Overlay tracks go directly above `near` (or on top), audio tracks directly below it (or at the bottom). */
+export function addTrack(p: Project, kind: TrackKind, near?: Id): Track {
+  const t = newTrack(kind);
+  const idx = near ? p.tracks.findIndex((x) => x.id === near) : -1;
+  if (kind === 'audio') {
+    if (idx >= 0) p.tracks.splice(idx + 1, 0, t);
+    else p.tracks.push(t);
+  } else {
+    if (idx >= 0) p.tracks.splice(idx, 0, t);
+    else p.tracks.unshift(t);
+  }
+  return t;
+}
+
+/** Puts a clip on the first free track of the right kind, searching outward from the main track; makes one if needed. */
+export function placeOnFreeTrack(p: Project, clip: Clip, prefer?: Id): Track {
+  const kind = freeKindFor(clip.kind);
+  const end = clip.start + clip.duration;
+  if (prefer) {
+    const t = trackById(p, prefer);
+    if (t && t.kind === kind && !t.locked && fits(p, t.id, clip.start, end, [clip.id])) {
+      clip.trackId = t.id;
+      return t;
+    }
+  }
+  const mi = p.tracks.findIndex((t) => t.kind === 'main');
+  const order = kind === 'audio' ? p.tracks.slice(mi + 1) : p.tracks.slice(0, mi).reverse();
+  for (const t of order) {
+    if (t.kind === kind && !t.locked && fits(p, t.id, clip.start, end, [clip.id])) {
+      clip.trackId = t.id;
+      return t;
+    }
+  }
+  const t = addTrack(p, kind);
+  clip.trackId = t.id;
+  return t;
+}
+
+export function removeEmptyTracks(p: Project): void {
+  p.tracks = p.tracks.filter((t) => t.kind === 'main' || p.clips.some((c) => c.trackId === t.id));
+}
+
+/** Index in the main track where a clip dropped at time `at` belongs. */
+function mainIndexAt(p: Project, at: number, exclude: Id[] = []): number {
+  const list = clipsOnTrack(p, mainTrack(p).id).filter((c) => !exclude.includes(c.id));
+  let i = 0;
+  for (const c of list) {
+    if (c.start + c.duration / 2 <= at) i++;
+  }
+  return i;
+}
+
+function setMainOrder(p: Project, ordered: Clip[]): void {
+  // Re-sequence the main track: assign start times in the given order.
+  let t = 0;
+  for (const c of ordered) {
+    c.start = t;
+    t += c.duration;
+  }
+}
+
+function insertMainAt(p: Project, clip: Clip, at: number): void {
+  const main = mainTrack(p);
+  const list = clipsOnTrack(p, main.id).filter((c) => c.id !== clip.id);
+  const idx = Math.min(list.length, mainIndexAt(p, at, [clip.id]));
+  clip.trackId = main.id;
+  list.splice(idx, 0, clip);
+  setMainOrder(p, list);
+}
+
+export interface AddOptions {
+  at: number;
+  /** Put it on this track if it fits. Pass the main track id to insert into the main track. */
+  trackId?: Id;
+  /** For clips that can go on main: true puts them on main, false on an overlay track. Default: main. */
+  toMain?: boolean;
+}
+
+/** Adds a new clip to the project and returns it. */
+export function addClip(p: Project, clip: Clip, opts: AddOptions): Clip {
+  p.clips.push(clip);
+  const main = mainTrack(p);
+  const wantMain =
+    accepts('main', clip.kind) &&
+    (opts.trackId ? opts.trackId === main.id : opts.toMain !== false);
+  if (wantMain && !main.locked) {
+    insertMainAt(p, clip, opts.at);
+  } else {
+    clip.start = Math.max(0, opts.at);
+    placeOnFreeTrack(p, clip, opts.trackId);
+  }
+  return clip;
+}
+
+/**
+ * Moves a clip to a new start time and track. On the main track the clip is reordered and the track stays packed.
+ * Elsewhere, if the target position is taken, the clip goes to the nearest free track of its kind.
+ * Returns false if nothing changed.
+ */
+export function moveClip(p: Project, id: Id, start: number, trackId: Id): boolean {
+  const clip = clipById(p, id);
+  const target = trackById(p, trackId);
+  if (!clip || !target || target.locked) return false;
+  const from = trackById(p, clip.trackId);
+  if (from?.locked) return false;
+  if (!accepts(target.kind, clip.kind)) return false;
+  const main = mainTrack(p);
+  if (target.id === main.id) {
+    insertMainAt(p, clip, start + clip.duration / 2);
+  } else {
+    clip.start = Math.max(0, start);
+    if (fits(p, target.id, clip.start, clipEnd(clip), [clip.id])) clip.trackId = target.id;
+    else placeOnFreeTrack(p, clip, undefined);
+  }
+  if (from?.id === main.id || target.id === main.id) packMain(p);
+  removeEmptyTracks(p);
+  return true;
+}
+
+export type MediaDuration = (mediaId: Id) => number | undefined;
+
+function hasSourceLimit(c: Clip): boolean {
+  return c.kind === 'video' || c.kind === 'audio';
+}
+
+export const ANIMATED_PROPS: AnimatedProp[] = ['x', 'y', 'scale', 'rotation', 'opacity', 'volume'];
+
+function forEachAnimated(c: Clip, fn: (a: Animated, set: (a: Animated) => void) => void): void {
+  for (const prop of ANIMATED_PROPS) fn(getAnimated(c, prop), (a) => setAnimated(c, prop, a));
+}
+
+export function getAnimated(c: Clip, prop: AnimatedProp): Animated {
+  return prop === 'volume' ? c.volume : c.transform[prop];
+}
+
+export function setAnimated(c: Clip, prop: AnimatedProp, a: Animated): void {
+  if (prop === 'volume') c.volume = a;
+  else c.transform[prop] = a;
+}
+
+/** Limits on where a clip's edge can be dragged to. */
+export function trimBounds(p: Project, c: Clip, edge: 'start' | 'end', mediaDur: MediaDuration): [number, number] {
+  const min = minDuration(p);
+  const isMain = c.trackId === mainTrack(p).id;
+  const src = hasSourceLimit(c) && c.mediaId ? mediaDur(c.mediaId) : undefined;
+  const neighbours = clipsOnTrack(p, c.trackId).filter((x) => x.id !== c.id);
+  if (edge === 'start') {
+    const end = clipEnd(c);
+    let lo = isMain ? -Infinity : 0;
+    if (src !== undefined) lo = Math.max(lo, c.start - c.inPoint / c.speed);
+    if (!isMain) for (const n of neighbours) if (clipEnd(n) <= c.start + EPS) lo = Math.max(lo, clipEnd(n));
+    return [lo, end - min];
+  }
+  let hi = Infinity;
+  if (src !== undefined) hi = Math.min(hi, c.start + (src - c.inPoint) / c.speed);
+  if (!isMain) for (const n of neighbours) if (n.start >= clipEnd(c) - EPS) hi = Math.min(hi, n.start);
+  return [c.start + min, hi];
+}
+
+/**
+ * Drags one edge of a clip to `time` (a timeline time). On the main track trimming the start keeps the
+ * clip where it is and closes the gap, as magnetic editors do.
+ */
+export function trimClip(p: Project, id: Id, edge: 'start' | 'end', time: number, mediaDur: MediaDuration): boolean {
+  const c = clipById(p, id);
+  if (!c || trackById(p, c.trackId)?.locked) return false;
+  const [lo, hi] = trimBounds(p, c, edge, mediaDur);
+  const t = Math.min(hi, Math.max(lo, time));
+  const isMain = c.trackId === mainTrack(p).id;
+  if (edge === 'start') {
+    const delta = t - c.start;
+    if (Math.abs(delta) < EPS) return false;
+    if (c.kind === 'video' || c.kind === 'audio') c.inPoint = Math.max(0, c.inPoint + delta * c.speed);
+    c.duration -= delta;
+    if (!isMain) c.start = t;
+    forEachAnimated(c, (a, set) => set(shiftKeys(a, delta)));
+  } else {
+    const d = t - c.start;
+    if (Math.abs(d - c.duration) < EPS) return false;
+    c.duration = d;
+  }
+  c.fadeIn = Math.min(c.fadeIn, c.duration);
+  c.fadeOut = Math.min(c.fadeOut, c.duration);
+  if (isMain) packMain(p);
+  return true;
+}
+
+/** Cuts a clip in two at timeline time t. Returns the new right-hand clip. */
+export function splitClip(p: Project, id: Id, t: number): Clip | null {
+  const c = clipById(p, id);
+  const min = minDuration(p);
+  if (!c || trackById(p, c.trackId)?.locked) return null;
+  if (t <= c.start + min - EPS || t >= clipEnd(c) - min + EPS) return null;
+  const local = t - c.start;
+  const right: Clip = clone(c);
+  right.id = uid('c');
+  right.start = t;
+  right.duration = clipEnd(c) - t;
+  if (c.kind === 'video' || c.kind === 'audio') right.inPoint = c.inPoint + local * c.speed;
+  right.fadeIn = 0;
+  c.duration = local;
+  c.fadeOut = 0;
+  c.fadeIn = Math.min(c.fadeIn, c.duration);
+  right.fadeOut = Math.min(right.fadeOut, right.duration);
+  for (const prop of ANIMATED_PROPS) {
+    const [l, r] = splitAnimated(getAnimated(c, prop), local);
+    setAnimated(c, prop, l);
+    setAnimated(right, prop, r);
+  }
+  const idx = p.clips.indexOf(c);
+  p.clips.splice(idx + 1, 0, right);
+  return right;
+}
+
+/** Splits every unlocked clip under the playhead, or only the given ones. Returns the new clips. */
+export function splitAt(p: Project, t: number, ids?: Id[]): Clip[] {
+  const targets = p.clips.filter((c) => (ids ? ids.includes(c.id) : true) && c.start < t && clipEnd(c) > t);
+  const out: Clip[] = [];
+  for (const c of targets) {
+    const r = splitClip(p, c.id, t);
+    if (r) out.push(r);
+  }
+  return out;
+}
+
+export function deleteClips(p: Project, ids: Id[]): number {
+  const locked = new Set(p.tracks.filter((t) => t.locked).map((t) => t.id));
+  const before = p.clips.length;
+  p.clips = p.clips.filter((c) => !ids.includes(c.id) || locked.has(c.trackId));
+  const removed = before - p.clips.length;
+  if (removed) {
+    packMain(p);
+    removeEmptyTracks(p);
+  }
+  return removed;
+}
+
+/** Copies a clip next to the original. Returns the copy. */
+export function duplicateClip(p: Project, id: Id): Clip | null {
+  const c = clipById(p, id);
+  if (!c) return null;
+  const copy: Clip = clone(c);
+  copy.id = uid('c');
+  p.clips.push(copy);
+  if (c.trackId === mainTrack(p).id) {
+    const list = clipsOnTrack(p, c.trackId).filter((x) => x.id !== copy.id);
+    list.splice(list.indexOf(c) + 1, 0, copy);
+    setMainOrder(p, list);
+  } else {
+    copy.start = clipEnd(c);
+    placeOnFreeTrack(p, copy, c.trackId);
+  }
+  return copy;
+}
+
+/** Changes a clip's speed. Its length on the timeline changes so it shows the same part of the source. */
+export function setSpeed(p: Project, id: Id, speed: number, mediaDur: MediaDuration): boolean {
+  const c = clipById(p, id);
+  if (!c || speed <= 0) return false;
+  const factor = c.speed / speed;
+  let dur = c.duration * factor;
+  if (c.mediaId && hasSourceLimit(c)) {
+    const src = mediaDur(c.mediaId);
+    if (src !== undefined) dur = Math.min(dur, (src - c.inPoint) / speed);
+  }
+  dur = Math.max(minDuration(p), dur);
+  forEachAnimated(c, (a, set) => set(scaleKeys(a, dur / c.duration)));
+  c.speed = speed;
+  c.duration = dur;
+  c.fadeIn = Math.min(c.fadeIn, dur);
+  c.fadeOut = Math.min(c.fadeOut, dur);
+  if (c.trackId === mainTrack(p).id) packMain(p);
+  else if (!fits(p, c.trackId, c.start, clipEnd(c), [c.id])) placeOnFreeTrack(p, c);
+  return true;
+}
+
+/** Time inside the source media shown at timeline time t. */
+export function sourceTime(c: Clip, t: number): number {
+  return c.inPoint + (t - c.start) * c.speed;
+}
+
+export function isActiveAt(c: Clip, t: number): boolean {
+  return t >= c.start - EPS && t < clipEnd(c) - EPS;
+}
+
+/** Visual clips under time t, in drawing order (main track first, then overlays from the one nearest main upward). */
+export function visualStackAt(p: Project, t: number): Clip[] {
+  const mi = p.tracks.findIndex((tr) => tr.kind === 'main');
+  const order: Track[] = [];
+  for (let i = mi; i >= 0; i--) order.push(p.tracks[i]!);
+  const out: Clip[] = [];
+  for (const tr of order) {
+    if (tr.hidden) continue;
+    for (const c of p.clips) if (c.trackId === tr.id && isActiveAt(c, t)) out.push(c);
+  }
+  return out;
+}
+
+/** Times a dragged edge or clip can snap to. */
+export function snapPoints(p: Project, exclude: Id[], playhead: number): number[] {
+  const pts = new Set<number>([0, playhead]);
+  for (const c of p.clips) {
+    if (exclude.includes(c.id)) continue;
+    pts.add(c.start);
+    pts.add(clipEnd(c));
+  }
+  return [...pts];
+}
+
+export function snap(t: number, points: number[], threshold: number): { t: number; to?: number } {
+  let best: number | undefined;
+  let bestD = threshold;
+  for (const s of points) {
+    const d = Math.abs(s - t);
+    if (d <= bestD) {
+      bestD = d;
+      best = s;
+    }
+  }
+  return best === undefined ? { t } : { t: best, to: best };
+}

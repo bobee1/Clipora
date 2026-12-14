@@ -1,0 +1,289 @@
+import {
+  addClip,
+  clipById,
+  clipEnd,
+  createClip,
+  createProject,
+  deleteClips,
+  duplicateClip,
+  mainTrack,
+  migrate,
+  projectDuration,
+  splitAt,
+  type MediaAsset,
+  type Project,
+  type Ratio,
+  type TextStyle,
+} from '@clipora/core';
+import { createStore, useStore } from './createStore';
+import { edit, editor, getPlayhead, loadProject, onProjectChange, select, setPlayhead, toast } from './editor';
+import * as db from '../storage/db';
+import { allMedia, clearLibrary, getMedia, loadMedia, probe } from '../media/library';
+import { makeSampleFiles } from '../media/samples';
+import { player } from '../engine/player';
+import { renderFrame } from '../engine/compositor';
+
+// ---------- screens ----------
+
+export const app = createStore<{ screen: 'home' | 'editor'; busy: string | null; storageOk: boolean }>({
+  screen: 'home',
+  busy: null,
+  storageOk: true,
+});
+export const useApp = <T>(sel: (s: { screen: 'home' | 'editor'; busy: string | null; storageOk: boolean }) => T) =>
+  useStore(app, sel);
+
+// ---------- autosave ----------
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let lastSaved = '';
+
+function thumbnail(p: Project): string {
+  try {
+    const w = 320;
+    const h = Math.round((w * p.height) / p.width);
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d')!;
+    const t = Math.min(projectDuration(p) / 3, 1);
+    renderFrame(ctx, p, t, w, h, player.source);
+    return c.toDataURL('image/jpeg', 0.7);
+  } catch {
+    return '';
+  }
+}
+
+export async function saveNow(): Promise<void> {
+  clearTimeout(saveTimer);
+  const p = editor.get().project;
+  const json = JSON.stringify(p);
+  if (json === lastSaved) return;
+  try {
+    await db.putProject({ id: p.id, project: p, thumb: thumbnail(p), updatedAt: p.updatedAt });
+    lastSaved = json;
+  } catch (e) {
+    console.warn('Autosave failed', e);
+    if (app.get().storageOk) toast('Could not save to this browser. Export your video before closing the page.', 6000);
+    app.set({ storageOk: false });
+  }
+}
+
+onProjectChange(() => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => void saveNow(), 700);
+});
+
+window.addEventListener('pagehide', () => void saveNow());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') void saveNow();
+});
+
+// ---------- projects ----------
+
+export async function newProject(ratio: Ratio = '16:9'): Promise<void> {
+  player.pause();
+  clearLibrary();
+  const list = await db.listProjects().catch(() => []);
+  const p = createProject(`Project ${list.length + 1}`, ratio);
+  loadProject(p);
+  lastSaved = '';
+  await saveNow();
+  app.set({ screen: 'editor' });
+}
+
+export async function openProject(id: string): Promise<void> {
+  player.pause();
+  app.set({ busy: 'Opening project' });
+  try {
+    const rec = await db.getProject(id);
+    if (!rec) throw new Error('Project not found');
+    const p = migrate(rec.project);
+    clearLibrary();
+    const media = await db.mediaForProject(id);
+    // Pictures and sound load in the background; the editor opens right away.
+    await Promise.all(media.map((m) => loadMedia(m.asset, m.blob).catch(() => undefined)));
+    loadProject(p);
+    lastSaved = JSON.stringify(p);
+    app.set({ screen: 'editor' });
+  } catch (e) {
+    toast('Could not open the project: ' + (e as Error).message, 5000);
+  } finally {
+    app.set({ busy: null });
+  }
+}
+
+export async function closeProject(): Promise<void> {
+  player.pause();
+  await saveNow();
+  app.set({ screen: 'home' });
+}
+
+export async function renameProject(name: string): Promise<void> {
+  edit((p) => {
+    p.name = name.trim() || 'Untitled project';
+  });
+}
+
+export async function duplicateProject(id: string): Promise<void> {
+  const rec = await db.getProject(id);
+  if (!rec) return;
+  const copy = createProject(rec.project.name + ' copy', rec.project.ratio);
+  const p: Project = { ...structuredClone(rec.project), id: copy.id, name: copy.name, createdAt: copy.createdAt, updatedAt: Date.now() };
+  await db.putProject({ id: p.id, project: p, thumb: rec.thumb, updatedAt: p.updatedAt });
+  const media = await db.mediaForProject(id);
+  await db.linkMedia(
+    media.map((m) => m.id),
+    p.id,
+  );
+}
+
+// ---------- media ----------
+
+let importing = 0;
+
+export async function importFiles(files: File[], opts: { addToTimeline?: boolean } = {}): Promise<MediaAsset[]> {
+  const pid = editor.get().project.id;
+  const out: MediaAsset[] = [];
+  importing++;
+  app.set({ busy: files.length > 1 ? `Importing ${files.length} files` : 'Importing' });
+  try {
+    for (const f of files) {
+      try {
+        const asset = await probe(f);
+        try {
+          await db.putMedia(asset, f, pid);
+        } catch {
+          app.set({ storageOk: false });
+        }
+        await loadMedia(asset, f);
+        out.push(asset);
+      } catch {
+        toast(`Couldn't open ${f.name}. Try MP4, MOV, WebM, JPG, PNG, MP3 or WAV.`, 5000);
+      }
+    }
+  } finally {
+    importing--;
+    if (!importing) app.set({ busy: null });
+  }
+  if (opts.addToTimeline) for (const a of out) addMediaToTimeline(a.id);
+  if (out.length) toast(out.length === 1 ? `Imported ${out[0]!.name}` : `Imported ${out.length} files`);
+  return out;
+}
+
+/** Puts a media file on the timeline. Pictures and video go on the main track at the playhead; sound goes on an audio track. */
+export function addMediaToTimeline(mediaId: string, at?: number, trackId?: string): void {
+  const m = getMedia(mediaId);
+  if (!m) return;
+  const a = m.asset;
+  const kind = a.kind;
+  const clip = createClip(kind, {
+    name: a.name,
+    mediaId,
+    duration: kind === 'image' ? 4 : a.duration,
+  });
+  edit((p) => {
+    addClip(p, clip, { at: at ?? getPlayhead(), trackId });
+  }, [clip.id]);
+}
+
+export function addText(style: Partial<TextStyle> = {}, at?: number): void {
+  const clip = createClip('text', { name: style.content?.split('\n')[0] || 'Text', text: style, duration: 3 });
+  edit((p) => {
+    addClip(p, clip, { at: at ?? getPlayhead(), toMain: false });
+  }, [clip.id]);
+  editor.set({ inspectorTab: 'text' });
+}
+
+export function addColor(color: string, at?: number): void {
+  const clip = createClip('color', { color, name: 'Color', duration: 3 });
+  edit((p) => {
+    addClip(p, clip, { at: at ?? getPlayhead() });
+  }, [clip.id]);
+}
+
+export async function loadSampleProject(): Promise<void> {
+  app.set({ busy: 'Making sample clips on this device' });
+  try {
+    const files = await makeSampleFiles();
+    const assets = await importFiles(files);
+    const music = assets.find((a) => a.kind === 'audio');
+    edit((p) => {
+      for (const a of assets.filter((x) => x.kind !== 'audio')) {
+        addClip(p, createClip(a.kind, { name: a.name, mediaId: a.id, duration: a.kind === 'image' ? 4 : a.duration }), {
+          at: 1e9,
+        });
+      }
+      if (music) {
+        const c = createClip('audio', { name: music.name, mediaId: music.id, duration: Math.min(music.duration, projectDuration(p)) });
+        c.volume = { value: 0.6 };
+        c.fadeOut = 1.5;
+        addClip(p, c, { at: 0 });
+      }
+      const title = createClip('text', { name: 'Welcome', text: { content: 'Made with Clipora', size: 110 }, duration: 3 });
+      title.transform.y = { value: -0.28 };
+      addClip(p, title, { at: 0.5, toMain: false });
+    }, []);
+    setPlayhead(0);
+    toast('Sample project ready. Press Space to play.');
+  } catch (e) {
+    toast('Could not make sample clips here: ' + (e as Error).message, 6000);
+  } finally {
+    app.set({ busy: null });
+  }
+}
+
+// ---------- editing commands ----------
+
+export function splitAtPlayhead(): void {
+  const t = getPlayhead();
+  const sel = editor.get().selection;
+  let made = 0;
+  edit((p) => {
+    const under = p.clips.filter((c) => c.start < t && clipEnd(c) > t);
+    const targets = sel.length ? under.filter((c) => sel.includes(c.id)) : under;
+    if (!targets.length) return false;
+    made = splitAt(p, t, targets.map((c) => c.id)).length;
+    return made > 0;
+  });
+  if (!made) toast(sel.length ? 'Move the playhead over the selected clip to split it' : 'Move the playhead over a clip to split it');
+}
+
+export function deleteSelection(): void {
+  const sel = editor.get().selection;
+  if (!sel.length) return;
+  edit((p) => deleteClips(p, sel) > 0, []);
+}
+
+export function duplicateSelection(): void {
+  const sel = editor.get().selection;
+  const made: string[] = [];
+  edit((p) => {
+    for (const id of sel) {
+      const d = duplicateClip(p, id);
+      if (d) made.push(d.id);
+    }
+    return made.length > 0;
+  }, made);
+  if (made.length) select(made);
+}
+
+export function selectAll(): void {
+  select(editor.get().project.clips.map((c) => c.id));
+}
+
+export function mediaInUse(mediaId: string): boolean {
+  return editor.get().project.clips.some((c) => c.mediaId === mediaId);
+}
+
+export async function removeMedia(mediaId: string): Promise<void> {
+  if (mediaInUse(mediaId)) {
+    toast('This file is on the timeline. Delete its clips first.');
+    return;
+  }
+  const { removeFromLibrary } = await import('../media/library');
+  removeFromLibrary(mediaId);
+  await db.unlinkMedia(mediaId, editor.get().project.id).catch(() => undefined);
+}
+
+export { allMedia, mainTrack, clipById };

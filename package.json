@@ -1,0 +1,19 @@
+{
+  "name": "clipora",
+  "private": true,
+  "version": "0.2.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @clipora/web",
+    "build": "npm run build -w @clipora/web",
+    "test": "npm test -w @clipora/core",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

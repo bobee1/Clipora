@@ -1,0 +1,128 @@
+/** Clipora project model. Times are in seconds unless a name says otherwise. */
+
+export type Id = string;
+
+export type MediaKind = 'video' | 'image' | 'audio';
+
+/** A file the user imported. The bytes live in the media store, keyed by id. */
+export interface MediaAsset {
+  id: Id;
+  kind: MediaKind;
+  name: string;
+  mime: string;
+  size: number;
+  /** Seconds. 0 for images. */
+  duration: number;
+  width: number;
+  height: number;
+  hasAudio: boolean;
+  createdAt: number;
+}
+
+/** Easing used from a keyframe to the next one. */
+export type Ease = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut' | 'hold';
+
+export interface Keyframe {
+  /** Time relative to the clip's start on the timeline. */
+  t: number;
+  v: number;
+  ease: Ease;
+}
+
+/** A number that can change over time. Without keys it is constant. */
+export interface Animated {
+  value: number;
+  keys?: Keyframe[];
+}
+
+export type AnimatedProp = 'x' | 'y' | 'scale' | 'rotation' | 'opacity' | 'volume';
+
+export interface Transform {
+  /** Offset of the clip's centre from the canvas centre, as a fraction of canvas width / height. */
+  x: Animated;
+  y: Animated;
+  /** 1 = fit the canvas. */
+  scale: Animated;
+  /** Degrees, clockwise. */
+  rotation: Animated;
+  /** 0..1 */
+  opacity: Animated;
+}
+
+export type TextAlign = 'left' | 'center' | 'right';
+
+export interface TextStyle {
+  content: string;
+  font: string;
+  /** Size in canvas pixels at 1080 short side. */
+  size: number;
+  color: string;
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  align: TextAlign;
+  letterSpacing: number;
+  lineHeight: number;
+  strokeColor: string;
+  strokeWidth: number;
+  background: string | null;
+  shadow: boolean;
+}
+
+export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'color';
+
+export interface Clip {
+  id: Id;
+  trackId: Id;
+  kind: ClipKind;
+  name: string;
+  mediaId?: Id;
+  /** Position on the timeline. */
+  start: number;
+  /** Length on the timeline. */
+  duration: number;
+  /** Where playback starts inside the source media. */
+  inPoint: number;
+  speed: number;
+  transform: Transform;
+  volume: Animated;
+  fadeIn: number;
+  fadeOut: number;
+  text?: TextStyle;
+  color?: string;
+}
+
+export type TrackKind = 'main' | 'overlay' | 'audio';
+
+export interface Track {
+  id: Id;
+  kind: TrackKind;
+  locked: boolean;
+  hidden: boolean;
+  muted: boolean;
+}
+
+export type Ratio = '16:9' | '9:16' | '1:1' | '4:3' | '3:4' | '4:5' | '21:9' | '2:1';
+
+export interface Background {
+  kind: 'blur' | 'color';
+  color: string;
+  blur: number;
+}
+
+export interface Project {
+  schema: 1;
+  id: Id;
+  name: string;
+  ratio: Ratio;
+  /** Canvas size in pixels at the project's base resolution (short side 1080). */
+  width: number;
+  height: number;
+  fps: number;
+  background: Background;
+  /** Top to bottom as shown in the timeline. Exactly one main track. */
+  tracks: Track[];
+  clips: Clip[];
+  createdAt: number;
+  updatedAt: number;
+}

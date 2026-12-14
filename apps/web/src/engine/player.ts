@@ -1,0 +1,231 @@
+import { isActiveAt, projectDuration, sourceTime, type Clip, type Project } from '@clipora/core';
+import { editor, getPlayhead, onPlayhead, setPlayhead } from '../state/editor';
+import { getMedia } from '../media/library';
+import { renderFrame, type FrameSource, type Picture } from './compositor';
+import { scheduleAudio, type Scheduled } from './audio';
+
+/**
+ * Preview playback. One <video> element per video clip plays in sync with an AudioContext clock;
+ * sound is played from decoded buffers so it is sample-accurate, the same way export mixes it.
+ */
+class Player {
+  private canvas: HTMLCanvasElement | null = null;
+  private ctx2d: CanvasRenderingContext2D | null = null;
+  private audio: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private scheduled: Scheduled | null = null;
+  private videos = new Map<string, HTMLVideoElement>();
+  private dirty = true;
+  private startT = 0;
+  private t0 = 0;
+  private raf = 0;
+  private lastProject: Project | null = null;
+  private lastMediaVersion = -1;
+  private pending = false;
+
+  attach(canvas: HTMLCanvasElement): void {
+    this.canvas = canvas;
+    this.ctx2d = canvas.getContext('2d', { alpha: false });
+    this.dirty = true;
+    if (!this.raf) this.raf = requestAnimationFrame(this.loop);
+  }
+
+  detach(canvas: HTMLCanvasElement): void {
+    if (this.canvas === canvas) {
+      this.canvas = null;
+      this.ctx2d = null;
+    }
+  }
+
+  constructor() {
+    onPlayhead(() => {
+      this.dirty = true;
+    });
+    editor.subscribe(() => {
+      const s = editor.get();
+      if (s.project !== this.lastProject) {
+        this.lastProject = s.project;
+        this.dirty = true;
+        if (s.playing) this.restartAudio();
+      }
+      if (s.mediaVersion !== this.lastMediaVersion) {
+        this.lastMediaVersion = s.mediaVersion;
+        this.dirty = true;
+      }
+    });
+  }
+
+  invalidate(): void {
+    this.dirty = true;
+  }
+
+  private ensureAudio(): AudioContext {
+    if (!this.audio) {
+      this.audio = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
+      this.master = this.audio.createGain();
+      this.master.connect(this.audio.destination);
+    }
+    return this.audio;
+  }
+
+  isPlaying(): boolean {
+    return editor.get().playing;
+  }
+
+  play(): void {
+    const p = editor.get().project;
+    const d = projectDuration(p);
+    if (d <= 0) return;
+    if (getPlayhead() >= d - 1 / p.fps) setPlayhead(0);
+    const ac = this.ensureAudio();
+    void ac.resume();
+    this.startT = getPlayhead();
+    this.t0 = ac.currentTime + 0.06;
+    editor.set({ playing: true });
+    this.restartAudio();
+  }
+
+  pause(): void {
+    if (!editor.get().playing) return;
+    editor.set({ playing: false });
+    this.scheduled?.stop();
+    this.scheduled = null;
+    for (const v of this.videos.values()) v.pause();
+    this.dirty = true;
+  }
+
+  toggle(): void {
+    if (editor.get().playing) this.pause();
+    else this.play();
+  }
+
+  /** Jumps while playing keeps playing from the new point. */
+  seek(t: number): void {
+    setPlayhead(t);
+    if (editor.get().playing) {
+      this.startT = getPlayhead();
+      this.t0 = (this.audio?.currentTime ?? 0) + 0.04;
+      this.restartAudio();
+      for (const v of this.videos.values()) v.pause();
+    }
+  }
+
+  private restartAudio(): void {
+    this.scheduled?.stop();
+    if (!this.audio || !this.master) return;
+    const now = this.clock();
+    this.startT = now;
+    this.t0 = this.audio.currentTime + 0.04;
+    this.scheduled = scheduleAudio(this.audio, this.master, editor.get().project, now, this.t0, (c) => getMedia(c.mediaId)?.audio);
+  }
+
+  private clock(): number {
+    if (!editor.get().playing || !this.audio) return getPlayhead();
+    return this.startT + Math.max(0, this.audio.currentTime - this.t0);
+  }
+
+  private video(c: Clip): HTMLVideoElement | null {
+    let v = this.videos.get(c.id);
+    const m = getMedia(c.mediaId);
+    if (!m) return null;
+    if (v && v.dataset.media !== m.asset.id) {
+      v.pause();
+      v.removeAttribute('src');
+      this.videos.delete(c.id);
+      v = undefined;
+    }
+    if (!v) {
+      v = document.createElement('video');
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = 'auto';
+      v.crossOrigin = 'anonymous';
+      v.dataset.media = m.asset.id;
+      v.src = m.url;
+      v.addEventListener('seeked', () => (this.dirty = true));
+      v.addEventListener('loadeddata', () => (this.dirty = true));
+      this.videos.set(c.id, v);
+    }
+    return v;
+  }
+
+  private syncVideos(p: Project, t: number, playing: boolean): void {
+    const live = new Set<string>();
+    this.pending = false;
+    for (const c of p.clips) {
+      if (c.kind !== 'video') continue;
+      const active = isActiveAt(c, t);
+      const soon = !active && c.start > t && c.start - t < 1.5;
+      if (!active && !soon) continue;
+      const v = this.video(c);
+      if (!v) continue;
+      live.add(c.id);
+      const target = active ? sourceTime(c, t) : c.inPoint;
+      if (active && (v.seeking || v.readyState < 2)) this.pending = true;
+      if (active && playing) {
+        const rate = Math.min(16, Math.max(0.0625, c.speed));
+        if (v.playbackRate !== rate) v.playbackRate = rate;
+        if (v.paused) {
+          v.currentTime = target;
+          void v.play().catch(() => {});
+        } else if (Math.abs(v.currentTime - target) > 0.2 * Math.max(1, c.speed)) {
+          v.currentTime = target;
+        }
+      } else {
+        if (!v.paused) v.pause();
+        if (!v.seeking && Math.abs(v.currentTime - target) > 0.5 / p.fps) v.currentTime = target;
+      }
+    }
+    for (const [id, v] of this.videos) {
+      if (live.has(id)) continue;
+      if (!v.paused) v.pause();
+      if (!p.clips.some((c) => c.id === id)) {
+        v.removeAttribute('src');
+        v.load();
+        this.videos.delete(id);
+      }
+    }
+  }
+
+  readonly source: FrameSource = {
+    picture: (clip: Clip): Picture | null => {
+      const m = getMedia(clip.mediaId);
+      if (!m) return null;
+      if (clip.kind === 'image') return m.image ? { el: m.image, w: m.image.width, h: m.image.height } : null;
+      const v = this.videos.get(clip.id);
+      if (!v || v.readyState < 2) return null;
+      return { el: v, w: v.videoWidth, h: v.videoHeight };
+    },
+  };
+
+  private loop = (): void => {
+    this.raf = requestAnimationFrame(this.loop);
+    const s = editor.get();
+    const p = s.project;
+    let t = getPlayhead();
+    if (s.playing) {
+      t = this.clock();
+      const d = projectDuration(p);
+      if (t >= d) {
+        setPlayhead(d);
+        this.pause();
+        t = d;
+      } else setPlayhead(t);
+      this.dirty = true;
+    }
+    this.syncVideos(p, t, s.playing);
+    if (!this.dirty || !this.canvas || !this.ctx2d) return;
+    this.dirty = s.playing;
+    const c = this.canvas;
+    if (c.width !== p.width / 2 || c.height !== p.height / 2) {
+      // Preview renders at half the project's base resolution; plenty for the player's size.
+      c.width = p.width / 2;
+      c.height = p.height / 2;
+    }
+    renderFrame(this.ctx2d, p, t, c.width, c.height, this.source);
+    // While a seek is pending, keep drawing so the frame appears as soon as it is ready.
+    if (this.pending) this.dirty = true;
+  };
+}
+
+export const player = new Player();

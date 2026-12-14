@@ -1,0 +1,264 @@
+import { uid, type MediaAsset, type MediaKind } from '@clipora/core';
+import { bumpMedia } from '../state/editor';
+
+/** What the editor keeps in memory for each imported file. */
+export interface RuntimeMedia {
+  asset: MediaAsset;
+  blob: Blob;
+  url: string;
+  /** Decoded sound, for playback, waveforms and export. */
+  audio?: AudioBuffer;
+  /** Loudness peaks, 100 per second, 0..1. */
+  peaks?: Float32Array;
+  image?: ImageBitmap;
+  /** Film-strip sprite: frames side by side, each `frameW` x `frameH`. */
+  strip?: { url: string; frames: number; frameW: number; frameH: number; times: number[] };
+  /** Small poster for the asset panel. */
+  poster?: string;
+  audioState: 'none' | 'loading' | 'ready' | 'failed';
+}
+
+export const SAMPLE_RATE = 48000;
+
+const lib = new Map<string, RuntimeMedia>();
+
+export function getMedia(id: string | undefined): RuntimeMedia | undefined {
+  return id ? lib.get(id) : undefined;
+}
+
+export function allMedia(): RuntimeMedia[] {
+  return [...lib.values()].sort((a, b) => a.asset.createdAt - b.asset.createdAt);
+}
+
+export function mediaDuration(id: string): number | undefined {
+  return lib.get(id)?.asset.duration;
+}
+
+export function clearLibrary(): void {
+  for (const m of lib.values()) {
+    URL.revokeObjectURL(m.url);
+    if (m.strip) URL.revokeObjectURL(m.strip.url);
+    m.image?.close();
+  }
+  lib.clear();
+  bumpMedia();
+}
+
+export function removeFromLibrary(id: string): void {
+  const m = lib.get(id);
+  if (!m) return;
+  URL.revokeObjectURL(m.url);
+  if (m.strip) URL.revokeObjectURL(m.strip.url);
+  m.image?.close();
+  lib.delete(id);
+  bumpMedia();
+}
+
+export function kindOf(file: { type: string; name: string }): MediaKind | null {
+  const t = file.type || '';
+  if (t.startsWith('video/')) return 'video';
+  if (t.startsWith('image/')) return 'image';
+  if (t.startsWith('audio/')) return 'audio';
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (['mp4', 'mov', 'webm', 'mkv', 'm4v'].includes(ext)) return 'video';
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif'].includes(ext)) return 'image';
+  if (['mp3', 'wav', 'm4a', 'aac', 'ogg', 'oga', 'flac', 'opus'].includes(ext)) return 'audio';
+  return null;
+}
+
+function once(el: HTMLMediaElement, ev: string, ms = 15000): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const ok = () => {
+      done();
+      resolve();
+    };
+    const bad = () => {
+      done();
+      reject(new Error(ev + ' failed'));
+    };
+    const timer = setTimeout(() => {
+      done();
+      reject(new Error('timed out'));
+    }, ms);
+    function done() {
+      clearTimeout(timer);
+      el.removeEventListener(ev, ok);
+      el.removeEventListener('error', bad);
+    }
+    el.addEventListener(ev, ok);
+    el.addEventListener('error', bad);
+  });
+}
+
+function seek(v: HTMLVideoElement, t: number): Promise<void> {
+  return new Promise((resolve) => {
+    const fin = () => {
+      v.removeEventListener('seeked', fin);
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(fin, 3000);
+    v.addEventListener('seeked', fin);
+    v.currentTime = t;
+  });
+}
+
+function drawCover(ctx: CanvasRenderingContext2D, src: CanvasImageSource, sw: number, sh: number, w: number, h: number) {
+  const s = Math.max(w / sw, h / sh);
+  ctx.drawImage(src, (w - sw * s) / 2, (h - sh * s) / 2, sw * s, sh * s);
+}
+
+function posterOf(src: CanvasImageSource, sw: number, sh: number): string {
+  const c = document.createElement('canvas');
+  c.width = 240;
+  c.height = 135;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, 240, 135);
+  const s = Math.min(240 / sw, 135 / sh);
+  ctx.drawImage(src, (240 - sw * s) / 2, (135 - sh * s) / 2, sw * s, sh * s);
+  return c.toDataURL('image/jpeg', 0.75);
+}
+
+let decodeCtx: OfflineAudioContext | null = null;
+async function decodeAudio(blob: Blob): Promise<AudioBuffer> {
+  decodeCtx ??= new OfflineAudioContext(2, 1, SAMPLE_RATE);
+  return decodeCtx.decodeAudioData(await blob.arrayBuffer());
+}
+
+export function peaksOf(buf: AudioBuffer, perSecond = 100): Float32Array {
+  const n = Math.max(1, Math.ceil(buf.duration * perSecond));
+  const out = new Float32Array(n);
+  const chs: Float32Array[] = [];
+  for (let i = 0; i < Math.min(2, buf.numberOfChannels); i++) chs.push(buf.getChannelData(i));
+  const step = buf.sampleRate / perSecond;
+  for (let i = 0; i < n; i++) {
+    let m = 0;
+    const a = Math.floor(i * step);
+    const b = Math.min(chs[0]!.length, Math.floor((i + 1) * step));
+    for (const ch of chs) for (let j = a; j < b; j += 3) {
+      const v = Math.abs(ch[j]!);
+      if (v > m) m = v;
+    }
+    out[i] = m;
+  }
+  return out;
+}
+
+async function filmstrip(v: HTMLVideoElement, duration: number): Promise<RuntimeMedia['strip']> {
+  const frameH = 72;
+  const frameW = Math.max(32, Math.round((frameH * v.videoWidth) / v.videoHeight));
+  const count = Math.max(2, Math.min(90, Math.ceil(duration / 1)));
+  const c = document.createElement('canvas');
+  c.width = frameW * count;
+  c.height = frameH;
+  const ctx = c.getContext('2d')!;
+  const times: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const t = Math.min(duration - 0.05, (i + 0.5) * (duration / count));
+    times.push(t);
+    await seek(v, Math.max(0, t));
+    ctx.drawImage(v, i * frameW, 0, frameW, frameH);
+  }
+  const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.7));
+  return blob ? { url: URL.createObjectURL(blob), frames: count, frameW, frameH, times } : undefined;
+}
+
+/** Adds a stored file to the library and reads what the editor needs from it. */
+export async function loadMedia(asset: MediaAsset, blob: Blob): Promise<RuntimeMedia> {
+  const existing = lib.get(asset.id);
+  if (existing) return existing;
+  const m: RuntimeMedia = { asset, blob, url: URL.createObjectURL(blob), audioState: 'none' };
+  lib.set(asset.id, m);
+  bumpMedia();
+  try {
+    if (asset.kind === 'image') {
+      m.image = await createImageBitmap(blob);
+      m.poster = posterOf(m.image, m.image.width, m.image.height);
+    } else if (asset.kind === 'video') {
+      const v = document.createElement('video');
+      v.muted = true;
+      v.preload = 'auto';
+      v.playsInline = true;
+      v.src = m.url;
+      if (v.readyState < 2) await once(v, 'loadeddata');
+      await seek(v, Math.min(0.5, asset.duration / 3));
+      m.poster = posterOf(v, v.videoWidth, v.videoHeight);
+      bumpMedia();
+      m.strip = await filmstrip(v, asset.duration);
+      v.removeAttribute('src');
+      v.load();
+    }
+  } catch (e) {
+    console.warn('Could not read pictures from', asset.name, e);
+  }
+  bumpMedia();
+  if (asset.kind === 'audio' || asset.hasAudio) {
+    m.audioState = 'loading';
+    decodeAudio(blob)
+      .then((buf) => {
+        m.audio = buf;
+        m.peaks = peaksOf(buf);
+        m.audioState = 'ready';
+      })
+      .catch(() => {
+        m.audioState = 'failed';
+        if (asset.kind === 'video') asset.hasAudio = false;
+      })
+      .finally(bumpMedia);
+  }
+  return m;
+}
+
+/** Reads a new file's size, length and kind. Throws if the browser can't open it. */
+export async function probe(file: File): Promise<MediaAsset> {
+  const kind = kindOf(file);
+  if (!kind) throw new Error('not a video, photo or audio file');
+  const asset: MediaAsset = {
+    id: uid('m'),
+    kind,
+    name: file.name.replace(/\.[^.]+$/, ''),
+    mime: file.type,
+    size: file.size,
+    duration: 0,
+    width: 0,
+    height: 0,
+    hasAudio: false,
+    createdAt: Date.now(),
+  };
+  const url = URL.createObjectURL(file);
+  try {
+    if (kind === 'image') {
+      const bmp = await createImageBitmap(file);
+      asset.width = bmp.width;
+      asset.height = bmp.height;
+      bmp.close();
+    } else if (kind === 'video') {
+      const v = document.createElement('video');
+      v.muted = true;
+      v.preload = 'metadata';
+      v.src = url;
+      await once(v, 'loadedmetadata');
+      asset.duration = v.duration;
+      asset.width = v.videoWidth;
+      asset.height = v.videoHeight;
+      if (!isFinite(asset.duration) || !asset.width) throw new Error('unreadable video');
+      // Assume sound until decoding says otherwise.
+      asset.hasAudio = true;
+    } else {
+      const a = document.createElement('audio');
+      a.preload = 'metadata';
+      a.src = url;
+      await once(a, 'loadedmetadata');
+      asset.duration = a.duration;
+      if (!isFinite(asset.duration)) {
+        const buf = await decodeAudio(file);
+        asset.duration = buf.duration;
+      }
+      asset.hasAudio = true;
+    }
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  return asset;
+}

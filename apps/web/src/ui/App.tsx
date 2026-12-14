@@ -1,0 +1,37 @@
+import { useEditor } from '../state/editor';
+import { useApp } from '../state/actions';
+import { Home } from './Home';
+import { Editor } from './Editor';
+import { ConfirmHost } from './dialogs';
+
+function Toast() {
+  const toast = useEditor((s) => s.toast);
+  if (!toast) return null;
+  return (
+    <div className="toast" role="status" key={toast.id}>
+      {toast.text}
+    </div>
+  );
+}
+
+function Busy() {
+  const busy = useApp((s) => s.busy);
+  if (!busy) return null;
+  return (
+    <div className="busy" role="status">
+      <div className="spinner" /> {busy}…
+    </div>
+  );
+}
+
+export function App() {
+  const screen = useApp((s) => s.screen);
+  return (
+    <>
+      {screen === 'home' ? <Home /> : <Editor />}
+      <Toast />
+      <Busy />
+      <ConfirmHost />
+    </>
+  );
+}
