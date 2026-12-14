@@ -272,6 +272,8 @@ export interface Project {
   markers?: Marker[];
   /** False lets the main track keep gaps: clips stay where they are put. Missing means on. */
   mainMagnet?: false;
+  /** The frame used as the video's cover picture. Missing uses the first frame. */
+  cover?: { t: number };
   createdAt: number;
   updatedAt: number;
 }

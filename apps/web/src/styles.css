@@ -2845,3 +2845,144 @@ input[type='range']::-moz-range-thumb {
   display: flex;
   gap: 6px;
 }
+
+/* ---------- step 15: export settings ---------- */
+.modal.export-modal.wide {
+  width: min(880px, 95vw);
+}
+.export-grid {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.export-cover {
+  display: grid;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+}
+.export-cover-pic {
+  position: relative;
+  width: 100%;
+  max-height: 340px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0c0d10;
+  border: 1px solid var(--line-2);
+}
+.export-cover-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.export-cover-tag {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+}
+.export-cover-edit {
+  display: grid;
+  gap: 8px;
+}
+.export-cover-edit input[type='range'] {
+  width: 100%;
+}
+.export-cover-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.export-cover-btns .btn {
+  flex: 1;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.export-settings {
+  min-width: 0;
+}
+.export-part {
+  border-top: 1px solid var(--line-2);
+  padding: 8px 0 2px;
+}
+.export-part .toggle-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0;
+  font-size: 13px;
+}
+.export-part .switch:disabled {
+  opacity: 0.4;
+}
+.export-part .seg button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.export-line {
+  margin: 2px 0 8px;
+}
+.export-foot {
+  align-items: center;
+}
+.export-estimate {
+  flex: 1;
+  font-size: 12px;
+}
+.export-preview-audio {
+  width: 100%;
+  margin: 6px 0 10px;
+}
+img.export-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 50vh;
+  margin: 0 auto 10px;
+  border-radius: 8px;
+}
+.export-files {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.export-files li {
+  display: grid;
+  grid-template-columns: 70px 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-size: 12px;
+}
+.export-file-kind {
+  color: var(--text-2);
+}
+.export-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.export-file-size {
+  color: var(--text-2);
+}
+.export-files .btn {
+  height: 26px;
+  padding: 0 10px;
+}
+@media (max-width: 700px) {
+  .export-grid {
+    grid-template-columns: 1fr;
+  }
+  .export-cover {
+    position: static;
+  }
+}

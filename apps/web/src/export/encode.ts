@@ -1,12 +1,17 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
-import { projectDuration, sourceTime, visibleAt, type Clip, type Project } from '@clipora/core';
+import { ArrayBufferTarget as WebmTarget, Muxer as WebmMuxer } from 'webm-muxer';
+import { projectDuration, recommendedBitrate, sourceTime, visibleAt, type Clip, type Project } from '@clipora/core';
+import { GifWriter } from './gif';
 import { renderFrame, type FrameSource, type Picture } from '../engine/compositor';
 import { scheduleAudio } from '../engine/audio';
 import { getMedia, SAMPLE_RATE } from '../media/library';
 
+export type VideoCodecId = 'h264' | 'hevc' | 'vp9' | 'av1';
+export type Container = 'mp4' | 'webm';
+
 export interface VideoChoice {
   config: VideoEncoderConfig;
-  mux: 'avc' | 'vp9' | 'av1';
+  mux: 'avc' | 'hevc' | 'vp9' | 'av1';
   label: string;
 }
 export interface AudioChoice {
@@ -15,26 +20,41 @@ export interface AudioChoice {
   label: string;
 }
 
+/** The video codecs the export window offers, and the file types each can go in. */
+export const VIDEO_CODECS: { id: VideoCodecId; label: string; containers: Container[]; note: string }[] = [
+  { id: 'h264', label: 'H.264', containers: ['mp4'], note: 'Plays everywhere' },
+  { id: 'hevc', label: 'HEVC', containers: ['mp4'], note: 'Smaller files, newer devices' },
+  { id: 'vp9', label: 'VP9', containers: ['webm', 'mp4'], note: 'Open format, good for the web' },
+  { id: 'av1', label: 'AV1', containers: ['mp4', 'webm'], note: 'Smallest files, slowest to make' },
+];
+
 export function canExport(): boolean {
   return typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined';
 }
 
-/** Picks the best codec this browser can encode at this size. H.264 first, for the widest playback support. */
-export async function pickVideo(width: number, height: number, fps: number, bitrate?: number): Promise<VideoChoice | null> {
+function codecStrings(id: VideoCodecId, big: boolean): string[] {
+  switch (id) {
+    case 'h264':
+      return big ? ['avc1.640033', 'avc1.4d0033', 'avc1.420033'] : ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.42e01f'];
+    case 'hevc':
+      return big ? ['hev1.1.6.L153.90', 'hvc1.1.6.L153.90'] : ['hev1.1.6.L123.90', 'hvc1.1.6.L123.90', 'hev1.1.6.L120.90'];
+    case 'vp9':
+      return big ? ['vp09.00.51.08', 'vp09.00.41.08'] : ['vp09.00.41.08', 'vp09.00.10.08'];
+    case 'av1':
+      return big ? ['av01.0.12M.08', 'av01.0.08M.08'] : ['av01.0.08M.08', 'av01.0.04M.08'];
+  }
+}
+
+/** The first codec string of this kind that this browser can encode at this size, or null. */
+export async function pickVideoCodec(id: VideoCodecId, width: number, height: number, fps: number, bitrate: number): Promise<VideoChoice | null> {
   if (typeof VideoEncoder === 'undefined') return null;
-  const br = bitrate ?? Math.round(Math.min(40e6, Math.max(2e6, width * height * fps * 0.12)));
   const big = width * height > 1920 * 1088;
-  const options: [string, VideoChoice['mux'], string][] = [
-    [big ? 'avc1.640033' : 'avc1.640028', 'avc', 'H.264'],
-    [big ? 'avc1.4d0033' : 'avc1.4d0028', 'avc', 'H.264'],
-    [big ? 'avc1.420033' : 'avc1.42e028', 'avc', 'H.264'],
-    ['avc1.42e01f', 'avc', 'H.264'],
-    ['vp09.00.41.08', 'vp9', 'VP9'],
-    ['av01.0.08M.08', 'av1', 'AV1'],
-  ];
-  for (const [codec, mux, label] of options) {
-    const config: VideoEncoderConfig = { codec, width, height, bitrate: br, framerate: fps, latencyMode: 'quality' };
-    if (mux === 'avc') (config as VideoEncoderConfig & { avc?: { format: 'avc' } }).avc = { format: 'avc' };
+  const label = VIDEO_CODECS.find((c) => c.id === id)!.label;
+  const mux: VideoChoice['mux'] = id === 'h264' ? 'avc' : id;
+  for (const codec of codecStrings(id, big)) {
+    const config: VideoEncoderConfig = { codec, width, height, bitrate, framerate: fps, latencyMode: 'quality' };
+    if (id === 'h264') (config as VideoEncoderConfig & { avc?: { format: 'avc' } }).avc = { format: 'avc' };
+    if (id === 'hevc') (config as VideoEncoderConfig & { hevc?: { format: 'hevc' } }).hevc = { format: 'hevc' };
     try {
       const s = await VideoEncoder.isConfigSupported(config);
       if (s.supported) return { config, mux, label };
@@ -45,21 +65,39 @@ export async function pickVideo(width: number, height: number, fps: number, bitr
   return null;
 }
 
-export async function pickAudio(): Promise<AudioChoice | null> {
-  if (typeof AudioEncoder === 'undefined') return null;
-  for (const [codec, mux, label] of [
-    ['mp4a.40.2', 'aac', 'AAC'],
-    ['opus', 'opus', 'Opus'],
-  ] as const) {
-    const config: AudioEncoderConfig = { codec, sampleRate: SAMPLE_RATE, numberOfChannels: 2, bitrate: 192000 };
-    try {
-      const s = await AudioEncoder.isConfigSupported(config);
-      if (s.supported) return { config, mux, label };
-    } catch {
-      /* try the next */
-    }
+/** Picks the best codec this browser can encode at this size. H.264 first, for the widest playback support. */
+export async function pickVideo(width: number, height: number, fps: number, bitrate?: number): Promise<VideoChoice | null> {
+  const br = bitrate ?? recommendedBitrate(width, height, fps);
+  for (const id of ['h264', 'vp9', 'av1'] as const) {
+    const c = await pickVideoCodec(id, width, height, fps, br);
+    if (c) return c;
   }
   return null;
+}
+
+/** Which video codecs this browser can encode at this size. */
+export async function probeVideoCodecs(width: number, height: number, fps: number): Promise<Record<VideoCodecId, boolean>> {
+  const out = {} as Record<VideoCodecId, boolean>;
+  for (const c of VIDEO_CODECS) out[c.id] = !!(await pickVideoCodec(c.id, width, height, fps, recommendedBitrate(width, height, fps)));
+  return out;
+}
+
+async function audioChoice(codec: 'mp4a.40.2' | 'opus', bitrate = 192000): Promise<AudioChoice | null> {
+  if (typeof AudioEncoder === 'undefined') return null;
+  const config: AudioEncoderConfig = { codec, sampleRate: SAMPLE_RATE, numberOfChannels: 2, bitrate };
+  try {
+    const s = await AudioEncoder.isConfigSupported(config);
+    if (s.supported) return codec === 'opus' ? { config, mux: 'opus', label: 'Opus' } : { config, mux: 'aac', label: 'AAC' };
+  } catch {
+    /* not here */
+  }
+  return null;
+}
+
+/** The sound codec for a file type: AAC first in MP4, Opus in WebM (the only one WebM files take here). */
+export async function pickAudio(container: Container = 'mp4'): Promise<AudioChoice | null> {
+  if (container === 'webm') return audioChoice('opus');
+  return (await audioChoice('mp4a.40.2')) ?? (await audioChoice('opus'));
 }
 
 export class Cancelled extends Error {
@@ -77,6 +115,9 @@ export interface EncodeJob {
   draw: (ctx: OffscreenCanvasRenderingContext2D, i: number, t: number) => Promise<void> | void;
   audio?: AudioBuffer | null;
   bitrate?: number;
+  /** A codec to use instead of the automatic pick. */
+  codec?: VideoCodecId;
+  container?: Container;
   onProgress?: (fraction: number) => void;
   isCancelled?: () => boolean;
 }
@@ -87,22 +128,85 @@ export interface EncodeResult {
   audio: string | null;
   /** True if the timeline had sound but this browser could not encode it. */
   silent: boolean;
+  container: Container;
 }
 
-/** Renders frames one by one and encodes them to an MP4 file with WebCodecs. */
-export async function encodeMp4(job: EncodeJob): Promise<EncodeResult> {
-  const { width, height, fps, frameCount } = job;
-  const vc = await pickVideo(width, height, fps, job.bitrate);
-  if (!vc) throw new Error('This browser cannot encode video. Use a recent Chrome or Edge.');
-  const ac = job.audio ? await pickAudio() : null;
+interface AnyMuxer {
+  addVideoChunk(chunk: EncodedVideoChunk, meta?: EncodedVideoChunkMetadata): void;
+  addAudioChunk(chunk: EncodedAudioChunk, meta?: EncodedAudioChunkMetadata): void;
+  finalize(): void;
+}
+
+function makeMuxer(
+  container: Container,
+  video: { mux: VideoChoice['mux']; width: number; height: number; fps: number } | null,
+  audio: AudioChoice | null,
+): { muxer: AnyMuxer; buffer: () => ArrayBuffer } {
+  if (container === 'webm') {
+    const target = new WebmTarget();
+    const muxer = new WebmMuxer({
+      target,
+      video: video ? { codec: video.mux === 'av1' ? 'V_AV1' : 'V_VP9', width: video.width, height: video.height, frameRate: video.fps } : undefined,
+      audio: audio ? { codec: 'A_OPUS', numberOfChannels: 2, sampleRate: SAMPLE_RATE } : undefined,
+      firstTimestampBehavior: 'offset',
+    });
+    return { muxer: muxer as unknown as AnyMuxer, buffer: () => target.buffer };
+  }
   const target = new ArrayBufferTarget();
   const muxer = new Muxer({
     target,
-    video: { codec: vc.mux, width, height, frameRate: fps },
-    audio: ac ? { codec: ac.mux, numberOfChannels: 2, sampleRate: SAMPLE_RATE } : undefined,
+    video: video ? { codec: video.mux, width: video.width, height: video.height, frameRate: video.fps } : undefined,
+    audio: audio ? { codec: audio.mux, numberOfChannels: 2, sampleRate: SAMPLE_RATE } : undefined,
     fastStart: 'in-memory',
     firstTimestampBehavior: 'offset',
   });
+  return { muxer, buffer: () => target.buffer };
+}
+
+/** Feeds a sound buffer to an audio encoder up to a time, in 0.1 s pieces. */
+function audioFeeder(aenc: AudioEncoder | null, audio: AudioBuffer | null) {
+  const total = audio ? audio.length : 0;
+  let pos = 0;
+  return {
+    total,
+    until(sec: number) {
+      if (!aenc || !audio) return;
+      const end = Math.min(total, Math.round(sec * SAMPLE_RATE));
+      while (pos < end) {
+        const n = Math.min(4800, end - pos);
+        const data = new Float32Array(n * 2);
+        data.set(audio.getChannelData(0).subarray(pos, pos + n), 0);
+        data.set(audio.getChannelData(Math.min(1, audio.numberOfChannels - 1)).subarray(pos, pos + n), n);
+        const ad = new AudioData({
+          format: 'f32-planar',
+          sampleRate: SAMPLE_RATE,
+          numberOfFrames: n,
+          numberOfChannels: 2,
+          timestamp: Math.round((pos / SAMPLE_RATE) * 1e6),
+          data,
+        });
+        aenc.encode(ad);
+        ad.close();
+        pos += n;
+      }
+    },
+  };
+}
+
+/** Renders frames one by one and encodes them to a video file (MP4 unless asked for WebM) with WebCodecs. */
+export async function encodeVideo(job: EncodeJob): Promise<EncodeResult> {
+  const { width, height, fps, frameCount } = job;
+  const container = job.container ?? 'mp4';
+  const br = job.bitrate ?? recommendedBitrate(width, height, fps);
+  const vc = job.codec ? await pickVideoCodec(job.codec, width, height, fps, br) : await pickVideo(width, height, fps, job.bitrate);
+  if (!vc)
+    throw new Error(
+      job.codec
+        ? `This browser can't make ${VIDEO_CODECS.find((c) => c.id === job.codec)!.label} video at ${width}×${height}. Pick another codec or size.`
+        : 'This browser cannot encode video. Use a recent Chrome or Edge.',
+    );
+  const ac = job.audio ? await pickAudio(container) : null;
+  const { muxer, buffer } = makeMuxer(container, { mux: vc.mux, width, height, fps }, ac);
   let failure: Error | null = null;
   const venc = new VideoEncoder({
     output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
@@ -119,30 +223,7 @@ export async function encodeMp4(job: EncodeJob): Promise<EncodeResult> {
   }
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext('2d', { alpha: false })!;
-  const audio = job.audio ?? null;
-  const total = audio ? audio.length : 0;
-  let aPos = 0;
-  const pushAudioUntil = (sec: number) => {
-    if (!aenc || !audio) return;
-    const until = Math.min(total, Math.round(sec * SAMPLE_RATE));
-    while (aPos < until) {
-      const n = Math.min(4800, until - aPos);
-      const data = new Float32Array(n * 2);
-      data.set(audio.getChannelData(0).subarray(aPos, aPos + n), 0);
-      data.set(audio.getChannelData(Math.min(1, audio.numberOfChannels - 1)).subarray(aPos, aPos + n), n);
-      const ad = new AudioData({
-        format: 'f32-planar',
-        sampleRate: SAMPLE_RATE,
-        numberOfFrames: n,
-        numberOfChannels: 2,
-        timestamp: Math.round((aPos / SAMPLE_RATE) * 1e6),
-        data,
-      });
-      aenc.encode(ad);
-      ad.close();
-      aPos += n;
-    }
-  };
+  const feed = audioFeeder(aenc, job.audio ?? null);
   const close = () => {
     try {
       if (venc.state !== 'closed') venc.close();
@@ -161,14 +242,14 @@ export async function encodeMp4(job: EncodeJob): Promise<EncodeResult> {
       const frame = new VideoFrame(canvas, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / fps) });
       venc.encode(frame, { keyFrame: i % keyEvery === 0 });
       frame.close();
-      pushAudioUntil((i + 1) / fps);
+      feed.until((i + 1) / fps);
       while (venc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 2));
       if (i % 3 === 0) {
         job.onProgress?.((i + 1) / frameCount);
         await new Promise((r) => setTimeout(r, 0));
       }
     }
-    pushAudioUntil(total / SAMPLE_RATE);
+    feed.until(feed.total / SAMPLE_RATE);
     await venc.flush();
     if (aenc) await aenc.flush();
     if (failure) throw failure;
@@ -176,15 +257,87 @@ export async function encodeMp4(job: EncodeJob): Promise<EncodeResult> {
     muxer.finalize();
     job.onProgress?.(1);
     return {
-      blob: new Blob([target.buffer], { type: 'video/mp4' }),
+      blob: new Blob([buffer()], { type: container === 'webm' ? 'video/webm' : 'video/mp4' }),
       video: vc.label,
       audio: ac ? ac.label : null,
-      silent: !!audio && !ac,
+      silent: !!job.audio && !ac,
+      container,
     };
   } catch (e) {
     close();
     throw e;
   }
+}
+
+/** Renders frames and encodes them to an MP4 file, picking the codec automatically. */
+export function encodeMp4(job: EncodeJob): Promise<EncodeResult> {
+  return encodeVideo({ ...job, codec: undefined, container: 'mp4' });
+}
+
+// ---------- sound only ----------
+
+export type AudioFormat = 'wav' | 'aac' | 'opus';
+export const AUDIO_FORMATS: { id: AudioFormat; label: string; ext: string }[] = [
+  { id: 'wav', label: 'WAV', ext: 'wav' },
+  { id: 'aac', label: 'AAC', ext: 'm4a' },
+  { id: 'opus', label: 'Opus', ext: 'webm' },
+];
+
+/** Which sound formats this browser can write. WAV always works. */
+export async function probeAudioFormats(): Promise<Record<AudioFormat, boolean>> {
+  return { wav: true, aac: !!(await audioChoice('mp4a.40.2')), opus: !!(await audioChoice('opus')) };
+}
+
+/** A 16-bit stereo WAV file of the buffer. */
+export function wavFile(buf: AudioBuffer): Blob {
+  const n = buf.length;
+  const ch = 2;
+  const bytes = 44 + n * ch * 2;
+  const out = new ArrayBuffer(bytes);
+  const v = new DataView(out);
+  const str = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF');
+  v.setUint32(4, bytes - 8, true);
+  str(8, 'WAVE');
+  str(12, 'fmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, ch, true);
+  v.setUint32(24, buf.sampleRate, true);
+  v.setUint32(28, buf.sampleRate * ch * 2, true);
+  v.setUint16(32, ch * 2, true);
+  v.setUint16(34, 16, true);
+  str(36, 'data');
+  v.setUint32(40, n * ch * 2, true);
+  const L = buf.getChannelData(0);
+  const R = buf.getChannelData(Math.min(1, buf.numberOfChannels - 1));
+  let o = 44;
+  for (let i = 0; i < n; i++) {
+    for (const s of [L[i]!, R[i]!]) {
+      const x = Math.max(-1, Math.min(1, s));
+      v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7fff, true);
+      o += 2;
+    }
+  }
+  return new Blob([out], { type: 'audio/wav' });
+}
+
+/** Encodes sound alone to an AAC (.m4a) or Opus (.webm) file. */
+export async function encodeAudioFile(buf: AudioBuffer, format: 'aac' | 'opus', bitrate = 192000): Promise<Blob> {
+  const ac = await audioChoice(format === 'aac' ? 'mp4a.40.2' : 'opus', bitrate);
+  if (!ac) throw new Error(`This browser can't write ${format === 'aac' ? 'AAC' : 'Opus'} sound. WAV always works.`);
+  const container: Container = format === 'aac' ? 'mp4' : 'webm';
+  const { muxer, buffer } = makeMuxer(container, null, ac);
+  let failure: Error | null = null;
+  const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => (failure = e as Error) });
+  aenc.configure(ac.config);
+  const feed = audioFeeder(aenc, buf);
+  feed.until(feed.total / SAMPLE_RATE);
+  await aenc.flush();
+  aenc.close();
+  if (failure) throw failure;
+  muxer.finalize();
+  return new Blob([buffer()], { type: format === 'aac' ? 'audio/mp4' : 'audio/webm' });
 }
 
 /** Mixes every audible clip into one stereo buffer, exactly as preview plays it. */
@@ -272,27 +425,40 @@ export interface ExportOptions {
   width: number;
   height: number;
   fps: number;
+  /** Video bit rate in bits per second; missing uses the recommended rate. */
+  bitrate?: number;
+  /** Missing picks the best codec this browser has. */
+  codec?: VideoCodecId;
+  container?: Container;
+  /** Sound already mixed for this export; missing mixes it here. Null makes a silent file. */
+  audio?: AudioBuffer | null;
   onStage?: (stage: string) => void;
   onProgress?: (fraction: number) => void;
   isCancelled?: () => boolean;
 }
 
-/** Exports the whole project to an MP4 file. */
+/** Exports the whole project to a video file (MP4 unless WebM is asked for). */
 export async function exportProject(p: Project, o: ExportOptions): Promise<EncodeResult> {
   const duration = projectDuration(p);
   if (duration <= 0) throw new Error('The timeline is empty');
   await document.fonts?.ready;
-  o.onStage?.('Mixing sound');
-  const audio = await mixProjectAudio(p);
+  let audio = o.audio;
+  if (audio === undefined) {
+    o.onStage?.('Mixing sound');
+    audio = await mixProjectAudio(p);
+  }
   o.onStage?.('Rendering video');
   const src = new ExportSource();
   try {
-    return await encodeMp4({
+    return await encodeVideo({
       width: o.width,
       height: o.height,
       fps: o.fps,
       frameCount: Math.max(1, Math.round(duration * o.fps)),
       audio,
+      bitrate: o.bitrate,
+      codec: o.codec,
+      container: o.container,
       onProgress: o.onProgress,
       isCancelled: o.isCancelled,
       draw: async (ctx, _i, t) => {
@@ -300,6 +466,64 @@ export async function exportProject(p: Project, o: ExportOptions): Promise<Encod
         renderFrame(ctx, p, t, o.width, o.height, src);
       },
     });
+  } finally {
+    src.dispose();
+  }
+}
+
+/** One frame of the project as a picture file (JPEG unless another type is asked for). */
+export async function renderStill(p: Project, t: number, width: number, height: number, type = 'image/jpeg', quality = 0.92): Promise<Blob> {
+  await document.fonts?.ready;
+  const src = new ExportSource();
+  try {
+    await src.prepare(p, t);
+    const canvas = new OffscreenCanvas(width, height);
+    const ctx = canvas.getContext('2d', { alpha: false })!;
+    renderFrame(ctx, p, t, width, height, src);
+    return await canvas.convertToBlob({ type, quality });
+  } finally {
+    src.dispose();
+  }
+}
+
+export interface GifOptions {
+  width: number;
+  height: number;
+  /** Frames per second; GIFs keep to whole hundredths of a second, so 10, 12.5, 20 or 25 play exactly. */
+  fps?: number;
+  onProgress?: (fraction: number) => void;
+  isCancelled?: () => boolean;
+}
+
+/** Exports the whole project as a looping animated GIF, without sound. */
+export async function exportGif(p: Project, o: GifOptions): Promise<Blob> {
+  const duration = projectDuration(p);
+  if (duration <= 0) throw new Error('The timeline is empty');
+  await document.fonts?.ready;
+  const fps = o.fps ?? 10;
+  const frames = Math.max(1, Math.round(duration * fps));
+  const canvas = new OffscreenCanvas(o.width, o.height);
+  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true })!;
+  const gif = new GifWriter(o.width, o.height);
+  const src = new ExportSource();
+  try {
+    let shown = 0;
+    for (let i = 0; i < frames; i++) {
+      if (o.isCancelled?.()) throw new Cancelled();
+      const t = i / fps;
+      await src.prepare(p, t);
+      renderFrame(ctx, p, t, o.width, o.height, src);
+      // Whole hundredths that add up to the real time, so long GIFs don't drift.
+      const until = Math.round(((i + 1) * 100) / fps);
+      gif.addFrame(ctx.getImageData(0, 0, o.width, o.height).data, until - shown);
+      shown = until;
+      if (i % 2 === 0) {
+        o.onProgress?.((i + 1) / frames);
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+    o.onProgress?.(1);
+    return gif.finish();
   } finally {
     src.dispose();
   }
