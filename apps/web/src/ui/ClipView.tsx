@@ -5,7 +5,8 @@ import { beginGesture, editor, endGesture, gestureUpdate, useEditor } from '../s
 import { player } from '../engine/player';
 import { stickerById } from '../stickers/library';
 import { StickerCanvas } from './StickersPanel';
-import { IconAdjust, IconEffects, IconFilter, IconMute, IconSpeed, IconSticker, IconText } from './icons';
+import { IconAdjust, IconEffects, IconFilter, IconFreeze, IconMute, IconReverse, IconSpeed, IconSticker, IconText } from './icons';
+import { useReverseJob } from '../state/timelineActions';
 
 /** A speed as CapCut-style text: 2x, 0.5x, 1.25x. */
 export const speedLabel = (s: number) => `${s >= 10 ? Math.round(s) : +s.toFixed(2)}×`;
@@ -223,6 +224,7 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
   const locked = p.track.locked;
   const m = getMedia(clip.mediaId);
   const showWave = clip.kind === 'audio' || (clip.kind === 'video' && m?.audio && !p.track.muted && !clip.muted);
+  const rev = useReverseJob((s) => (s.clipId === clip.id ? Math.round(s.progress * 100) : -1));
   const cls = ['clip', clip.kind, p.selected && 'sel', p.dragging && 'dragging', locked && 'locked'].filter(Boolean).join(' ');
   return (
     <div
@@ -261,6 +263,22 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
         {clip.adjust && clip.kind !== 'adjust' && (
           <span className="clip-badge" title="Adjusted" aria-label="Has adjustments">
             <IconAdjust size={11} />
+          </span>
+        )}
+        {clip.reversed && (
+          <span className="clip-speed" title="Plays backwards" aria-label="Reversed">
+            <IconReverse size={11} />
+            Reversed
+          </span>
+        )}
+        {clip.freeze && (
+          <span className="clip-badge" title="Freeze frame" aria-label="Freeze frame">
+            <IconFreeze size={11} />
+          </span>
+        )}
+        {rev >= 0 && (
+          <span className="clip-speed rev-progress" aria-label={`Reversing ${rev}%`}>
+            Reversing {rev}%
           </span>
         )}
         {clip.muted && (

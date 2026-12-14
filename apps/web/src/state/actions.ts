@@ -9,6 +9,7 @@ import {
   mainTrack,
   migrate,
   projectDuration,
+  removeMarker,
   splitAt,
   type MediaAsset,
   type Project,
@@ -172,6 +173,19 @@ export async function importFiles(files: File[], opts: { addToTimeline?: boolean
   return out;
 }
 
+/** Stores a file the editor made itself (a reversed copy, a frozen frame). It stays out of the media panel. */
+export async function addDerivedMedia(file: File): Promise<MediaAsset> {
+  const asset = await probe(file);
+  asset.derived = true;
+  try {
+    await db.putMedia(asset, file, editor.get().project.id);
+  } catch {
+    app.set({ storageOk: false });
+  }
+  await loadMedia(asset, file);
+  return asset;
+}
+
 /** Puts a media file on the timeline. Pictures and video go on the main track at the playhead; sound goes on an audio track. */
 export function addMediaToTimeline(mediaId: string, at?: number, trackId?: string): void {
   const m = getMedia(mediaId);
@@ -254,6 +268,12 @@ export function deleteSelection(): void {
   const cut = editor.get().transitionSel;
   if (cut) {
     removeTransition(cut);
+    return;
+  }
+  const mk = editor.get().markerSel;
+  if (mk) {
+    edit((p) => removeMarker(p, mk));
+    editor.set({ markerSel: null });
     return;
   }
   const sel = editor.get().selection;

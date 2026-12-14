@@ -4,6 +4,15 @@ import { clipEnd, projectDuration } from '@clipora/core';
 import { editor, getPlayhead, redo, select, toast, undo } from '../state/editor';
 import { deleteSelection, duplicateSelection, importFiles, saveNow, selectAll, splitAtPlayhead } from '../state/actions';
 import { player } from '../engine/player';
+import { soundClipAt } from '../state/audioActions';
+import {
+  addMarkerAtPlayhead,
+  copySelection,
+  cutSelection,
+  deleteToPlayhead,
+  pasteClipboard,
+  rippleDeleteSelection,
+} from '../state/timelineActions';
 import { TopBar } from './TopBar';
 import { AssetPanel } from './AssetPanel';
 import { Player } from './Player';
@@ -30,6 +39,7 @@ function edges(): number[] {
     set.add(+c.start.toFixed(4));
     set.add(+clipEnd(c).toFixed(4));
   }
+  for (const m of p.markers ?? []) set.add(+m.t.toFixed(4));
   return [...set].sort((a, b) => a - b);
 }
 
@@ -63,6 +73,12 @@ export function Editor() {
       else if (mod && k === 'b') splitAtPlayhead();
       else if (mod && k === 'd') duplicateSelection();
       else if (mod && k === 'a') selectAll();
+      else if (mod && k === 'c') copySelection();
+      else if (mod && k === 'x') cutSelection();
+      else if (mod && k === 'v') pasteClipboard();
+      else if (!mod && k === 'q') deleteToPlayhead('left');
+      else if (!mod && k === 'w') deleteToPlayhead('right');
+      else if (!mod && e.shiftKey && (k === 'delete' || k === 'backspace')) rippleDeleteSelection();
       else if (mod && k === 's') {
         void saveNow().then(() => toast('Saved in this browser'));
       } else if (!mod && (k === 'delete' || k === 'backspace')) deleteSelection();
@@ -80,7 +96,12 @@ export function Editor() {
       else if (k === 'end') step(1e9);
       else if (k === 'escape') select([]);
       else if (mod && k === 'e') setExporting(true);
-      else if (!mod && k === 'm') toggleBeatAtPlayhead();
+      else if (!mod && k === 'm') {
+        // M marks a beat on a selected clip with sound, and otherwise drops a marker on the timeline.
+        const sel = editor.get().selection;
+        if (sel.length === 1 && soundClipAt(editor.get().project, getPlayhead())) toggleBeatAtPlayhead();
+        else addMarkerAtPlayhead();
+      }
       else handled = false;
       if (handled) e.preventDefault();
     };

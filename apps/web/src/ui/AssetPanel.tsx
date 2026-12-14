@@ -103,7 +103,7 @@ function MediaTab() {
   const clips = useEditor((s) => s.project.clips);
   const used = new Set(clips.map((c) => c.mediaId));
   const [nav, setNav] = useState<'import' | 'colors'>('import');
-  const items = allMedia().filter((m) => m.asset.kind !== 'audio');
+  const items = allMedia().filter((m) => m.asset.kind !== 'audio' && !m.asset.derived);
   return (
     <div className="asset-body">
       <nav className="asset-nav">
@@ -167,7 +167,7 @@ function AudioTab() {
   useEditor((s) => s.mediaVersion);
   const clips = useEditor((s) => s.project.clips);
   const used = new Set(clips.map((c) => c.mediaId));
-  const items = allMedia().filter((m) => m.asset.kind === 'audio');
+  const items = allMedia().filter((m) => m.asset.kind === 'audio' && !m.asset.derived);
   const [nav, setNav] = useState<'yours' | 'samples'>('yours');
   return (
     <div className="asset-body">

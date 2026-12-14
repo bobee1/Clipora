@@ -1,4 +1,4 @@
-import type { Animated, AnimatedProp, Clip, ClipKind, Id, Project, Track, TrackKind } from './types';
+import type { Animated, AnimatedProp, Clip, ClipKind, Id, Marker, Project, Track, TrackKind } from './types';
 import { keyIndexAt, scaleKeys, shiftKeys, splitAnimated } from './keyframes';
 import { newTrack } from './project';
 import { clone, uid } from './time';
@@ -56,13 +56,30 @@ export function freeKindFor(clip: ClipKind): TrackKind {
   return clip === 'audio' ? 'audio' : isLayerKind(clip) ? 'effect' : 'overlay';
 }
 
-/** Lays the main track's clips end to end with no gaps, keeping their order. */
+/** True while the main track closes gaps by itself (the default). */
+export function magnetOn(p: Project): boolean {
+  return p.mainMagnet !== false;
+}
+
+/**
+ * With the main track magnet on, lays the main track's clips end to end with no gaps, keeping their order.
+ * With it off, clips stay where they are and only a clip that overlaps the one before it is pushed right.
+ */
 export function packMain(p: Project): void {
   let t = 0;
+  const on = magnetOn(p);
   for (const c of clipsOnTrack(p, mainTrack(p).id)) {
-    c.start = t;
-    t += c.duration;
+    if (on || c.start < t - EPS) c.start = Math.max(0, t);
+    else c.start = Math.max(0, c.start);
+    t = clipEnd(c);
   }
+}
+
+/** Turns the main track magnet on (closing every gap) or off. */
+export function setMainMagnet(p: Project, on: boolean): void {
+  if (on) delete p.mainMagnet;
+  else p.mainMagnet = false;
+  packMain(p);
 }
 
 export function fits(p: Project, trackId: Id, start: number, end: number, exclude: Id[] = []): boolean {
@@ -132,8 +149,15 @@ function setMainOrder(p: Project, ordered: Clip[]): void {
   }
 }
 
-function insertMainAt(p: Project, clip: Clip, at: number): void {
+/** Puts a clip on the main track. With the magnet on it goes in order at the slot nearest `at`; off, it starts at `start`. */
+function insertMainAt(p: Project, clip: Clip, at: number, start = at): void {
   const main = mainTrack(p);
+  if (!magnetOn(p)) {
+    clip.trackId = main.id;
+    clip.start = Math.max(0, start);
+    packMain(p);
+    return;
+  }
   const list = clipsOnTrack(p, main.id).filter((c) => c.id !== clip.id);
   const idx = Math.min(list.length, mainIndexAt(p, at, [clip.id]));
   clip.trackId = main.id;
@@ -157,7 +181,7 @@ export function addClip(p: Project, clip: Clip, opts: AddOptions): Clip {
     accepts('main', clip.kind) &&
     (opts.trackId ? opts.trackId === main.id : opts.toMain !== false);
   if (wantMain && !main.locked) {
-    insertMainAt(p, clip, opts.at);
+    insertMainAt(p, clip, opts.at, opts.at);
   } else {
     clip.start = Math.max(0, opts.at);
     placeOnFreeTrack(p, clip, opts.trackId);
@@ -179,7 +203,7 @@ export function moveClip(p: Project, id: Id, start: number, trackId: Id): boolea
   if (!accepts(target.kind, clip.kind)) return false;
   const main = mainTrack(p);
   if (target.id === main.id) {
-    insertMainAt(p, clip, start + clip.duration / 2);
+    insertMainAt(p, clip, start + clip.duration / 2, start);
   } else {
     clip.start = Math.max(0, start);
     if (fits(p, target.id, clip.start, clipEnd(clip), [clip.id])) clip.trackId = target.id;
@@ -224,7 +248,7 @@ export function setAnimated(c: Clip, prop: AnimatedProp, a: Animated): void {
 /** Limits on where a clip's edge can be dragged to. */
 export function trimBounds(p: Project, c: Clip, edge: 'start' | 'end', mediaDur: MediaDuration): [number, number] {
   const min = minDuration(p);
-  const isMain = c.trackId === mainTrack(p).id;
+  const isMain = c.trackId === mainTrack(p).id && magnetOn(p);
   const src = hasSourceLimit(c) && c.mediaId ? mediaDur(c.mediaId) : undefined;
   const neighbours = clipsOnTrack(p, c.trackId).filter((x) => x.id !== c.id);
   if (edge === 'start') {
@@ -251,7 +275,7 @@ export function trimClip(p: Project, id: Id, edge: 'start' | 'end', time: number
   if (!c || trackById(p, c.trackId)?.locked) return false;
   const [lo, hi] = trimBounds(p, c, edge, mediaDur);
   const t = Math.min(hi, Math.max(lo, time));
-  const isMain = c.trackId === mainTrack(p).id;
+  const isMain = c.trackId === mainTrack(p).id && magnetOn(p);
   if (edge === 'start') {
     const delta = t - c.start;
     if (Math.abs(delta) < EPS) return false;
@@ -268,7 +292,7 @@ export function trimClip(p: Project, id: Id, edge: 'start' | 'end', time: number
   }
   c.fadeIn = Math.min(c.fadeIn, c.duration);
   c.fadeOut = Math.min(c.fadeOut, c.duration);
-  if (isMain) packMain(p);
+  if (c.trackId === mainTrack(p).id) packMain(p);
   return true;
 }
 
@@ -341,7 +365,10 @@ export function duplicateClip(p: Project, id: Id): Clip | null {
   const copy: Clip = clone(c);
   copy.id = uid('c');
   p.clips.push(copy);
-  if (c.trackId === mainTrack(p).id) {
+  if (c.trackId === mainTrack(p).id && !magnetOn(p)) {
+    copy.start = clipEnd(c);
+    packMain(p);
+  } else if (c.trackId === mainTrack(p).id) {
     const list = clipsOnTrack(p, c.trackId).filter((x) => x.id !== copy.id);
     list.splice(list.indexOf(c) + 1, 0, copy);
     setMainOrder(p, list);
@@ -453,9 +480,10 @@ function beatMarks(c: Clip): number[] {
   return out;
 }
 
-/** Times a dragged edge or clip can snap to: edges, the playhead and beat marks. */
+/** Times a dragged edge or clip can snap to: edges, the playhead, beat marks and timeline markers. */
 export function snapPoints(p: Project, exclude: Id[], playhead: number): number[] {
   const pts = new Set<number>([0, playhead]);
+  for (const m of p.markers ?? []) pts.add(m.t);
   for (const c of p.clips) {
     if (exclude.includes(c.id)) continue;
     pts.add(c.start);
@@ -493,4 +521,201 @@ export function clipKeyTimes(c: Clip, tol = 1 / 120): number[] {
 /** True if any property of the clip has a key at local time t. */
 export function clipHasKeyAt(c: Clip, t: number, tol = 1 / 120): boolean {
   return ANIMATED_PROPS.some((prop) => keyIndexAt(getAnimated(c, prop), t, tol) >= 0);
+}
+
+// ---------- power tools: ripple edits, groups, paste ----------
+
+/** Moves every clip on a track that starts at or after `from` by `delta` seconds (negative = earlier). */
+function shiftAfter(p: Project, trackId: Id, from: number, delta: number, exclude: Id[] = []): void {
+  if (Math.abs(delta) < EPS) return;
+  for (const c of p.clips) if (c.trackId === trackId && !exclude.includes(c.id) && c.start >= from - EPS) c.start = Math.max(0, c.start + delta);
+}
+
+/**
+ * Deletes clips and closes the gaps they leave on their own tracks: later clips on the same track move left by
+ * the deleted length. Other tracks are left alone. Returns how many clips went.
+ */
+export function rippleDelete(p: Project, ids: Id[]): number {
+  const locked = new Set(p.tracks.filter((t) => t.locked).map((t) => t.id));
+  const gone = p.clips.filter((c) => ids.includes(c.id) && !locked.has(c.trackId));
+  if (!gone.length) return 0;
+  const goneIds = new Set(gone.map((c) => c.id));
+  // Measured before anything moves: each remaining clip shifts by the deleted length that lies before it.
+  const shifts = new Map<Id, number>();
+  for (const c of p.clips) {
+    if (goneIds.has(c.id)) continue;
+    let d = 0;
+    for (const g of gone) if (g.trackId === c.trackId && clipEnd(g) <= c.start + EPS) d += g.duration;
+    if (d) shifts.set(c.id, d);
+  }
+  p.clips = p.clips.filter((c) => !goneIds.has(c.id));
+  for (const c of p.clips) {
+    const d = shifts.get(c.id);
+    if (d) c.start = Math.max(0, c.start - d);
+  }
+  packMain(p);
+  removeEmptyTracks(p);
+  return gone.length;
+}
+
+/**
+ * Deletes the part of a clip on one side of timeline time t ("Delete left" / "Delete right") and closes the gap,
+ * so later clips on the same track move up. Returns false if t is not inside the clip.
+ */
+export function trimToTime(p: Project, id: Id, t: number, side: 'left' | 'right', mediaDur: MediaDuration): boolean {
+  const c = clipById(p, id);
+  const min = minDuration(p);
+  if (!c || trackById(p, c.trackId)?.locked) return false;
+  if (t <= c.start + min - EPS || t >= clipEnd(c) - min + EPS) return false;
+  const s0 = c.start;
+  const e0 = clipEnd(c);
+  const onMagnet = c.trackId === mainTrack(p).id && magnetOn(p);
+  if (side === 'left') {
+    if (!trimClip(p, id, 'start', t, mediaDur)) return false;
+    if (!onMagnet) {
+      const cut = t - s0;
+      c.start = s0;
+      shiftAfter(p, c.trackId, e0, -cut, [c.id]);
+    }
+  } else {
+    if (!trimClip(p, id, 'end', t, mediaDur)) return false;
+    if (!onMagnet) shiftAfter(p, c.trackId, e0, -(e0 - t), [c.id]);
+  }
+  if (c.trackId === mainTrack(p).id) packMain(p);
+  return true;
+}
+
+/**
+ * Moves a group of clips by `delta` seconds, keeping their spacing. Clips on the main track move as one block:
+ * with the magnet on they are put back in order where the block lands; with it off they slide. Other clips stay on
+ * their tracks when there is room, or go to the nearest free track of their kind.
+ */
+export function moveClips(p: Project, ids: Id[], delta: number): boolean {
+  const locked = new Set(p.tracks.filter((t) => t.locked).map((t) => t.id));
+  const group = p.clips.filter((c) => ids.includes(c.id) && !locked.has(c.trackId));
+  if (!group.length) return false;
+  const first = Math.min(...group.map((c) => c.start));
+  delta = Math.max(-first, delta);
+  if (Math.abs(delta) < EPS) return false;
+  const main = mainTrack(p);
+  const onMain = clipsOnTrack(p, main.id).filter((c) => group.includes(c));
+  const others = group.filter((c) => c.trackId !== main.id);
+  if (onMain.length && magnetOn(p)) {
+    const rest = clipsOnTrack(p, main.id).filter((c) => !onMain.includes(c));
+    const len = onMain.reduce((a, c) => a + c.duration, 0);
+    const mid = onMain[0]!.start + delta + len / 2;
+    let idx = 0;
+    for (const c of rest) if (c.start + c.duration / 2 <= mid) idx++;
+    rest.splice(idx, 0, ...onMain);
+    setMainOrder(p, rest);
+  } else if (onMain.length) {
+    for (const c of onMain) c.start = Math.max(0, c.start + delta);
+    // The moved block keeps its place; clips it now covers are pushed after it.
+    const end = Math.max(...onMain.map(clipEnd));
+    const start = Math.min(...onMain.map((c) => c.start));
+    let t = end;
+    for (const c of clipsOnTrack(p, main.id)) {
+      if (onMain.includes(c)) continue;
+      if (clipEnd(c) > start + EPS && c.start < t - EPS) {
+        c.start = t;
+        t = clipEnd(c);
+      }
+    }
+    packMain(p);
+  }
+  // Moved by the same amount, the group's own clips on one track stay clear of each other.
+  for (const c of others) c.start = Math.max(0, c.start + delta);
+  for (const c of others) if (!fits(p, c.trackId, c.start, clipEnd(c), [c.id])) placeOnFreeTrack(p, c, undefined);
+  removeEmptyTracks(p);
+  return true;
+}
+
+/**
+ * Pastes copies of clips at time `at`, keeping their spacing. Clips copied from the main track go back on the
+ * main track at the playhead; the rest go on their own track when it has room, or on a free track of their kind.
+ * Returns the new clips.
+ */
+export function pasteClips(p: Project, clips: Clip[], at: number, fromMain: Id[]): Clip[] {
+  if (!clips.length) return [];
+  const first = Math.min(...clips.map((c) => c.start));
+  const main = mainTrack(p);
+  const made: Clip[] = [];
+  const toMain: Clip[] = [];
+  for (const src of [...clips].sort((a, b) => a.start - b.start)) {
+    const c: Clip = clone(src);
+    c.id = uid('c');
+    c.start = Math.max(0, at + (src.start - first));
+    p.clips.push(c);
+    made.push(c);
+    if (fromMain.includes(src.id) && accepts('main', c.kind) && !main.locked) toMain.push(c);
+  }
+  if (toMain.length) {
+    // The last pasted clip on the main track would otherwise carry its transition onto a new cut.
+    delete toMain[toMain.length - 1]!.transition;
+    if (magnetOn(p)) {
+      const rest = clipsOnTrack(p, main.id).filter((c) => !toMain.includes(c));
+      let idx = 0;
+      for (const c of rest) if (c.start + c.duration / 2 <= at) idx++;
+      for (const c of toMain) c.trackId = main.id;
+      rest.splice(idx, 0, ...toMain);
+      setMainOrder(p, rest);
+    } else {
+      for (const c of toMain) c.trackId = main.id;
+      packMain(p);
+    }
+  }
+  for (const c of made) {
+    if (toMain.includes(c)) continue;
+    delete c.transition;
+    const own = trackById(p, c.trackId);
+    placeOnFreeTrack(p, c, own && own.kind === freeKindFor(c.kind) ? own.id : undefined);
+  }
+  return made;
+}
+
+/** Clips that touch the time range [a, b] on unlocked, visible rows, for a selection box. */
+export function clipsInRange(p: Project, a: number, b: number, trackIds: Id[]): Clip[] {
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  return p.clips.filter((c) => trackIds.includes(c.trackId) && c.start < hi && clipEnd(c) > lo);
+}
+
+// ---------- timeline markers ----------
+
+export const MARKER_COLORS = ['#3dd6c4', '#ffb547', '#ff5c7a', '#8f7bff', '#5ab0ff', '#7ed957'];
+
+function sortMarkers(p: Project): void {
+  p.markers?.sort((a, b) => a.t - b.t);
+  if (p.markers && !p.markers.length) delete p.markers;
+}
+
+/** Adds a marker at time t, unless one is already there. Returns the marker at t. */
+export function addMarker(p: Project, t: number, color = MARKER_COLORS[0]!, label?: string): Marker {
+  const found = p.markers?.find((m) => Math.abs(m.t - t) < 1 / (p.fps * 2));
+  if (found) return found;
+  const m: Marker = { id: uid('m'), t: Math.max(0, t), color };
+  if (label) m.label = label;
+  (p.markers ??= []).push(m);
+  sortMarkers(p);
+  return m;
+}
+
+export function markerById(p: Project, id: Id): Marker | undefined {
+  return p.markers?.find((m) => m.id === id);
+}
+
+export function moveMarker(p: Project, id: Id, t: number): boolean {
+  const m = markerById(p, id);
+  if (!m) return false;
+  m.t = Math.max(0, t);
+  sortMarkers(p);
+  return true;
+}
+
+export function removeMarker(p: Project, id: Id): boolean {
+  const n = p.markers?.length ?? 0;
+  if (!n) return false;
+  p.markers = p.markers!.filter((m) => m.id !== id);
+  sortMarkers(p);
+  return (p.markers?.length ?? 0) < n;
 }

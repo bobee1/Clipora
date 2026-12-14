@@ -29,6 +29,8 @@ export interface EditorState {
   snapGuide: number | null;
   /** The cut whose transition is selected, named by the clip on its left. Clip selection is empty while it is set. */
   transitionSel: Id | null;
+  /** The timeline marker being edited, if any. */
+  markerSel: Id | null;
 }
 
 export const editor = createStore<EditorState>({
@@ -45,6 +47,7 @@ export const editor = createStore<EditorState>({
   toast: null,
   snapGuide: null,
   transitionSel: null,
+  markerSel: null,
 });
 
 export const useEditor = <T>(sel: (s: EditorState) => T): T => useStore(editor, sel);
@@ -109,7 +112,7 @@ export function loadProject(p: Project): void {
   undoStack = [];
   redoStack = [];
   gestureBase = null;
-  editor.set({ project: p, selection: [], playing: false, canUndo: false, canRedo: false, snapGuide: null, transitionSel: null });
+  editor.set({ project: p, selection: [], playing: false, canUndo: false, canRedo: false, snapGuide: null, transitionSel: null, markerSel: null });
   setPlayhead(0);
 }
 
@@ -212,7 +215,7 @@ export function toast(text: string, ms = 3200): void {
 }
 
 export function select(ids: Id[]): void {
-  editor.set({ selection: ids, inspectorTab: '', transitionSel: null });
+  editor.set({ selection: ids, inspectorTab: '', transitionSel: null, markerSel: null });
 }
 
 export function bumpMedia(): void {

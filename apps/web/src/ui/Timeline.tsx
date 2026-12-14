@@ -5,8 +5,11 @@ import {
   clipById,
   clipEnd,
   createClip,
+  clipsInRange,
   freeKindFor,
+  magnetOn,
   moveClip,
+  moveClips,
   projectDuration,
   snap,
   snapPoints,
@@ -32,6 +35,17 @@ import {
 } from '../state/editor';
 import { deleteSelection, duplicateSelection, importFiles, splitAtPlayhead } from '../state/actions';
 import { addSticker } from '../state/stickerActions';
+import {
+  addMarkerAtPlayhead,
+  deleteToPlayhead,
+  freezeFrame,
+  selectMarker,
+  toggleMainMagnet,
+  stopReverse,
+  toggleReverse,
+  useReverseJob,
+} from '../state/timelineActions';
+import { Markers } from './Markers';
 import { canSeparate, separateAudio, soundClipAt, startVoiceover, toggleBeatAtPlayhead, useRec } from '../state/audioActions';
 import { getMedia, mediaDuration } from '../media/library';
 import { player } from '../engine/player';
@@ -64,6 +78,12 @@ import {
   IconZoomOut,
   IconAudio,
   IconEffects,
+  IconDeleteLeft,
+  IconDeleteRight,
+  IconFreeze,
+  IconReverse,
+  IconMarker,
+  IconMainMagnet,
 } from './icons';
 
 const MIN_ZOOM = 4;
@@ -151,6 +171,8 @@ interface DragState {
   origEnd: number;
   origTrack: string;
   moved: boolean;
+  /** Set when several selected clips move together. */
+  group?: string[];
 }
 
 export function Timeline() {
@@ -162,6 +184,7 @@ export function Timeline() {
   const canRedo = useEditor((s) => s.canRedo);
   const snapGuide = useEditor((s) => s.snapGuide);
   const transitionSel = useEditor((s) => s.transitionSel);
+  const markerSel = useEditor((s) => s.markerSel);
   const [dropCut, setDropCut] = useState<string | null>(null);
   const [dropClip, setDropClip] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -315,6 +338,49 @@ export function Timeline() {
     window.addEventListener('pointerup', up);
   };
 
+  // ---------- selection box ----------
+  const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const startMarquee = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const add = e.shiftKey || e.ctrlKey || e.metaKey;
+    const base = add ? editor.get().selection : [];
+    if (!add) select([]);
+    selectMarker(null);
+    const x0 = timeAtClientX(e.clientX) * editor.get().zoom;
+    const y0 = yAtClientY(e.clientY);
+    const cx = e.clientX;
+    const cy = e.clientY;
+    let boxing = false;
+    const move = (ev: PointerEvent) => {
+      if (!boxing && Math.abs(ev.clientX - cx) < 4 && Math.abs(ev.clientY - cy) < 4) return;
+      boxing = true;
+      const x1 = timeAtClientX(ev.clientX) * editor.get().zoom;
+      const y1 = yAtClientY(ev.clientY);
+      setMarquee({ x0, y0, x1, y1 });
+      const p = editor.get().project;
+      const z = editor.get().zoom;
+      const lo = Math.min(y0, y1);
+      const hi = Math.max(y0, y1);
+      const ids = layoutRows(p)
+        .rows.filter((r) => !r.track.locked && r.y < hi && r.y + r.h > lo)
+        .map((r) => r.track.id);
+      const hit = clipsInRange(p, x0 / z, x1 / z, ids).map((c) => c.id);
+      editor.set({ selection: [...new Set([...base, ...hit])], inspectorTab: '', transitionSel: null });
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      setMarquee(null);
+      if (!boxing) {
+        player.pause();
+        player.seek(timeAtClientX(ev.clientX));
+      }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
   // ---------- clip dragging and trimming ----------
   const snapThreshold = () => 8 / editor.get().zoom;
 
@@ -329,17 +395,20 @@ export function Timeline() {
         select(sel.includes(clip.id) ? sel.filter((x) => x !== clip.id) : [...sel, clip.id]);
         return;
       }
-      if (!sel.includes(clip.id) || sel.length > 1) select([clip.id]);
+      const groupDrag = part === 'body' && sel.length > 1 && sel.includes(clip.id);
+      if (!groupDrag && (!sel.includes(clip.id) || sel.length > 1)) select([clip.id]);
       if (track?.locked) return;
+      const members = groupDrag ? p.clips.filter((c) => sel.includes(c.id)) : [];
       drag.current = {
         id: clip.id,
         part,
         x0: e.clientX,
         y0: e.clientY,
-        origStart: clip.start,
-        origEnd: clipEnd(clip),
+        origStart: groupDrag ? Math.min(...members.map((c) => c.start)) : clip.start,
+        origEnd: groupDrag ? Math.max(...members.map(clipEnd)) : clipEnd(clip),
         origTrack: clip.trackId,
         moved: false,
+        group: groupDrag ? sel.slice() : undefined,
       };
       (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
       const move = (ev: PointerEvent) => {
@@ -356,7 +425,25 @@ export function Timeline() {
         const z = editor.get().zoom;
         const ph = getPlayhead();
         const useSnap = editor.get().snapping && !ev.altKey;
-        if (d.part === 'body') {
+        if (d.group) {
+          const group = d.group;
+          let delta = Math.max(-d.origStart, dx / z);
+          let guide: number | null = null;
+          if (useSnap) {
+            const pts = snapPoints(editor.get().project, group, ph);
+            const a = snap(d.origStart + delta, pts, snapThreshold());
+            const b = snap(d.origEnd + delta, pts, snapThreshold());
+            if (a.to !== undefined && (b.to === undefined || Math.abs(a.t - (d.origStart + delta)) <= Math.abs(b.t - (d.origEnd + delta)))) {
+              delta = a.t - d.origStart;
+              guide = a.to;
+            } else if (b.to !== undefined) {
+              delta = b.t - d.origEnd;
+              guide = b.to;
+            }
+          }
+          gestureUpdate((draft) => moveClips(draft, group, delta));
+          editor.set({ snapGuide: guide });
+        } else if (d.part === 'body') {
           const len = d.origEnd - d.origStart;
           let start = Math.max(0, d.origStart + dx / z);
           let guide: number | null = null;
@@ -408,6 +495,8 @@ export function Timeline() {
         setDraggingId(null);
         if (d?.moved) endGesture();
         else if (d && d.part === 'body') {
+          // A click on one clip of a group picks just that clip.
+          if (d.group) select([d.id]);
           // A plain click on a clip also moves the playhead there, as in most editors.
           player.seek(timeAtClientX(ev.clientX));
         }
@@ -540,6 +629,10 @@ export function Timeline() {
   const empty = project.clips.length === 0;
   const recording = useRec((s) => s.phase !== 'idle');
   const canSeparateNow = canSeparate(soundClipAt(project, getPlayhead(), 'video'));
+  const mainMagnet = magnetOn(project);
+  const reversing = useReverseJob((s) => s.phase === 'working');
+  const selClip = selection.length === 1 ? project.clips.find((c) => c.id === selection[0]) : undefined;
+  const reverseLabel = selClip?.reversed ? 'Play forwards' : 'Reverse';
 
   return (
     <section className="timeline" aria-label="Timeline">
@@ -554,11 +647,38 @@ export function Timeline() {
         <button className="icon-btn" onClick={splitAtPlayhead} disabled={empty} aria-label="Split" title="Split at playhead (Ctrl B)">
           <IconSplit />
         </button>
-        <button className="icon-btn" onClick={deleteSelection} disabled={!selection.length && !transitionSel} aria-label="Delete" title="Delete (Del)">
+        <button className="icon-btn" onClick={() => deleteToPlayhead('left')} disabled={empty} aria-label="Delete left" title="Delete the part before the playhead (Q)">
+          <IconDeleteLeft />
+        </button>
+        <button className="icon-btn" onClick={() => deleteToPlayhead('right')} disabled={empty} aria-label="Delete right" title="Delete the part after the playhead (W)">
+          <IconDeleteRight />
+        </button>
+        <button className="icon-btn" onClick={deleteSelection} disabled={!selection.length && !transitionSel && !markerSel} aria-label="Delete" title="Delete (Del). Shift Del closes the gap">
           <IconTrash />
         </button>
         <button className="icon-btn" onClick={duplicateSelection} disabled={!selection.length} aria-label="Duplicate" title="Duplicate (Ctrl D)">
           <IconCopy />
+        </button>
+        <span className="sep" />
+        <button className="icon-btn" onClick={() => void freezeFrame()} disabled={empty} aria-label="Freeze frame" title="Freeze the frame under the playhead for 3 seconds">
+          <IconFreeze />
+        </button>
+        <button
+          className={'icon-btn' + (reversing ? ' busy-btn' : '')}
+          onClick={() => void toggleReverse()}
+          disabled={empty || reversing}
+          aria-label={reverseLabel}
+          title={reverseLabel}
+        >
+          <IconReverse />
+        </button>
+        {reversing && (
+          <button className="btn small" onClick={stopReverse} aria-label="Stop reversing">
+            Stop
+          </button>
+        )}
+        <button className="icon-btn" onClick={addMarkerAtPlayhead} disabled={empty} aria-label="Add marker" title="Add a marker at the playhead (M with nothing selected)">
+          <IconMarker />
         </button>
         <span className="sep" />
         <button className="icon-btn" onClick={() => separateAudio()} disabled={!canSeparateNow} aria-label="Separate audio" title="Separate the video's sound onto its own track">
@@ -571,6 +691,15 @@ export function Timeline() {
           <IconMic />
         </button>
         <div className="grow" />
+        <button
+          className={'icon-btn' + (mainMagnet ? ' on' : '')}
+          aria-pressed={mainMagnet}
+          aria-label="Main track magnet"
+          title={mainMagnet ? 'Main track magnet on: clips on the main track close up' : 'Main track magnet off: the main track keeps gaps'}
+          onClick={toggleMainMagnet}
+        >
+          <IconMainMagnet />
+        </button>
         <button
           className={'icon-btn' + (snapping ? ' on' : '')}
           aria-pressed={snapping}
@@ -627,12 +756,12 @@ export function Timeline() {
         >
           <div className="tl-canvas" style={{ width: contentW, height: contentH + RULER_H }}>
             <Ruler zoom={zoom} fps={project.fps} scrollLeft={view.left} width={view.width} onSeekStart={startSeek} />
+            <Markers project={project} zoom={zoom} selected={markerSel} timeAtClientX={timeAtClientX} lineHeight={contentH + RULER_H} />
             <div
               style={{ position: 'absolute', left: 0, top: RULER_H, width: contentW, height: contentH }}
               onPointerDown={(e) => {
                 if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains('track-row')) return;
-                select([]);
-                startSeek(e);
+                startMarquee(e);
               }}
             >
               {rows.map((r) => (
@@ -666,6 +795,18 @@ export function Timeline() {
               <CutMarks project={project} rows={rows} zoom={zoom} selected={transitionSel} dropCut={dropCut} />
               {dropTarget && <div className="snap-line" style={{ left: dropTarget.t * zoom, background: 'var(--accent)' }} />}
               {snapGuide !== null && <div className="snap-line" style={{ left: snapGuide * zoom }} />}
+              {marquee && (
+                <div
+                  className="marquee"
+                  data-testid="marquee"
+                  style={{
+                    left: Math.min(marquee.x0, marquee.x1),
+                    top: Math.min(marquee.y0, marquee.y1),
+                    width: Math.abs(marquee.x1 - marquee.x0),
+                    height: Math.abs(marquee.y1 - marquee.y0),
+                  }}
+                />
+              )}
               {empty && (
                 <div className="tl-empty" style={{ left: 16, top: (rows.find((r) => r.track.kind === 'main')?.y ?? 30) + 20 }}>
                   Drag video, photos, text or music here

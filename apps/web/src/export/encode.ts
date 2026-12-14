@@ -200,7 +200,7 @@ export async function mixProjectAudio(p: Project, from = 0, to = projectDuration
   return octx.startRendering();
 }
 
-function seekExact(v: HTMLVideoElement, t: number): Promise<void> {
+export function seekExact(v: HTMLVideoElement, t: number): Promise<void> {
   if (v.readyState >= 2 && !v.seeking && Math.abs(v.currentTime - t) < 1e-4) return Promise.resolve();
   return new Promise((resolve) => {
     const fin = () => {

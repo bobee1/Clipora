@@ -21,6 +21,8 @@ export interface MediaAsset {
   width: number;
   height: number;
   hasAudio: boolean;
+  /** Made by the editor (a reversed copy, a frozen frame): kept out of the media panel. */
+  derived?: true;
   createdAt: number;
 }
 
@@ -166,6 +168,10 @@ export interface Clip {
   color?: string;
   /** For sticker clips: which sticker and how it moves. */
   sticker?: ClipSticker;
+  /** Set on a clip whose media is a reversed copy: the original media and source range, to undo the reverse. */
+  reversed?: { mediaId: Id; inPoint: number };
+  /** Set on a still picture made with Freeze frame. */
+  freeze?: true;
   /** Preset movements: in at the start, out at the end, combo over the whole clip, loop repeating (text). */
   anim?: ClipAnimations;
   /** Transition into the next clip on the main track, centred on the cut. */
@@ -240,6 +246,20 @@ export interface Project {
   /** Top to bottom as shown in the timeline. Exactly one main track. */
   tracks: Track[];
   clips: Clip[];
+  /** Flags on the ruler, in time order. */
+  markers?: Marker[];
+  /** False lets the main track keep gaps: clips stay where they are put. Missing means on. */
+  mainMagnet?: false;
   createdAt: number;
   updatedAt: number;
+}
+
+/** A flag on the timeline ruler. */
+export interface Marker {
+  id: Id;
+  /** Timeline time in seconds. */
+  t: number;
+  color: string;
+  /** A short note shown on hover and in the marker editor. */
+  label?: string;
 }

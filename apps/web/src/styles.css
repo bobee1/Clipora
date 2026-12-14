@@ -2513,3 +2513,100 @@ input[type='range']::-moz-range-thumb {
 .sticker-color .field {
   flex: 1;
 }
+
+/* ---------- step 13: timeline power tools ---------- */
+.marquee {
+  position: absolute;
+  z-index: 5;
+  border: 1px solid var(--accent);
+  background: rgba(255, 79, 115, 0.12);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.marker-layer {
+  position: sticky;
+  top: 0;
+  height: 26px;
+  margin-top: -26px;
+  z-index: 5;
+  pointer-events: none;
+}
+.marker {
+  position: absolute;
+  top: 0;
+  width: 0;
+}
+.marker-line {
+  position: absolute;
+  top: 22px;
+  left: -0.5px;
+  width: 1px;
+  background: var(--mk);
+  opacity: 0.35;
+  pointer-events: none;
+}
+.marker.on .marker-line {
+  opacity: 0.8;
+}
+.marker-flag {
+  position: absolute;
+  top: 9px;
+  left: -1px;
+  width: 11px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  background: var(--mk);
+  clip-path: polygon(0 0, 100% 0, 72% 45%, 100% 90%, 18% 90%, 18% 100%, 0 100%);
+  cursor: grab;
+  pointer-events: auto;
+}
+.marker.on .marker-flag {
+  filter: drop-shadow(0 0 0 #fff) brightness(1.15);
+  outline: 1.5px solid #fff;
+  outline-offset: 1px;
+}
+.marker-editor {
+  position: absolute;
+  top: 26px;
+  left: -8px;
+  width: 210px;
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+  background: var(--panel-2, #1e1f24);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+  z-index: 20;
+}
+.marker-colors {
+  display: flex;
+  gap: 6px;
+}
+.marker-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.marker-swatch.on {
+  border-color: #fff;
+}
+.btn.danger {
+  color: #ff8a9e;
+}
+.icon-btn.busy-btn {
+  animation: busyPulse 1s ease-in-out infinite;
+}
+@keyframes busyPulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+.clip-speed.rev-progress {
+  background: rgba(255, 79, 115, 0.85);
+}

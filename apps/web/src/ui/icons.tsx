@@ -292,3 +292,51 @@ export const IconSeparate = (p: P) => (
     <path d="M3.5 17.5h2l1.5-2.5 2 5 2-6 2 6 2-5 1.5 2.5h2" />
   </I>
 );
+export const IconDeleteLeft = (p: P) => (
+  <I {...p}>
+    <path d="M14 3v18" strokeDasharray="2 2.5" />
+    <rect x="3" y="7" width="9" height="10" rx="1.5" />
+    <path d="M5.5 9.5l4 5M9.5 9.5l-4 5" />
+    <rect x="16" y="7" width="5" height="10" rx="1.5" />
+  </I>
+);
+export const IconDeleteRight = (p: P) => (
+  <I {...p}>
+    <path d="M10 3v18" strokeDasharray="2 2.5" />
+    <rect x="3" y="7" width="5" height="10" rx="1.5" />
+    <rect x="12" y="7" width="9" height="10" rx="1.5" />
+    <path d="M14.5 9.5l4 5M18.5 9.5l-4 5" />
+  </I>
+);
+export const IconFreeze = (p: P) => (
+  <I {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M12 8v8M8.5 10l7 4M15.5 10l-7 4" />
+  </I>
+);
+export const IconReverse = (p: P) => (
+  <I {...p}>
+    <path d="M4 12a8 8 0 1 0 2.3-5.6" />
+    <path d="M4 4v4h4" />
+    <path d="M14 9l-4 3 4 3z" />
+  </I>
+);
+export const IconMarker = (p: P) => (
+  <I {...p}>
+    <path d="M7 21V4h10l-2.5 4L17 12H7" />
+  </I>
+);
+export const IconMainMagnet = (p: P) => (
+  <I {...p}>
+    <path d="M7 3v6a5 5 0 0 0 10 0V3" />
+    <path d="M7 6h3M14 6h3M10 3v6a2 2 0 0 0 4 0V3" />
+    <rect x="3" y="17" width="8" height="4" rx="1" />
+    <rect x="13" y="17" width="8" height="4" rx="1" />
+  </I>
+);
+export const IconPaste = (p: P) => (
+  <I {...p}>
+    <rect x="5" y="4" width="14" height="17" rx="2" />
+    <path d="M9 4V3h6v1M9 10h6M9 14h6" />
+  </I>
+);
