@@ -7,6 +7,18 @@ import {
   setValue,
   trimClip,
   valueAt,
+  clipKeyTimes,
+  easeAt,
+  getAnimated,
+  hasKeys,
+  keyIndexAt,
+  removeKey,
+  setAnimated,
+  setKey,
+  setKeyEase,
+  toggleKey,
+  type AnimatedProp,
+  type Ease,
   type Clip,
   type Project,
   type TextStyle,
@@ -15,7 +27,8 @@ import { editor, edit, getPlayhead, onPlayhead, useEditor } from '../state/edito
 import { deleteSelection } from '../state/actions';
 import { getMedia, mediaDuration } from '../media/library';
 import { TEXT_FONTS } from '../fonts';
-import { ColorField, Field, RatioShape, SliderField } from './controls';
+import { ColorField, Field, KeyButton, RatioShape, SliderField, type KeyframeControl } from './controls';
+import { player } from '../engine/player';
 import { useEffect, useState } from 'react';
 
 function usePlayheadTick(): number {
@@ -40,6 +53,130 @@ function withClip(id: string, fn: (c: Clip, d: Project) => void) {
     const c = clipById(d, id);
     if (c) fn(c, d);
   };
+}
+
+// ---------- keyframes ----------
+
+const TRANSFORM_PROPS: AnimatedProp[] = ['scale', 'x', 'y', 'rotation', 'opacity'];
+const EASES: [Ease, string][] = [
+  ['linear', 'Linear'],
+  ['easeIn', 'Ease in'],
+  ['easeOut', 'Ease out'],
+  ['easeInOut', 'Ease in and out'],
+  ['hold', 'Hold'],
+];
+
+/** Clip-local key time for the playhead, on the frame grid, or null when the playhead is outside the clip. */
+function keyTime(c: Clip, t: number, fps: number): number | null {
+  const lt = t - c.start;
+  if (lt < -1e-6 || lt > c.duration + 1e-6) return null;
+  return Math.min(c.duration, Math.max(0, Math.round(lt * fps) / fps));
+}
+
+function kfControl(c: Clip, prop: AnimatedProp, t: number, fps: number): KeyframeControl {
+  const kt = keyTime(c, t, fps);
+  const a = getAnimated(c, prop);
+  return {
+    on: kt !== null && keyIndexAt(a, kt) >= 0,
+    animated: hasKeys(a),
+    disabled: kt === null,
+    toggle: () => {
+      const at = keyTime(c, getPlayhead(), fps);
+      if (at === null) return;
+      edit(withClip(c.id, (cc) => setAnimated(cc, prop, toggleKey(getAnimated(cc, prop), at))));
+    },
+  };
+}
+
+const IconKeyPrev = () => (
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M8.5 3.5 5 7l3.5 3.5" />
+  </svg>
+);
+const IconKeyNext = () => (
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5.5 3.5 9 7l-3.5 3.5" />
+  </svg>
+);
+
+/**
+ * Keyframe controls for a group of properties: jump to the previous or next key on the clip, add or remove keys for
+ * every property in the group at the playhead, and pick the curve that leads out of the key under the playhead.
+ */
+function KeyNav({ c, t, props, label }: { c: Clip; t: number; props: AnimatedProp[]; label: string }) {
+  const fps = useEditor((s) => s.project.fps);
+  const kt = keyTime(c, t, fps);
+  const times = clipKeyTimes(c);
+  const lt = t - c.start;
+  const prev = [...times].reverse().find((x) => x < lt - 1 / 240);
+  const next = times.find((x) => x > lt + 1 / 240);
+  const onProps = kt === null ? [] : props.filter((p) => keyIndexAt(getAnimated(c, p), kt) >= 0);
+  const anyAnimated = props.some((p) => hasKeys(getAnimated(c, p)));
+  const jump = (x: number | undefined) => {
+    if (x === undefined) return;
+    player.pause();
+    player.seek(c.start + x);
+  };
+  const toggleAll = () => {
+    const at = keyTime(c, getPlayhead(), fps);
+    if (at === null) return;
+    const removing = props.some((p) => keyIndexAt(getAnimated(c, p), at) >= 0);
+    edit(
+      withClip(c.id, (cc) => {
+        for (const p of props) {
+          const a = getAnimated(cc, p);
+          setAnimated(cc, p, removing ? removeKey(a, at) : setKey(a, at, valueAt(a, at)));
+        }
+      }),
+    );
+  };
+  return (
+    <span className="kf-nav">
+      <button className="icon-btn" disabled={prev === undefined} onClick={() => jump(prev)} aria-label={`Previous keyframe (${label})`} title="Previous keyframe">
+        <IconKeyPrev />
+      </button>
+      <KeyButton label={label} k={{ on: onProps.length > 0, animated: anyAnimated, disabled: kt === null, toggle: toggleAll }} />
+      <button className="icon-btn" disabled={next === undefined} onClick={() => jump(next)} aria-label={`Next keyframe (${label})`} title="Next keyframe">
+        <IconKeyNext />
+      </button>
+    </span>
+  );
+}
+
+/** The curve picker, shown while the playhead sits on a key of one of these properties. */
+function KeyEase({ c, t, props }: { c: Clip; t: number; props: AnimatedProp[] }) {
+  const fps = useEditor((s) => s.project.fps);
+  const kt = keyTime(c, t, fps);
+  if (kt === null) return null;
+  const ease = props.map((p) => easeAt(getAnimated(c, p), kt)).find(Boolean);
+  if (!ease) return null;
+  return (
+    <EaseRow
+      value={ease}
+      onChange={(e) =>
+        edit(
+          withClip(c.id, (cc) => {
+            for (const p of props) setAnimated(cc, p, setKeyEase(getAnimated(cc, p), kt, e));
+          }),
+        )
+      }
+    />
+  );
+}
+
+function EaseRow({ value, onChange }: { value: Ease; onChange: (e: Ease) => void }) {
+  return (
+    <label className="field kf-ease">
+      <span>Curve</span>
+      <select className="input" value={value} onChange={(e) => onChange(e.target.value as Ease)} title="How the motion leaves this keyframe">
+        {EASES.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 }
 
 function ProjectPanel() {
@@ -113,12 +250,16 @@ function TransformSection({ c, t }: { c: Clip; t: number }) {
   const tr = c.transform;
   const set = (prop: 'x' | 'y' | 'scale' | 'rotation' | 'opacity') => (d: Project, v: number) =>
     withClip(c.id, (cc) => {
-      cc.transform[prop] = setValue(cc.transform[prop], localT(cc, getPlayhead()), v);
+      const at = keyTime(cc, getPlayhead(), d.fps) ?? localT(cc, getPlayhead());
+      cc.transform[prop] = setValue(cc.transform[prop], at, v);
     })(d);
+  const kf = (prop: AnimatedProp) => kfControl(c, prop, t, p.fps);
+  const keyed = TRANSFORM_PROPS.some((x) => hasKeys(getAnimated(c, x)));
   return (
     <div className="insp-section">
       <h4>
-        Transform
+        <span className="h4-title">Transform</span>
+        <KeyNav c={c} t={t} props={TRANSFORM_PROPS} label="transform" />
         <button
           className="reset"
           onClick={() =>
@@ -132,7 +273,7 @@ function TransformSection({ c, t }: { c: Clip; t: number }) {
           Reset
         </button>
       </h4>
-      <SliderField label="Scale" value={valueAt(tr.scale, lt)} min={0.05} max={5} step={0.01} toDisplay={(v) => v * 100} fromDisplay={(v) => v / 100} suffix="%" apply={set('scale')} />
+      <SliderField label="Scale" value={valueAt(tr.scale, lt)} min={0.05} max={5} step={0.01} toDisplay={(v) => v * 100} fromDisplay={(v) => v / 100} suffix="%" apply={set('scale')} keyframe={kf('scale')} />
       <SliderField
         label="Position X"
         value={valueAt(tr.x, lt)}
@@ -141,7 +282,7 @@ function TransformSection({ c, t }: { c: Clip; t: number }) {
         step={0.001}
         toDisplay={(v) => v * p.width}
         fromDisplay={(v) => v / p.width}
-        apply={set('x')}
+        apply={set('x')} keyframe={kf('x')}
       />
       <SliderField
         label="Position Y"
@@ -151,10 +292,14 @@ function TransformSection({ c, t }: { c: Clip; t: number }) {
         step={0.001}
         toDisplay={(v) => v * p.height}
         fromDisplay={(v) => v / p.height}
-        apply={set('y')}
+        apply={set('y')} keyframe={kf('y')}
       />
-      <SliderField label="Rotation" value={valueAt(tr.rotation, lt)} min={-360} max={360} step={1} suffix="°" apply={set('rotation')} />
-      <SliderField label="Opacity" value={valueAt(tr.opacity, lt)} min={0} max={1} step={0.01} toDisplay={(v) => v * 100} fromDisplay={(v) => v / 100} suffix="%" apply={set('opacity')} />
+      <SliderField label="Rotation" value={valueAt(tr.rotation, lt)} min={-360} max={360} step={1} suffix="°" apply={set('rotation')} keyframe={kf('rotation')} />
+      <SliderField label="Opacity" value={valueAt(tr.opacity, lt)} min={0} max={1} step={0.01} toDisplay={(v) => v * 100} fromDisplay={(v) => v / 100} suffix="%" apply={set('opacity')} keyframe={kf('opacity')} />
+      <KeyEase c={c} t={t} props={TRANSFORM_PROPS} />
+      {keyed && (
+        <p className="muted kf-hint">Moving a slider while the clip has keyframes adds or updates a keyframe at the playhead.</p>
+      )}
     </div>
   );
 }
@@ -181,6 +326,7 @@ function DurationSection({ c }: { c: Clip }) {
 }
 
 function AudioSection({ c, t }: { c: Clip; t: number }) {
+  const fps = useEditor((s) => s.project.fps);
   const lt = localT(c, t);
   const m = getMedia(c.mediaId);
   const noSound = c.kind === 'video' && m && (m.audioState === 'failed' || !m.asset.hasAudio);
@@ -188,7 +334,10 @@ function AudioSection({ c, t }: { c: Clip; t: number }) {
   return (
     <>
       <div className="insp-section">
-        <h4>Volume</h4>
+        <h4>
+          <span className="h4-title">Volume</span>
+          <KeyNav c={c} t={t} props={['volume']} label="volume" />
+        </h4>
         <SliderField
           label="Volume"
           value={valueAt(c.volume, lt)}
@@ -198,8 +347,12 @@ function AudioSection({ c, t }: { c: Clip; t: number }) {
           toDisplay={(v) => v * 100}
           fromDisplay={(v) => v / 100}
           suffix="%"
-          apply={(d, v) => withClip(c.id, (cc) => (cc.volume = setValue(cc.volume, localT(cc, getPlayhead()), v)))(d)}
+          apply={(d, v) =>
+            withClip(c.id, (cc) => (cc.volume = setValue(cc.volume, keyTime(cc, getPlayhead(), d.fps) ?? localT(cc, getPlayhead()), v)))(d)
+          }
+          keyframe={kfControl(c, 'volume', t, fps)}
         />
+        <KeyEase c={c} t={t} props={['volume']} />
       </div>
       <div className="insp-section">
         <h4>Fade</h4>

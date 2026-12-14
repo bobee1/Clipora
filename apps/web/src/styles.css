@@ -1440,3 +1440,83 @@ input[type='range']::-moz-range-thumb {
   width: 28px;
   height: 28px;
 }
+
+/* ---------- keyframes ---------- */
+.slider-row.with-kf {
+  grid-template-columns: 1fr 64px 22px;
+}
+.kf-btn {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  padding: 0;
+}
+.kf-btn svg path {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.4;
+}
+.kf-btn:hover:not(:disabled) {
+  background: var(--panel-3);
+}
+.kf-btn.animated svg path {
+  stroke: var(--accent);
+}
+.kf-btn.on svg path {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.kf-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.kf-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.kf-nav .icon-btn {
+  width: 22px;
+  height: 22px;
+}
+.kf-ease {
+  margin-top: 6px;
+}
+.clip-kfs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 2;
+}
+.clip-kf {
+  position: absolute;
+  top: 1px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  transform: rotate(45deg) scale(0.75);
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.clip-kf.here {
+  background: var(--accent);
+}
+.insp-section h4 .h4-title {
+  flex: 1;
+}
+.insp-section h4 .reset {
+  margin-left: 6px;
+}
+.kf-hint {
+  font-size: 11px;
+  margin: 6px 0 0;
+}

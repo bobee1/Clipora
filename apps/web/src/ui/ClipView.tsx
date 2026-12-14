@@ -1,7 +1,8 @@
 import { memo, useMemo } from 'react';
-import { hasKeys, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
+import { ANIMATED_PROPS, clipById, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
 import { getMedia } from '../media/library';
-import { useEditor } from '../state/editor';
+import { beginGesture, editor, endGesture, gestureUpdate, useEditor } from '../state/editor';
+import { player } from '../engine/player';
 import { IconText } from './icons';
 
 export interface ClipViewProps {
@@ -81,6 +82,64 @@ function Waveform({ clip, height, color }: { clip: Clip; height: string; color: 
   );
 }
 
+/** Keyframe marks on a selected clip. Click one to move the playhead to it; drag it to retime it. */
+function KeyMarks({ clip, zoom, locked }: { clip: Clip; zoom: number; locked: boolean }) {
+  const times = clipKeyTimes(clip);
+  if (!times.length) return null;
+  const down = (e: React.PointerEvent, t0: number) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const x0 = e.clientX;
+    let moved = false;
+    let last = t0;
+    const fps = editor.get().project.fps;
+    const move = (ev: PointerEvent) => {
+      if (locked) return;
+      const dx = ev.clientX - x0;
+      if (!moved && Math.abs(dx) < 3) return;
+      if (!moved) {
+        moved = true;
+        beginGesture();
+      }
+      const to = Math.min(clip.duration, Math.max(0, Math.round((t0 + dx / zoom) * fps) / fps));
+      if (to === last) return;
+      last = to;
+      gestureUpdate((d) => {
+        const c = clipById(d, clip.id);
+        if (!c) return false;
+        for (const prop of ANIMATED_PROPS) setAnimated(c, prop, moveKey(getAnimated(c, prop), t0, to));
+      });
+      player.seek(clip.start + to);
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      if (moved) endGesture();
+      else {
+        player.pause();
+        player.seek(clip.start + t0);
+      }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  return (
+    <div className="clip-kfs">
+      {times.map((t) => (
+        <div
+          key={t}
+          className="clip-kf"
+          style={{ left: Math.min(Math.max(t * zoom, 7), clip.duration * zoom - 7) }}
+          data-kf={t.toFixed(3)}
+          title={`Keyframe at ${t.toFixed(2)}s. Click to go there, drag to move it.`}
+          onPointerDown={(e) => down(e, t)}
+        />
+      ))}
+    </div>
+  );
+}
+
 function Fades({ clip, zoom }: { clip: Clip; zoom: number }) {
   return (
     <>
@@ -132,6 +191,7 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
         {clip.speed !== 1 && <span className="d">{clip.speed}×</span>}
         {w > 70 && <span className="d">{shortDuration(clip.duration)}</span>}
       </div>
+      {p.selected && <KeyMarks clip={clip} zoom={zoom} locked={!!locked} />}
       {!locked && (
         <>
           <div className="handle l" onPointerDown={(e) => p.onPointerDown(e, clip, 'l')} aria-label="Trim start" />

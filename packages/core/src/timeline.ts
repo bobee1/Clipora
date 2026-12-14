@@ -1,5 +1,5 @@
 import type { Animated, AnimatedProp, Clip, ClipKind, Id, Project, Track, TrackKind } from './types';
-import { scaleKeys, shiftKeys, splitAnimated } from './keyframes';
+import { keyIndexAt, scaleKeys, shiftKeys, splitAnimated } from './keyframes';
 import { newTrack } from './project';
 import { clone, uid } from './time';
 
@@ -384,4 +384,21 @@ export function snap(t: number, points: number[], threshold: number): { t: numbe
     }
   }
   return best === undefined ? { t } : { t: best, to: best };
+}
+
+// ---------- keyframes on a clip ----------
+
+/** Every distinct key time on a clip, across all its animated properties, in clip-local seconds. */
+export function clipKeyTimes(c: Clip, tol = 1 / 120): number[] {
+  const all: number[] = [];
+  for (const prop of ANIMATED_PROPS) for (const k of getAnimated(c, prop).keys ?? []) all.push(k.t);
+  all.sort((a, b) => a - b);
+  const out: number[] = [];
+  for (const t of all) if (!out.length || t - out[out.length - 1]! > tol) out.push(t);
+  return out;
+}
+
+/** True if any property of the clip has a key at local time t. */
+export function clipHasKeyAt(c: Clip, t: number, tol = 1 / 120): boolean {
+  return ANIMATED_PROPS.some((prop) => keyIndexAt(getAnimated(c, prop), t, tol) >= 0);
 }

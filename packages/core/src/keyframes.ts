@@ -124,3 +124,27 @@ export function scaleKeys(a: Animated, factor: number): Animated {
   if (!a.keys) return a;
   return { value: a.value, keys: a.keys.map((k) => ({ ...k, t: k.t * factor })) };
 }
+
+/** Adds a key at t holding the current value, or removes the key at t if there is one. */
+export function toggleKey(a: Animated, t: number, tol = 1 / 120): Animated {
+  if (keyIndexAt(a, t, tol) >= 0) return removeKey(a, t, tol);
+  return setKey(a, t, valueAt(a, t), 'linear', tol);
+}
+
+/** The ease of the key at t, if there is one. */
+export function easeAt(a: Animated, t: number, tol = 1 / 120): Ease | undefined {
+  const i = keyIndexAt(a, t, tol);
+  return i >= 0 ? a.keys![i]!.ease : undefined;
+}
+
+/** Moves the key at time `from` to time `to`, keeping its value and ease. Keys stay sorted; a key already at `to` is replaced. */
+export function moveKey(a: Animated, from: number, to: number, tol = 1 / 120): Animated {
+  if (!a.keys) return a;
+  const i = keyIndexAt(a, from, tol);
+  if (i < 0) return a;
+  const moved = { ...a.keys[i]!, t: to };
+  const keys = a.keys.filter((k, j) => j !== i && Math.abs(k.t - to) > tol).map((k) => ({ ...k }));
+  keys.push(moved);
+  keys.sort((p, q) => p.t - q.t);
+  return { value: a.value, keys };
+}

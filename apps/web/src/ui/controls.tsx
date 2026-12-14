@@ -24,6 +24,42 @@ interface SliderProps {
   decimals?: number;
   apply: (draft: Project, v: number) => void;
   disabled?: boolean;
+  /** Shows a keyframe button for this value. */
+  keyframe?: KeyframeControl;
+}
+
+export interface KeyframeControl {
+  /** A key sits at the playhead. */
+  on: boolean;
+  /** The value has keys somewhere, so edits make or move keys. */
+  animated: boolean;
+  /** The playhead is outside the clip, so no key can be added. */
+  disabled?: boolean;
+  toggle: () => void;
+}
+
+/** The diamond button that adds or removes a keyframe at the playhead. */
+export function KeyButton({ k, label }: { k: KeyframeControl; label: string }) {
+  const title = k.disabled
+    ? 'Move the playhead over this clip to add a keyframe'
+    : k.on
+      ? `Remove the ${label} keyframe here`
+      : `Add a ${label} keyframe here`;
+  return (
+    <button
+      type="button"
+      className={'kf-btn' + (k.on ? ' on' : k.animated ? ' animated' : '')}
+      aria-label={title}
+      aria-pressed={k.on}
+      title={title}
+      disabled={k.disabled}
+      onClick={k.toggle}
+    >
+      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+        <path d="M6 1 L11 6 L6 11 L1 6 Z" />
+      </svg>
+    </button>
+  );
 }
 
 /**
@@ -52,7 +88,7 @@ export function SliderField(props: SliderProps) {
   return (
     <div className="field">
       <span>{label}</span>
-      <div className="slider-row">
+      <div className={'slider-row' + (props.keyframe ? ' with-kf' : '')}>
         <input
           type="range"
           aria-label={label}
@@ -104,6 +140,7 @@ export function SliderField(props: SliderProps) {
             </span>
           )}
         </div>
+        {props.keyframe && <KeyButton k={props.keyframe} label={label.toLowerCase()} />}
       </div>
     </div>
   );

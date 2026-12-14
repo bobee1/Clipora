@@ -92,7 +92,7 @@ API surface: `POST /auth/*`, `GET/POST/PATCH/DELETE /projects`, `POST /media/upl
 ### Phase 1: editor core
 | # | Feature | Approach | Status |
 | --- | --- | --- | --- |
-| 1 | Keyframes: position, scale, rotation, opacity, volume, with easing | core keyframe engine, diamonds on timeline, keyframe buttons in inspector | [ ] |
+| 1 | Keyframes: position, scale, rotation, opacity, volume, with easing | core keyframe engine, diamonds on timeline, keyframe buttons in inspector | [x] |
 | 2 | On-canvas editing: drag to move, corner handles to scale, rotate handle, snap guides | pointer handling over the player in project coordinates | [ ] |
 | 3 | Text: fonts, size, colour, bold/italic/underline, spacing, line height, stroke, background, shadow, presets | canvas text layout engine | [ ] |
 | 4 | Text and clip animations: in, out, loop/combo with duration | animation presets as functions of local time | [ ] |
@@ -147,3 +147,4 @@ API surface: `POST /auth/*`, `GET/POST/PATCH/DELETE /projects`, `POST /media/upl
 ## 5. Progress log
 
 - Step 0, foundation (2026-12-14): TypeScript monorepo, IndexedDB projects with autosave, magnetic main track with overlay and audio tracks, trim, split, drag, snapping, undo and redo, text tool with 12 fonts, WebCodecs MP4 export. Checked with 24 unit tests and a 17-check browser run in headless Chromium (`tests/e2e/smoke.mjs`), including a 15 s H.264 + audio export.
+- Step 1, keyframes (2026-12-14): a keyframe button on scale, position, rotation, opacity and volume; a section button that keys the whole transform; previous and next keyframe jumps; a curve picker (linear, ease in, ease out, ease in and out, hold); keyframe marks on the selected clip that jump the playhead on click and retime the key on drag. Keys survive split, trim and speed changes. Checked with 29 unit tests and `tests/e2e/keyframes.mjs` (14 checks, including an export where the keyed scale shows in the file).
