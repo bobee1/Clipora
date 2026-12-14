@@ -3,7 +3,9 @@ import { ANIMATED_PROPS, animById, beatTimes, curveById, sourceTime, voiceById, 
 import { getMedia } from '../media/library';
 import { beginGesture, editor, endGesture, gestureUpdate, useEditor } from '../state/editor';
 import { player } from '../engine/player';
-import { IconAdjust, IconEffects, IconFilter, IconMute, IconSpeed, IconText } from './icons';
+import { stickerById } from '../stickers/library';
+import { StickerCanvas } from './StickersPanel';
+import { IconAdjust, IconEffects, IconFilter, IconMute, IconSpeed, IconSticker, IconText } from './icons';
 
 /** A speed as CapCut-style text: 2x, 0.5x, 1.25x. */
 export const speedLabel = (s: number) => `${s >= 10 ? Math.round(s) : +s.toFixed(2)}×`;
@@ -160,6 +162,20 @@ function Fades({ clip, zoom }: { clip: Clip; zoom: number }) {
   );
 }
 
+/** A row of the sticker's picture along the clip. */
+function StickerStrip({ clip, w }: { clip: Clip; w: number }) {
+  const def = stickerById(clip.sticker?.id ?? '');
+  if (!def) return null;
+  const n = Math.max(1, Math.min(8, Math.floor((w - 8) / 46)));
+  return (
+    <div className="clip-stickers" aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <StickerCanvas key={i} def={def} size={26} play={false} color={clip.sticker?.color} />
+      ))}
+    </div>
+  );
+}
+
 /** Yellow dots along the bottom of a clip at its beat marks; clicking one moves the playhead there. */
 function BeatMarks({ clip, zoom }: { clip: Clip; zoom: number }) {
   return (
@@ -223,6 +239,7 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
         <div className="clip-strip" style={{ backgroundImage: `url(${m.poster})`, backgroundSize: 'auto 100%', backgroundRepeat: 'repeat-x' }} />
       )}
       {clip.kind === 'color' && <div className="clip-strip" style={{ background: clip.color, opacity: 0.85, margin: '18px 4px 4px', borderRadius: 4 }} />}
+      {clip.kind === 'sticker' && <StickerStrip clip={clip} w={w} />}
       {showWave && (
         <Waveform clip={clip} height={clip.kind === 'video' ? '34%' : '78%'} color={clip.kind === 'video' ? 'rgba(170,220,255,.75)' : 'rgba(150,255,200,.8)'} />
       )}
@@ -231,6 +248,7 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
       {!!clip.beats?.length && <BeatMarks clip={clip} zoom={zoom} />}
       <div className="clip-label">
         {clip.kind === 'text' && <IconText size={12} />}
+        {clip.kind === 'sticker' && <IconSticker size={12} />}
         {clip.kind === 'effect' && <IconEffects size={12} />}
         {clip.kind === 'filter' && <IconFilter size={12} />}
         {clip.kind === 'adjust' && <IconAdjust size={12} />}

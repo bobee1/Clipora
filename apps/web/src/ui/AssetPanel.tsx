@@ -22,12 +22,13 @@ import { endDrag, startDrag } from './dnd';
 import { TransitionsTab } from './TransitionsPanel';
 import { AdjustTab, FiltersTab } from './GradePanel';
 import { EffectsTab } from './EffectsPanel';
+import { StickersTab } from './StickersPanel';
 
 const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.Element; step?: number }[] = [
   { id: 'media', label: 'Media', icon: IconMedia },
   { id: 'audio', label: 'Audio', icon: IconAudio },
   { id: 'text', label: 'Text', icon: IconText },
-  { id: 'stickers', label: 'Stickers', icon: IconSticker, step: 12 },
+  { id: 'stickers', label: 'Stickers', icon: IconSticker },
   { id: 'effects', label: 'Effects', icon: IconEffects },
   { id: 'transitions', label: 'Transitions', icon: IconTransition },
   { id: 'filters', label: 'Filters', icon: IconFilter },
@@ -326,6 +327,7 @@ export function AssetPanel() {
         {tab === 'media' && <MediaTab />}
         {tab === 'audio' && <AudioTab />}
         {tab === 'text' && <TextTab />}
+        {tab === 'stickers' && <StickersTab />}
         {tab === 'effects' && <EffectsTab />}
         {tab === 'transitions' && <TransitionsTab />}
         {tab === 'filters' && <FiltersTab />}

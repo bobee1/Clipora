@@ -114,7 +114,19 @@ export interface TextStyle {
 export type TextCase = 'none' | 'upper' | 'lower' | 'title';
 
 /** effect, filter and adjust are layers: they change everything drawn below them on screen. */
-export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'color' | 'effect' | 'filter' | 'adjust';
+export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'color' | 'sticker' | 'effect' | 'filter' | 'adjust';
+
+/** A sticker from the built-in library, drawn by the app. */
+export interface ClipSticker {
+  /** Which sticker in the library. */
+  id: string;
+  /** Plays the sticker's own looping motion. On unless set to false. */
+  motion?: boolean;
+  /** Speed of that motion, 0.25 to 4 (1 when unset). */
+  motionSpeed?: number;
+  /** A new main colour, for stickers that can be recoloured. */
+  color?: string;
+}
 
 export interface Clip {
   id: Id;
@@ -152,6 +164,8 @@ export interface Clip {
   fadeOut: number;
   text?: TextStyle;
   color?: string;
+  /** For sticker clips: which sticker and how it moves. */
+  sticker?: ClipSticker;
   /** Preset movements: in at the start, out at the end, combo over the whole clip, loop repeating (text). */
   anim?: ClipAnimations;
   /** Transition into the next clip on the main track, centred on the cut. */

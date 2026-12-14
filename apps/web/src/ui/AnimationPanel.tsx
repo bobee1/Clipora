@@ -86,7 +86,7 @@ function Tile({ def, on, label, onPick, text }: { def: AnimDef | null; on: boole
 
 export function AnimationSection({ c }: { c: Clip }) {
   const text = c.kind === 'text';
-  const kinds: AnimKind[] = text ? ['in', 'out', 'loop'] : ['in', 'out', 'combo'];
+  const kinds: AnimKind[] = text || c.kind === 'sticker' ? ['in', 'out', 'loop'] : ['in', 'out', 'combo'];
   const [kind, setKind] = useState<AnimKind>('in');
   const cur = c.anim?.[kind];
   const defs = animationsFor(kind, c.kind);

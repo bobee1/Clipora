@@ -31,6 +31,7 @@ import {
   useEditor,
 } from '../state/editor';
 import { deleteSelection, duplicateSelection, importFiles, splitAtPlayhead } from '../state/actions';
+import { addSticker } from '../state/stickerActions';
 import { canSeparate, separateAudio, soundClipAt, startVoiceover, toggleBeatAtPlayhead, useRec } from '../state/audioActions';
 import { getMedia, mediaDuration } from '../media/library';
 import { player } from '../engine/player';
@@ -504,6 +505,12 @@ export function Timeline() {
       if (target.kind === 'track' && editor.get().project.tracks.find((x) => x.id === target.trackId)?.kind === 'effect') trackId = target.trackId;
       if (payload.type === 'effect') addEffect(payload.id, t, trackId);
       else addFilterLayer(payload.id, t, trackId);
+      return;
+    }
+    if (payload.type === 'sticker') {
+      const tracks = editor.get().project.tracks;
+      const onTrack = target.kind === 'track' && tracks.find((x) => x.id === target.trackId)?.kind === 'overlay' ? target.trackId : undefined;
+      addSticker(payload.id, t, { trackId: onTrack, newTrack: target.kind === 'new-overlay' });
       return;
     }
     let clip: Clip;

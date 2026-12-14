@@ -30,6 +30,7 @@ import { deleteSelection } from '../state/actions';
 import { getMedia, mediaDuration } from '../media/library';
 import { SpeedSection } from './SpeedPanel';
 import { SoundSwitch, SoundTools } from './AudioPanel';
+import { StickerSection } from './StickersPanel';
 import { TEXT_FONTS } from '../fonts';
 import { ColorField, Field, KeyButton, RatioShape, SliderField, type KeyframeControl } from './controls';
 import { player } from '../engine/player';
@@ -572,6 +573,11 @@ function tabsFor(c: Clip): TabDef[] {
         { id: 'video', label: 'Color' },
         { id: 'anim', label: 'Animation' },
       ];
+    case 'sticker':
+      return [
+        { id: 'sticker', label: 'Sticker' },
+        { id: 'anim', label: 'Animation' },
+      ];
     case 'text':
       return [
         { id: 'text', label: 'Text' },
@@ -635,6 +641,13 @@ export function Inspector() {
             )}
             <TransformSection c={clip} t={t} />
             {(clip.kind === 'image' || clip.kind === 'color' || clip.kind === 'text') && <DurationSection c={clip} />}
+          </>
+        )}
+        {clip && active === 'sticker' && (
+          <>
+            <StickerSection c={clip} />
+            <TransformSection c={clip} t={t} />
+            <DurationSection c={clip} />
           </>
         )}
         {clip && active === 'text' && clip.text && <TextSection c={clip} />}

@@ -9,6 +9,8 @@ import { editor, getPlayhead } from './state/editor';
 import { app } from './state/actions';
 import { player } from './engine/player';
 import { mixProjectAudio } from './export/encode';
+import { STICKERS } from './stickers/library';
+import { drawSticker } from './stickers/render';
 
 void loadFonts();
 void requestPersistence();
@@ -21,6 +23,25 @@ warmDownloads();
   getPlayhead,
   seek: (t: number) => player.seek(t),
   player,
+  /** Every sticker drawn in a grid at time t, as a PNG data URL: for checking the library by eye. */
+  stickerSheet: (t: number, moving = true) => {
+    const cols = 10, cell = 120;
+    const cv = document.createElement('canvas');
+    cv.width = cols * cell;
+    cv.height = Math.ceil(STICKERS.length / cols) * cell;
+    const g = cv.getContext('2d')!;
+    g.fillStyle = '#3a3d4a';
+    g.fillRect(0, 0, cv.width, cv.height);
+    STICKERS.forEach((s, i) => {
+      g.save();
+      g.translate((i % cols) * cell + cell / 2, Math.floor(i / cols) * cell + cell / 2);
+      const a = s.aspect ?? 1;
+      const k = cell * 0.7;
+      drawSticker(g, s, t, a >= 1 ? k : k * a, a >= 1 ? k / a : k, moving, s.tint ?? '#fff');
+      g.restore();
+    });
+    return cv.toDataURL('image/png');
+  },
   /** The mixed sound of the project, or of the listed clips only, from `from` to `to` seconds. */
   mix: (from: number, to: number, only?: string[]) => {
     const p = editor.get().project;

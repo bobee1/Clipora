@@ -19,6 +19,7 @@ import { cssGrade, gradePicture } from './grade';
 import { keyOnCpu } from './chroma';
 import { effectPass } from './effects';
 import { featherPx, paintMask } from './mask';
+import { drawStickerClip, stickerAspect } from '../stickers/render';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -58,6 +59,14 @@ export function baseSize(p: Project, clip: Clip, pic: { w: number; h: number } |
   if (clip.kind === 'text' && clip.text) {
     const L = layoutText(measurer(), clip.text, 1);
     return { w: L.width, h: L.height };
+  }
+  if (clip.kind === 'sticker') {
+    // A sticker starts at about four tenths of the frame's short side.
+    // Wide ones (labels, banners) keep about the same area as a square one.
+    const side = Math.min(p.width, p.height) * 0.42;
+    const a = stickerAspect(clip.sticker?.id);
+    const h = side / Math.sqrt(a);
+    return { w: h * a, h };
   }
   if (clip.kind === 'color' || !pic || !pic.w || !pic.h) return { w: p.width, h: p.height };
   const s = Math.min(p.width / pic.w, p.height / pic.h);
@@ -120,6 +129,8 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
   if (clip.kind === 'color') {
     ctx.fillStyle = clip.color ?? '#000';
     ctx.fillRect(-w / 2, -h / 2, w, h);
+  } else if (clip.kind === 'sticker') {
+    drawStickerClip(ctx, clip.sticker, t - clip.start, w, h);
   } else if (clip.kind === 'text' && clip.text) {
     const scale = box.w / Math.max(1, baseSize(p, clip, null).w);
     ctx.scale(scale, scale);

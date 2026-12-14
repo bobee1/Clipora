@@ -162,7 +162,9 @@ export const animById = (id: string): AnimDef | undefined => BY_ID.get(id);
 
 /** Presets that can go in one slot for a kind of clip. */
 export function animationsFor(kind: AnimKind, clipKind: Clip['kind']): AnimDef[] {
-  return ANIMATIONS.filter((a) => a.kind === kind && (!a.textOnly || clipKind === 'text'));
+  // Loops suit text and stickers; the other text-only ones (typewriter, erase) need letters.
+  const ok = (a: AnimDef) => !a.textOnly || clipKind === 'text' || (a.kind === 'loop' && clipKind === 'sticker');
+  return ANIMATIONS.filter((a) => a.kind === kind && ok(a));
 }
 
 export const DEFAULT_ANIM_SECONDS: Record<AnimKind, number> = { in: 0.5, out: 0.5, combo: 0, loop: 1 };
@@ -214,7 +216,7 @@ export function animAt(c: Clip, lt: number): AnimState {
     if (inDef && io.in > 0 && lt < io.in) s = combineAnim(s, inDef.at(lt / io.in));
     if (outDef && io.out > 0 && lt > d - io.out) s = combineAnim(s, outDef.at((lt - (d - io.out)) / io.out));
   }
-  if (a.loop && c.kind === 'text') {
+  if (a.loop && (c.kind === 'text' || c.kind === 'sticker')) {
     const def = animById(a.loop.id);
     const period = Math.max(0.1, a.loop.duration);
     if (def) s = combineAnim(s, def.at((((lt % period) + period) % period) / period));
