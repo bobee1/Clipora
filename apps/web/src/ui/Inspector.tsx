@@ -11,6 +11,7 @@ import {
   easeAt,
   getAnimated,
   hasKeys,
+  isLayerKind,
   keyIndexAt,
   removeKey,
   setAnimated,
@@ -36,6 +37,7 @@ import { AnimationSection } from './AnimationPanel';
 import { kfControl, localT, withClip } from './kf';
 import { TransitionSection } from './TransitionsPanel';
 import { AdjustSection } from './GradePanel';
+import { EffectSection } from './EffectsPanel';
 import { useEffect, useState } from 'react';
 
 function usePlayheadTick(): number {
@@ -590,6 +592,12 @@ function tabsFor(c: Clip): TabDef[] {
         { id: 'audio', label: 'Audio' },
         { id: 'speed', label: 'Speed' },
       ];
+    case 'effect':
+      return [{ id: 'effect', label: 'Effect' }];
+    case 'filter':
+      return [{ id: 'adjust', label: 'Filter' }];
+    case 'adjust':
+      return [{ id: 'adjust', label: 'Adjust' }];
   }
 }
 
@@ -641,6 +649,8 @@ export function Inspector() {
         {clip && active === 'text' && clip.text && <TextSection c={clip} />}
         {clip && active === 'anim' && <AnimationSection key={clip.id} c={clip} />}
         {clip && active === 'adjust' && <AdjustSection c={clip} t={t} />}
+        {clip && active === 'effect' && <EffectSection c={clip} />}
+        {clip && (active === 'effect' || active === 'adjust') && isLayerKind(clip.kind) && <DurationSection c={clip} />}
         {clip && active === 'audio' && <AudioSection c={clip} t={t} />}
         {clip && active === 'speed' && <SpeedSection c={clip} />}
       </div>

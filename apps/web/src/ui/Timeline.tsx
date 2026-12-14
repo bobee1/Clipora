@@ -37,6 +37,7 @@ import { ClipView } from './ClipView';
 import { currentDrag, endDrag, type DragPayload } from './dnd';
 import { applyTransition, cutsOf, nearestCut, selectTransition } from '../state/transitionActions';
 import { applyFilter } from '../state/gradeActions';
+import { addEffect, addFilterLayer } from '../state/layerActions';
 import { layoutRows, RULER_H, rulerLabel, targetAt, tickSpacing, type DropTarget, type Row } from './timelineLayout';
 import {
   IconCopy,
@@ -57,6 +58,7 @@ import {
   IconZoomIn,
   IconZoomOut,
   IconAudio,
+  IconEffects,
 } from './icons';
 
 const MIN_ZOOM = 4;
@@ -102,11 +104,12 @@ function Ruler({ zoom, fps, scrollLeft, width, onSeekStart }: { zoom: number; fp
   );
 }
 
-function TrackHead({ row, index, counts }: { row: Row; index: number; counts: { overlay: number; audio: number } }) {
+function TrackHead({ row, index, counts }: { row: Row; index: number; counts: { overlay: number; audio: number; effect: number } }) {
   const t = row.track;
   void index;
-  const label = t.kind === 'main' ? 'Main' : t.kind === 'overlay' ? `Overlay ${counts.overlay}` : `Audio ${counts.audio}`;
-  const Icon = t.kind === 'main' ? IconVideoTrack : t.kind === 'overlay' ? IconLayers : IconAudio;
+  const label =
+    t.kind === 'main' ? 'Main' : t.kind === 'overlay' ? `Overlay ${counts.overlay}` : t.kind === 'effect' ? `Effect ${counts.effect}` : `Audio ${counts.audio}`;
+  const Icon = t.kind === 'main' ? IconVideoTrack : t.kind === 'overlay' ? IconLayers : t.kind === 'effect' ? IconEffects : IconAudio;
   const toggle = (k: 'locked' | 'hidden' | 'muted') =>
     edit((d) => {
       const tr = d.tracks.find((x) => x.id === t.id);
@@ -125,7 +128,7 @@ function TrackHead({ row, index, counts }: { row: Row; index: number; counts: { 
           {t.hidden ? <IconEyeOff size={14} /> : <IconEye size={14} />}
         </button>
       )}
-      {t.kind !== 'overlay' && (
+      {t.kind !== 'overlay' && t.kind !== 'effect' && (
         <button className={'icon-btn' + (t.muted ? ' active' : '')} aria-pressed={t.muted} aria-label={t.muted ? `Unmute ${label}` : `Mute ${label}`} title={t.muted ? 'Unmute track' : 'Mute track'} onClick={() => toggle('muted')}>
           {t.muted ? <IconMute size={14} /> : <IconVolume size={14} />}
         </button>
@@ -169,12 +172,12 @@ export function Timeline() {
   const contentW = Math.max(view.width, (duration + Math.max(20, view.width / zoom / 2)) * zoom);
   const contentH = Math.max(view.height - RULER_H, height);
 
-  // Track counters for labels: Overlay 1 is the one nearest main.
+  // Track counters for labels: Overlay 1 and Effect 1 are the ones nearest main.
   const mi = project.tracks.findIndex((t) => t.kind === 'main');
-  const counts = rows.map((r, i) => ({
-    overlay: i < mi ? mi - i : 0,
-    audio: i > mi ? i - mi : 0,
-  }));
+  const counts = rows.map((r, i) => {
+    const between = (kind: string) => project.tracks.filter((x, j) => x.kind === kind && j >= i && j < mi).length;
+    return { overlay: between('overlay'), effect: between('effect'), audio: i > mi ? i - mi : 0 };
+  });
 
   // ---------- view tracking ----------
   useEffect(() => {
@@ -371,6 +374,7 @@ export function Timeline() {
             let trackId = d.origTrack;
             if (target.kind === 'track') trackId = target.trackId;
             else if (target.kind === 'new-overlay' && freeKindFor(c.kind) === 'overlay') trackId = addTrack(draft, 'overlay').id;
+            else if (target.kind === 'new-overlay' && freeKindFor(c.kind) === 'effect') trackId = addTrack(draft, 'effect').id;
             else if (target.kind === 'new-audio' && freeKindFor(c.kind) === 'audio') trackId = addTrack(draft, 'audio').id;
             const tr = draft.tracks.find((t) => t.id === trackId);
             if (!tr || tr.locked) trackId = d.origTrack;
@@ -434,11 +438,11 @@ export function Timeline() {
     if (!payload && !files) return;
     if (payload?.type === 'filter') {
       const id = gradeClipAt(e.clientX, e.clientY);
-      setDropTarget(null);
       setDropClip(id);
-      if (!id) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
+      // Over a clip the filter goes on that clip; anywhere else it becomes a filter layer.
+      setDropTarget(id ? null : { target: targetAt(rows, yAtClientY(e.clientY)), t: dropTime(e.clientX, payload) });
       return;
     }
     if (payload?.type === 'transition') {
@@ -462,8 +466,10 @@ export function Timeline() {
     if (payload?.type === 'filter') {
       const id = gradeClipAt(e.clientX, e.clientY);
       setDropClip(null);
-      if (id) applyFilter(payload.id, id);
-      return;
+      if (id) {
+        applyFilter(payload.id, id);
+        return;
+      }
     }
     if (payload?.type === 'transition') {
       const cut = nearestCut(editor.get().project, timeAtClientX(e.clientX));
@@ -487,7 +493,15 @@ export function Timeline() {
   };
 
   const placePayload = (payload: DragPayload, target: DropTarget, t: number) => {
-    if (payload.type === 'transition' || payload.type === 'filter') return;
+    if (payload.type === 'transition') return;
+    if (payload.type === 'effect' || payload.type === 'filter') {
+      // Layers go on an effect track: the one dropped on if it is one, else the first free one.
+      let trackId: string | undefined;
+      if (target.kind === 'track' && editor.get().project.tracks.find((x) => x.id === target.trackId)?.kind === 'effect') trackId = target.trackId;
+      if (payload.type === 'effect') addEffect(payload.id, t, trackId);
+      else addFilterLayer(payload.id, t, trackId);
+      return;
+    }
     let clip: Clip;
     if (payload.type === 'media') {
       const m = getMedia(payload.id);
@@ -657,7 +671,7 @@ function gradeClipAt(x: number, y: number): string | null {
     const id = (el as HTMLElement).dataset?.clip;
     if (!id) continue;
     const c = clipById(editor.get().project, id);
-    return c && (c.kind === 'video' || c.kind === 'image') ? id : null;
+    return c && (c.kind === 'video' || c.kind === 'image' || c.kind === 'filter') ? id : null;
   }
   return null;
 }

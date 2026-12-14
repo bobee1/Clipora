@@ -6,7 +6,8 @@ export type DragPayload =
   | { type: 'text'; style: Partial<TextStyle> }
   | { type: 'color'; color: string }
   | { type: 'transition'; id: string }
-  | { type: 'filter'; id: string };
+  | { type: 'filter'; id: string }
+  | { type: 'effect'; id: string };
 
 let current: DragPayload | null = null;
 

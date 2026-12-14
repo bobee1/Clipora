@@ -62,14 +62,14 @@ const monoC = await tileChroma('mono'), noneC = await tileChroma('none');
 ok(monoC < 3 && noneC > 30, `tiles show each look on a sample photo (mono ${monoC.toFixed(1)}, none ${noneC.toFixed(1)})`);
 await page.click('.chip:has-text("All")');
 
-// apply to the clip under the playhead
-await page.evaluate(() => window.__clipora.editor.set({ selection: [] }));
+// apply to the selected clip
+await page.evaluate((id) => window.__clipora.editor.set({ selection: [id] }), c1.id);
 await seek(c1.start + 1);
 const plain = await preview();
 await page.click('.look-tile[data-look="noir"]');
 await page.waitForTimeout(300);
 let a = await clip(c1.id);
-ok(a.filter?.id === 'noir' && a.filter.intensity.value === 0.8, 'with nothing selected the filter goes on the clip under the playhead at 80%');
+ok(a.filter?.id === 'noir' && a.filter.intensity.value === 0.8, 'the filter goes on the selected clip at 80%');
 let s = await ed();
 ok(s.selection[0] === c1.id && await page.locator('.insp-tab.on:has-text("Adjust")').count() === 1, 'that clip is selected with its Adjust tab open');
 ok(await page.locator('.grade-name:has-text("Noir")').count() === 1 && await page.locator('.look-tile.on[data-look="noir"]').count() === 1, 'the inspector and the panel show the filter');

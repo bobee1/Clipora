@@ -112,7 +112,7 @@ export function fullGrade(g: Partial<GradeParams>): GradeParams {
   return { ...NEUTRAL_GRADE, ...g, shadowTint: g.shadowTint ?? [0, 0, 0], highlightTint: g.highlightTint ?? [0, 0, 0] };
 }
 
-/** True when the clip takes a filter and Adjust: video and pictures. */
+/** True when the clip's own picture takes a filter and Adjust: video and pictures. Filter and adjustment layers grade what is below them. */
 export const canGrade = (c: Clip): boolean => c.kind === 'video' || c.kind === 'image';
 
 /** The Adjust value of one slider at clip-local time lt. */
@@ -123,7 +123,7 @@ export function adjustValue(c: Clip, key: AdjustKey, lt: number): number {
 
 /** What the grading pass should do for a clip at clip-local time lt, or null when the picture is left alone. */
 export function gradeAt(c: Clip, lt: number): { filter: GradeParams | null; intensity: number; adjust: GradeParams } | null {
-  if (!canGrade(c)) return null;
+  if (!canGrade(c) && c.kind !== 'filter' && c.kind !== 'adjust') return null;
   const def = filterById(c.filter?.id);
   const intensity = def && c.filter ? Math.max(0, Math.min(1, valueAt(c.filter.intensity, lt))) : 0;
   const adjust: GradeParams = { ...NEUTRAL_GRADE, shadowTint: [0, 0, 0], highlightTint: [0, 0, 0] };

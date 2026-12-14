@@ -2,9 +2,8 @@ import {
   ADJUST_KEYS,
   canGrade,
   clipById,
+  deleteClips,
   filterById,
-  isActiveAt,
-  mainTrack,
   resetAdjust,
   setAdjust,
   setFilter,
@@ -12,30 +11,42 @@ import {
   type Clip,
   type Id,
 } from '@clipora/core';
-import { edit, editor, getPlayhead, toast } from './editor';
+import { edit, editor, toast } from './editor';
+import { addAdjustLayer, addFilterLayer, type AdjustValues } from './layerActions';
 
-/** The clip a filter or Adjust preset goes on: the selected video or photo, or the one on the main track at the playhead. */
-export function gradeTarget(): Clip | undefined {
+export type { AdjustValues };
+
+/**
+ * The clip a filter or Adjust preset goes on: the selected video or photo, or the selected filter or adjustment layer.
+ * With none, the Filters and Adjust panels add a layer to the timeline instead, as CapCut does.
+ */
+export function gradeTarget(kind: 'filter' | 'adjust'): Clip | undefined {
   const { project, selection } = editor.get();
-  if (selection.length === 1) {
-    const c = clipById(project, selection[0]!);
-    if (c && canGrade(c)) return c;
-  }
-  const main = mainTrack(project);
-  const t = getPlayhead();
-  return project.clips.find((c) => c.trackId === main.id && canGrade(c) && isActiveAt(c, t));
+  if (selection.length !== 1) return undefined;
+  const c = clipById(project, selection[0]!);
+  return c && (canGrade(c) || c.kind === kind) ? c : undefined;
 }
+
+const takes = (c: Clip, kind: 'filter' | 'adjust') => canGrade(c) || c.kind === kind;
 
 /** Shows the clip's Adjust tab, where its filter and sliders live. */
 function showAdjust(id: Id) {
   editor.set({ selection: [id], transitionSel: null, inspectorTab: 'adjust' });
 }
 
-const NO_TARGET = 'Select a video or photo clip, or move the playhead over one, to use this';
+const NO_TARGET = 'Filters go on video and photo clips, or on a filter layer';
 
+/** Puts a filter on a clip or filter layer; with nothing to put it on, adds a filter layer at the playhead. */
 export function applyFilter(id: string, clipId?: Id): boolean {
-  const c = clipId ? clipById(editor.get().project, clipId) : gradeTarget();
-  if (!c || !canGrade(c)) {
+  const c = clipId ? clipById(editor.get().project, clipId) : gradeTarget('filter');
+  if (!c) {
+    if (clipId) {
+      toast(NO_TARGET);
+      return false;
+    }
+    return !!addFilterLayer(id);
+  }
+  if (!takes(c, 'filter')) {
     toast(NO_TARGET);
     return false;
   }
@@ -47,7 +58,13 @@ export function applyFilter(id: string, clipId?: Id): boolean {
   return true;
 }
 
+/** Takes the filter off a clip. A filter layer is nothing without its filter, so the layer itself is deleted. */
 export function removeFilter(clipId: Id): void {
+  const c = clipById(editor.get().project, clipId);
+  if (c?.kind === 'filter') {
+    edit((d) => deleteClips(d, [clipId]) > 0, []);
+    return;
+  }
   edit((d) => {
     const cc = clipById(d, clipId);
     if (!cc?.filter) return false;
@@ -94,13 +111,16 @@ export function resetClipAdjust(clipId: Id): void {
   });
 }
 
-export type AdjustValues = Partial<Record<AdjustKey, number>>;
-
-/** Sets the Adjust sliders a preset names, as fixed values, leaving the others as they are. */
+/** Sets the Adjust sliders a preset names, as fixed values, leaving the others as they are. With nothing selected, adds an adjustment layer. */
 export function applyAdjustPreset(values: AdjustValues, clipId?: Id): boolean {
-  const c = clipId ? clipById(editor.get().project, clipId) : gradeTarget();
-  if (!c || !canGrade(c)) {
-    toast(NO_TARGET);
+  const c = clipId ? clipById(editor.get().project, clipId) : gradeTarget('adjust');
+  if (!c) {
+    if (clipId) return false;
+    addAdjustLayer(values);
+    return true;
+  }
+  if (!takes(c, 'adjust')) {
+    toast('Adjustments go on video and photo clips, or on an adjustment layer');
     return false;
   }
   edit((d) => {

@@ -6,7 +6,7 @@ export const BOTTOM_PAD = 40; // room below the last track to drop onto a new au
 export const GAP = 6;
 
 export function trackHeight(kind: TrackKind): number {
-  return kind === 'main' ? 64 : kind === 'overlay' ? 50 : 46;
+  return kind === 'main' ? 64 : kind === 'overlay' ? 50 : kind === 'effect' ? 34 : 46;
 }
 
 export interface Row {

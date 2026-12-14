@@ -108,7 +108,8 @@ export interface TextStyle {
 
 export type TextCase = 'none' | 'upper' | 'lower' | 'title';
 
-export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'color';
+/** effect, filter and adjust are layers: they change everything drawn below them on screen. */
+export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'color' | 'effect' | 'filter' | 'adjust';
 
 export interface Clip {
   id: Id;
@@ -135,8 +136,17 @@ export interface Clip {
   transition?: AnimRef;
   /** A colour look and how strongly it shows (0 to 1). Video and pictures. */
   filter?: ClipFilter;
-  /** Adjust sliders that differ from 0. Video and pictures. */
+  /** For an effect clip. */
+  effect?: ClipEffect;
+  /** Adjust sliders that differ from 0. Video, pictures and adjustment layers. */
   adjust?: Partial<Record<AdjustKey, Animated>>;
+}
+
+/** A video effect on an effect clip: how strong it is and how fast it moves, each 0 to 1. */
+export interface ClipEffect {
+  id: string;
+  intensity: number;
+  speed: number;
 }
 
 export interface ClipFilter {
@@ -159,7 +169,7 @@ export interface ClipAnimations {
   loop?: AnimRef;
 }
 
-export type TrackKind = 'main' | 'overlay' | 'audio';
+export type TrackKind = 'main' | 'overlay' | 'audio' | 'effect';
 
 export interface Track {
   id: Id;

@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { baseSize, clipBox } from '../engine/compositor';
-import { clipById, visualStackAt, type Clip, type Project } from '@clipora/core';
+import { clipById, isLayerKind, visualStackAt, type Clip, type Project } from '@clipora/core';
 import { beginGesture, editor, endGesture, gestureUpdate, getPlayhead, onPlayhead, select, useEditor } from '../state/editor';
 import { setPropAt } from '../state/keys';
 import { getMedia } from '../media/library';
@@ -24,7 +24,7 @@ function ownBox(p: Project, c: Clip, t: number) {
 
 /** True if project point (x, y) falls inside the clip's rotated box at time t. */
 function hits(p: Project, c: Clip, t: number, x: number, y: number): boolean {
-  if (c.kind === 'audio') return false;
+  if (c.kind === 'audio' || isLayerKind(c.kind)) return false;
   if ((c.kind === 'video' || c.kind === 'image') && !picSize(c)) return false;
   const b = boxOf(p, c, t);
   const r = (-b.rotation * Math.PI) / 180;
@@ -86,6 +86,7 @@ export function CanvasOverlay({ width }: { width: number }) {
   const showBox =
     sel &&
     sel.kind !== 'audio' &&
+    !isLayerKind(sel.kind) &&
     !track?.hidden &&
     t >= sel.start - 1e-6 &&
     t <= sel.start + sel.duration + 1e-6 &&

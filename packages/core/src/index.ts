@@ -6,3 +6,4 @@ export * from './timeline';
 export * from './animation';
 export * from './transition';
 export * from './grade';
+export * from './effect';

@@ -39,15 +39,19 @@ export function projectDuration(p: Project): number {
   return d;
 }
 
+/** Clips that change the picture below them rather than adding one. */
+export const isLayerKind = (k: ClipKind): boolean => k === 'effect' || k === 'filter' || k === 'adjust';
+
 export function accepts(kind: TrackKind, clip: ClipKind): boolean {
   if (kind === 'main') return clip === 'video' || clip === 'image' || clip === 'color';
   if (kind === 'audio') return clip === 'audio';
-  return clip !== 'audio';
+  if (kind === 'effect') return isLayerKind(clip);
+  return clip !== 'audio' && !isLayerKind(clip);
 }
 
 /** The kind of track a clip goes on when it isn't put on the main track. */
 export function freeKindFor(clip: ClipKind): TrackKind {
-  return clip === 'audio' ? 'audio' : 'overlay';
+  return clip === 'audio' ? 'audio' : isLayerKind(clip) ? 'effect' : 'overlay';
 }
 
 /** Lays the main track's clips end to end with no gaps, keeping their order. */

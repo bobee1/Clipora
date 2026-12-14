@@ -3,7 +3,7 @@ import { ANIMATED_PROPS, animById, clipById, filterById, inOutSeconds, clipKeyTi
 import { getMedia } from '../media/library';
 import { beginGesture, editor, endGesture, gestureUpdate, useEditor } from '../state/editor';
 import { player } from '../engine/player';
-import { IconAdjust, IconFilter, IconText } from './icons';
+import { IconAdjust, IconEffects, IconFilter, IconText } from './icons';
 
 export interface ClipViewProps {
   clip: Clip;
@@ -205,13 +205,16 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
       {clip.kind !== 'audio' && <AnimMarks clip={clip} zoom={zoom} />}
       <div className="clip-label">
         {clip.kind === 'text' && <IconText size={12} />}
+        {clip.kind === 'effect' && <IconEffects size={12} />}
+        {clip.kind === 'filter' && <IconFilter size={12} />}
+        {clip.kind === 'adjust' && <IconAdjust size={12} />}
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{clip.kind === 'text' ? clip.text?.content.split('\n')[0] : clip.name}</span>
-        {clip.filter && (
+        {clip.filter && clip.kind !== 'filter' && (
           <span className="clip-badge" title={`Filter: ${filterById(clip.filter.id)?.name ?? ''}`} aria-label="Has a filter">
             <IconFilter size={11} />
           </span>
         )}
-        {clip.adjust && (
+        {clip.adjust && clip.kind !== 'adjust' && (
           <span className="clip-badge" title="Adjusted" aria-label="Has adjustments">
             <IconAdjust size={11} />
           </span>

@@ -15,7 +15,7 @@ import {
   type FilterCategory,
   valueAt,
 } from '@clipora/core';
-import { editor, getPlayhead, onPlayhead, useEditor } from '../state/editor';
+import { editor, getPlayhead, useEditor } from '../state/editor';
 import { setPropAt } from '../state/keys';
 import {
   adjustToAll,
@@ -32,6 +32,7 @@ import {
   type SavedPreset,
 } from '../state/gradeActions';
 import { gradePicture, type Grade } from '../engine/grade';
+import { addAdjustLayer } from '../state/layerActions';
 import { endDrag, startDrag } from './dnd';
 import { SliderField } from './controls';
 import { kfControl, localT, withClip } from './kf';
@@ -41,7 +42,7 @@ const TH = 90;
 
 /** A small made-up photo for the tiles: sky, sun, hills, water and a warm shape, so every look reads. */
 let sample: HTMLCanvasElement | null = null;
-function samplePhoto(): HTMLCanvasElement {
+export function samplePhoto(): HTMLCanvasElement {
   if (sample) return sample;
   const c = document.createElement('canvas');
   c.width = TW * 2;
@@ -135,19 +136,8 @@ function LookTile({
 }
 
 /** Which clip the panels act on, for showing what is already applied. */
-function useTargetId(): string | null {
-  const [id, setId] = useState<string | null>(() => gradeTarget()?.id ?? null);
-  useEffect(() => {
-    const update = () => setId(gradeTarget()?.id ?? null);
-    update();
-    const a = editor.subscribe(update);
-    const b = onPlayhead(update);
-    return () => {
-      a();
-      b();
-    };
-  }, []);
-  return id;
+function useTargetId(kind: 'filter' | 'adjust'): string | null {
+  return useEditor(() => gradeTarget(kind)?.id ?? null);
 }
 
 const PRESETS_EVENT = 'clipora-presets';
@@ -164,13 +154,15 @@ const presetsChanged = () => window.dispatchEvent(new Event(PRESETS_EVENT));
 
 export function FiltersTab() {
   const [cat, setCat] = useState<FilterCategory | 'All'>('All');
-  const targetId = useTargetId();
+  const targetId = useTargetId('filter');
   const current = useEditor((s) => (targetId ? clipById(s.project, targetId)?.filter?.id ?? null : null));
   const list = cat === 'All' ? FILTERS : FILTERS.filter((f) => f.category === cat);
   return (
     <div className="asset-content" style={{ padding: 12 }}>
       <p className="kf-hint" style={{ marginTop: 0, marginBottom: 10 }}>
-        Click a filter to put it on the selected clip, or the one under the playhead. You can also drag it onto a clip.
+        {targetId
+          ? 'Click a filter to put it on the selected clip. Drag one onto any clip on the timeline.'
+          : 'Select a clip to filter just that clip. With nothing selected, a filter goes on the timeline as a layer that colours everything below it.'}
       </p>
       <div className="chips" role="tablist" aria-label="Filter groups">
         {(['All', ...FILTER_CATEGORIES] as const).map((c) => (
@@ -186,7 +178,7 @@ export function FiltersTab() {
           grade={adjustGrade({})}
           on={!current && !!targetId}
           onPick={() => {
-            const t = gradeTarget();
+            const t = gradeTarget('filter');
             if (t) removeFilter(t.id);
           }}
         />
@@ -234,13 +226,18 @@ function valuesOf(c: Clip): AdjustValues {
 
 export function AdjustTab() {
   const saved = usePresets();
-  const targetId = useTargetId();
+  const targetId = useTargetId('adjust');
   const target = useEditor((s) => (targetId ? clipById(s.project, targetId) : undefined));
   return (
     <div className="asset-content" style={{ padding: 12 }}>
       <p className="kf-hint" style={{ marginTop: 0, marginBottom: 10 }}>
-        One-tap settings for the selected clip, or the one under the playhead. Fine-tune them in the Adjust tab on the right.
+        {targetId
+          ? 'One-tap settings for the selected clip. Fine-tune them in the Adjust tab on the right.'
+          : 'With nothing selected, a preset goes on the timeline as an adjustment layer over everything below it.'}
       </p>
+      <button type="button" className="btn primary add-layer" onClick={() => addAdjustLayer()}>
+        Add adjustment layer
+      </button>
       <div className="subhead">Quick adjust</div>
       <div className="tr-grid">
         {QUICK.map((q) => (
@@ -300,14 +297,22 @@ const GROUPS: { id: 'light' | 'color' | 'effects'; label: string }[] = [
 /** The inspector's Adjust tab: the clip's filter and its sliders. */
 export function AdjustSection({ c, t }: { c: Clip; t: number }) {
   const fps = useEditor((s) => s.project.fps);
-  if (!canGrade(c)) return null;
+  const isClip = canGrade(c);
+  if (!isClip && c.kind !== 'filter' && c.kind !== 'adjust') return null;
+  const showFilter = isClip || c.kind === 'filter';
+  const showSliders = isClip || c.kind === 'adjust';
   const lt = localT(c, t);
   const def = filterById(c.filter?.id);
   const set = (key: AdjustKey | 'filter') => (d: Parameters<ReturnType<typeof withClip>>[0], v: number) =>
     withClip(c.id, (cc) => setPropAt(cc, key, getPlayhead(), d.fps, v))(d);
   return (
     <>
-      <div className="insp-section grade-section">
+      {!isClip && (
+        <p className="kf-hint layer-hint">
+          This {c.kind === 'filter' ? 'filter' : 'adjustment'} layer changes everything below it on the timeline while it plays. Trim it to set when.
+        </p>
+      )}
+      {showFilter && <div className="insp-section grade-section">
         <h4>Filter</h4>
         {def && c.filter ? (
           <>
@@ -328,11 +333,13 @@ export function AdjustSection({ c, t }: { c: Clip; t: number }) {
               <button className="btn" onClick={() => editor.set({ assetTab: 'filters' })}>
                 Change
               </button>
-              <button className="btn" onClick={() => filterToAll(c.id)}>
-                Apply to all
-              </button>
+              {isClip && (
+                <button className="btn" onClick={() => filterToAll(c.id)}>
+                  Apply to all
+                </button>
+              )}
               <button className="btn" onClick={() => removeFilter(c.id)}>
-                Remove
+                {isClip ? 'Remove' : 'Delete layer'}
               </button>
             </div>
           </>
@@ -344,8 +351,8 @@ export function AdjustSection({ c, t }: { c: Clip; t: number }) {
             </button>
           </>
         )}
-      </div>
-      {GROUPS.map((g) => (
+      </div>}
+      {showSliders && GROUPS.map((g) => (
         <div className="insp-section grade-section" key={g.id}>
           <h4>{g.label}</h4>
           {ADJUST_INFO.filter((a) => a.group === g.id).map((a) => (
@@ -364,14 +371,16 @@ export function AdjustSection({ c, t }: { c: Clip; t: number }) {
           ))}
         </div>
       ))}
-      <div className="insp-section">
+      {showSliders && <div className="insp-section">
         <div className="tr-actions">
           <button className="btn" disabled={!hasAdjust(c)} onClick={() => resetClipAdjust(c.id)}>
             Reset
           </button>
-          <button className="btn" onClick={() => adjustToAll(c.id)}>
-            Apply to all
-          </button>
+          {isClip && (
+            <button className="btn" onClick={() => adjustToAll(c.id)}>
+              Apply to all
+            </button>
+          )}
           <button
             className="btn"
             disabled={!hasAdjust(c)}
@@ -385,7 +394,7 @@ export function AdjustSection({ c, t }: { c: Clip; t: number }) {
             Save as preset
           </button>
         </div>
-      </div>
+      </div>}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import type { Background, Clip, ClipKind, Project, Ratio, TextStyle, Track, TrackKind, Transform } from './types';
+import type { Background, Clip, ClipEffect, ClipKind, Project, Ratio, TextStyle, Track, TrackKind, Transform } from './types';
 import { constant } from './keyframes';
 import { uid } from './time';
 
@@ -133,6 +133,17 @@ export function applyTextCase(content: string, mode: TextStyle['textCase']): str
   }
 }
 
+const DEFAULT_NAMES: Record<ClipKind, string> = {
+  video: 'Clip',
+  image: 'Clip',
+  audio: 'Clip',
+  text: 'Text',
+  color: 'Color',
+  effect: 'Effect',
+  filter: 'Filter',
+  adjust: 'Adjust',
+};
+
 export interface ClipInit {
   name?: string;
   mediaId?: string;
@@ -141,6 +152,8 @@ export interface ClipInit {
   inPoint?: number;
   text?: Partial<TextStyle>;
   color?: string;
+  effect?: ClipEffect;
+  filter?: { id: string; intensity: number };
 }
 
 export function createClip(kind: ClipKind, init: ClipInit = {}): Clip {
@@ -148,9 +161,9 @@ export function createClip(kind: ClipKind, init: ClipInit = {}): Clip {
     id: uid('c'),
     trackId: '',
     kind,
-    name: init.name ?? (kind === 'text' ? 'Text' : kind === 'color' ? 'Color' : 'Clip'),
+    name: init.name ?? DEFAULT_NAMES[kind],
     start: init.start ?? 0,
-    duration: init.duration ?? (kind === 'text' ? 3 : 5),
+    duration: init.duration ?? (kind === 'video' || kind === 'image' || kind === 'audio' ? 5 : 3),
     inPoint: init.inPoint ?? 0,
     speed: 1,
     transform: defaultTransform(),
@@ -161,6 +174,8 @@ export function createClip(kind: ClipKind, init: ClipInit = {}): Clip {
   if (init.mediaId) clip.mediaId = init.mediaId;
   if (kind === 'text') clip.text = normalizeText(init.text ?? {});
   if (kind === 'color') clip.color = init.color ?? '#000000';
+  if (kind === 'effect') clip.effect = { ...(init.effect ?? { id: 'blur', intensity: 0.5, speed: 0.5 }) };
+  if (kind === 'filter') clip.filter = { id: init.filter?.id ?? 'vivid', intensity: { value: init.filter?.intensity ?? 0.8 } };
   return clip;
 }
 

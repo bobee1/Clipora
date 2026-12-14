@@ -1,6 +1,8 @@
 import {
   animAt,
+  effectAt,
   gradeAt,
+  isLayerKind,
   NEUTRAL,
   transitionAt,
   valueAt,
@@ -11,6 +13,7 @@ import {
 import { layoutText, drawText } from './text';
 import { drawTransition } from './transitions';
 import { cssGrade, gradePicture } from './grade';
+import { effectPass } from './effects';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -91,6 +94,7 @@ function drawBackground(ctx: Ctx2D, p: Project, t: number, W: number, H: number,
 
 /** Draws one clip at timeline time t, with its transform and animation. */
 function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSource, k: number): void {
+  if (isLayerKind(clip.kind)) return;
   const pic = clip.kind === 'video' || clip.kind === 'image' ? src.picture(clip, t) : null;
   if ((clip.kind === 'video' || clip.kind === 'image') && !pic) return;
   const box = clipBox(p, clip, t, pic);
@@ -173,6 +177,45 @@ export function renderFrame(ctx: Ctx2D, p: Project, t: number, W: number, H: num
   }
   for (const clip of stack) {
     if (tr && clip.trackId === mainId) continue;
-    drawClip(ctx, p, clip, t, src, k);
+    if (isLayerKind(clip.kind)) layerPass(ctx, clip, t, W, H);
+    else drawClip(ctx, p, clip, t, src, k);
   }
+}
+
+/** Replaces the whole frame drawn so far with a processed copy of itself. */
+function putBack(ctx: Ctx2D, img: CanvasImageSource, W: number, H: number, filter?: string): void {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'copy';
+  ctx.filter = filter ?? 'none';
+  ctx.drawImage(img, 0, 0, W, H);
+  ctx.restore();
+}
+
+/**
+ * An effect, filter or adjustment layer: a full-frame pass over everything drawn below it.
+ * A layer clip's own opacity fades the pass in and out, so a layer can be keyframed like any clip.
+ */
+function layerPass(ctx: Ctx2D, clip: Clip, t: number, W: number, H: number): void {
+  const lt = t - clip.start;
+  const frame = ctx.canvas as CanvasImageSource;
+  if (clip.kind === 'effect') {
+    const fx = effectAt(clip, lt);
+    if (!fx) return;
+    const out = effectPass(frame, W, H, fx.index, fx.intensity, fx.speed, fx.time);
+    if (out) putBack(ctx, out, W, H);
+    return;
+  }
+  const g = gradeAt(clip, lt);
+  if (!g) return;
+  const out = gradePicture(frame, W, H, W, H, g, t);
+  if (out) {
+    putBack(ctx, out, W, H);
+    return;
+  }
+  // No GPU here: run the CSS version of the grade through a copy of the frame.
+  const copy = layer(2, W, H);
+  copy.ctx.drawImage(frame, 0, 0, W, H);
+  putBack(ctx, copy.canvas, W, H, cssGrade(g));
 }
