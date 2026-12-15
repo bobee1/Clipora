@@ -7,6 +7,7 @@ import { requestPersistence } from './storage/db';
 import { warmDownloads } from './platform/downloads';
 import { editor, getPlayhead } from './state/editor';
 import { app } from './state/actions';
+import { getMedia } from './media/library';
 import { player } from './engine/player';
 import { mixProjectAudio } from './export/encode';
 import { STICKERS } from './stickers/library';
@@ -15,6 +16,8 @@ import { cutoutJob } from './state/cutoutActions';
 import { reframeJob } from './state/reframeActions';
 import { faceJob } from './state/retouchActions';
 import { faceStats } from './engine/faces';
+import { processJob, stabilizeJob } from './state/motionActions';
+import { stabilizeAt, stepCount } from './engine/stabilize';
 
 void loadFonts();
 void requestPersistence();
@@ -33,6 +36,13 @@ warmDownloads();
   reframe: reframeJob,
   /** The face-finding job for retouch, and how many frames of a media file have faces. */
   faces: faceJob,
+  /** Stabilize's motion measuring, and the processing job for smooth slow motion and motion blur. */
+  stabilize: stabilizeJob,
+  processing: processJob,
+  stabilizeAt,
+  stepCount,
+  /** A media file's playable address, for tests that read a file's own frames. */
+  mediaUrl: (id: string) => getMedia(id)?.url,
   faceStats,
   /** Every sticker drawn in a grid at time t, as a PNG data URL: for checking the library by eye. */
   stickerSheet: (t: number, moving = true) => {

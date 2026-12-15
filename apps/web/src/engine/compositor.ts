@@ -15,6 +15,7 @@ import {
   sourceTime,
   retouchActive,
   FACE_POINT_NAMES,
+  type Correction,
   type Clip,
   type Project,
 } from '@clipora/core';
@@ -30,6 +31,7 @@ import { drawStickerClip, stickerAspect } from '../stickers/render';
 import { matteAt, mattePicture } from './mattes';
 import { facesAt } from './faces';
 import { retouchPicture, type BodyGuide } from './retouch';
+import { stabilizeAt } from './stabilize';
 import type { MatteFrame } from './segment';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -201,7 +203,9 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
     const css0 = !graded && g ? cssGrade(g) : null;
     // Remove background: the graded picture through its person matte, with the outline behind it.
     const cut = clip.cutout ? cutOut(p, clip, t, img, css0, w, h, k) : null;
-    const shown = cut ?? img;
+    // Stabilize last, on the finished picture, so faces, mattes and keys still line up with the source.
+    const fix = clip.stabilize && clip.kind === 'video' ? stabilizeAt(clip.mediaId, clip.stabilize, sourceTime(clip, t)) : null;
+    const shown = fix ? steadied(cut ?? img, fix, clip, w, h) : (cut ?? img);
     const css = cut ? null : css0;
     const m = maskAt(clip, t - clip.start);
     drawBorder(ctx, clip, m, w, h, k);
@@ -273,6 +277,28 @@ function retouched(clip: Clip, t: number, pic: Picture, w: number, h: number): P
   body ??= { x: 0.5, halfW: 0.3, hipY: 0.6 };
   const out = retouchPicture(pic.el, pic.w, pic.h, w, h, clip.retouch!, faces, body);
   return out ? { el: out, w: out.width, h: out.height } : null;
+}
+
+/**
+ * The picture moved, turned and zoomed by a stabilize correction, w by h pixels (capped). Shifts are shares of the whole
+ * source, so a crop makes them larger shares of the part shown.
+ */
+function steadied(src: CanvasImageSource, fix: Correction, clip: Clip, w: number, h: number): Layer {
+  const s = Math.min(1, MASK_MAX / Math.max(w, h));
+  const W = Math.max(1, Math.round(w * s));
+  const H = Math.max(1, Math.round(h * s));
+  const out = layer(9, W, H);
+  const g = out.ctx;
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.translate(W / 2, H / 2);
+  g.scale(fix.zoom, fix.zoom);
+  g.translate((fix.dx / (clip.crop?.w ?? 1)) * W, (fix.dy / (clip.crop?.h ?? 1)) * H);
+  g.rotate(fix.rot);
+  g.scale(fix.scale, fix.scale);
+  g.drawImage(src, -W / 2, -H / 2, W, H);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  return out.canvas;
 }
 
 /** Outline directions: unit steps around a circle, drawn at full and half reach so thick outlines stay solid. */

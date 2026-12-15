@@ -46,6 +46,7 @@ import { MaskSection } from './MaskPanel';
 import { ChromaSection } from './ChromaPanel';
 import { CutoutSection } from './CutoutPanel';
 import { ReframeSection } from './ReframePanel';
+import { MotionBlurSection, SmoothSection, StabilizeSection } from './MotionPanel';
 import { RetouchSection } from './RetouchPanel';
 import { BackgroundEditor, BackgroundSection, FrameSection } from './FramePanel';
 import { Fragment, useEffect, useState } from 'react';
@@ -655,6 +656,8 @@ export function Inspector() {
             )}
             <TransformSection c={clip} t={t} />
             {(clip.kind === 'video' || clip.kind === 'image') && <FrameSection c={clip} />}
+            {clip.kind === 'video' && <StabilizeSection key={'st' + clip.id} c={clip} />}
+            {clip.kind === 'video' && <MotionBlurSection key={'mb' + clip.id} c={clip} />}
             {(clip.kind === 'video' || clip.kind === 'image') && <ReframeSection key={clip.id} c={clip} />}
             {(clip.kind === 'image' || clip.kind === 'color' || clip.kind === 'text') && <DurationSection c={clip} />}
             <BackgroundSection c={clip} />
@@ -682,7 +685,12 @@ export function Inspector() {
         )}
         {clip && (active === 'effect' || active === 'adjust') && isLayerKind(clip.kind) && <DurationSection c={clip} />}
         {clip && active === 'audio' && <AudioSection c={clip} t={t} />}
-        {clip && active === 'speed' && <SpeedSection c={clip} t={t} />}
+        {clip && active === 'speed' && (
+          <>
+            <SpeedSection c={clip} t={t} />
+            <SmoothSection key={'sm' + clip.id} c={clip} />
+          </>
+        )}
       </div>
     </section>
   );

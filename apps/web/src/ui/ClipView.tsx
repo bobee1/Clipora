@@ -1,3 +1,4 @@
+import { useProcessJob, useStabilizeJob } from '../state/motionActions';
 import { memo, useMemo } from 'react';
 import { ANIMATED_PROPS, animById, beatTimes, curveById, sourceTime, voiceById, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
 import { getMedia } from '../media/library';
@@ -226,6 +227,8 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
   const m = getMedia(clip.mediaId);
   const showWave = clip.kind === 'audio' || (clip.kind === 'video' && m?.audio && !p.track.muted && !clip.muted);
   const rev = useReverseJob((s) => (s.clipId === clip.id ? Math.round(s.progress * 100) : -1));
+  const proc = useProcessJob((s) => (s.clipId === clip.id ? Math.round(s.progress * 100) : -1));
+  const steady = useStabilizeJob((s) => (s.clipId === clip.id ? Math.round(s.progress * 100) : -1));
   const cutting = useCutoutJob((s) => (s.clipId === clip.id ? Math.round(s.progress * 100) : -1));
   const cls = ['clip', clip.kind, p.selected && 'sel', p.dragging && 'dragging', locked && 'locked'].filter(Boolean).join(' ');
   return (
@@ -281,6 +284,31 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
         {cutting >= 0 && (
           <span className="clip-speed rev-progress" aria-label={`Removing background ${cutting}%`}>
             Cutting out {cutting}%
+          </span>
+        )}
+        {clip.stabilize && (
+          <span className="clip-speed" title="Stabilized" aria-label="Stabilized">
+            Stable
+          </span>
+        )}
+        {clip.processed?.smooth && (
+          <span className="clip-speed" title="Smooth slow motion" aria-label="Smooth slow motion">
+            Smooth
+          </span>
+        )}
+        {clip.processed?.blur && (
+          <span className="clip-speed" title="Motion blur" aria-label="Motion blur">
+            Blur
+          </span>
+        )}
+        {steady >= 0 && (
+          <span className="clip-speed rev-progress" aria-label={`Measuring motion ${steady}%`}>
+            Stabilizing {steady}%
+          </span>
+        )}
+        {proc >= 0 && (
+          <span className="clip-speed rev-progress" aria-label={`Processing ${proc}%`}>
+            Processing {proc}%
           </span>
         )}
         {rev >= 0 && (

@@ -1,3 +1,4 @@
+import { FRAME_NUDGE } from '../export/encode';
 import { projectDuration, sourceTime, speedAt, visibleAt, type Clip, type Project } from '@clipora/core';
 import { editor, getPlayhead, onPlayhead, setPlayhead } from '../state/editor';
 import { getMedia } from '../media/library';
@@ -210,7 +211,11 @@ class Player {
         }
       } else {
         if (!v.paused) v.pause();
-        if (!v.seeking && Math.abs(v.currentTime - target) > 0.5 / p.fps) v.currentTime = target;
+        // A small threshold: processed copies can hold several frames per project frame.
+        // Frame times are stored to the microsecond, so a time right on a frame's start can land just before it and
+        // show the frame before. A nudge well under any frame's length always lands inside the wanted frame.
+        const at = Math.min(target + FRAME_NUDGE, end);
+        if (!v.seeking && Math.abs(v.currentTime - at) > 1e-4) v.currentTime = at;
       }
     }
     for (const [id, v] of this.videos) {

@@ -3,7 +3,7 @@ import type { MediaAsset, Project } from '@clipora/core';
 /** Local storage for projects and their media, in the browser's IndexedDB. */
 
 const DB_NAME = 'clipora';
-const VERSION = 4;
+const VERSION = 5;
 
 export interface ProjectRecord {
   id: string;
@@ -45,6 +45,15 @@ export interface FaceRecord {
   frames: [number, number[][]][];
 }
 
+/** How the camera moved in one video, for stabilize: per measured step, its index and [dx, dy, turn, log zoom]. */
+export interface MotionRecord {
+  id: string;
+  fps: number;
+  aspect: number;
+  exact?: boolean;
+  steps: [number, number[]][];
+}
+
 export interface MediaRecord {
   id: string;
   asset: MediaAsset;
@@ -66,6 +75,7 @@ function open(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('templates')) db.createObjectStore('templates', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('mattes')) db.createObjectStore('mattes', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('faces')) db.createObjectStore('faces', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('motion')) db.createObjectStore('motion', { keyPath: 'id' });
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -89,7 +99,7 @@ function wrap<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-async function store(name: 'projects' | 'media' | 'templates' | 'mattes' | 'faces', mode: IDBTransactionMode): Promise<IDBObjectStore> {
+async function store(name: 'projects' | 'media' | 'templates' | 'mattes' | 'faces' | 'motion', mode: IDBTransactionMode): Promise<IDBObjectStore> {
   const db = await open();
   return db.transaction(name, mode).objectStore(name);
 }
@@ -133,6 +143,7 @@ async function dropLinks(id: string): Promise<void> {
       await wrap(s.delete(m.id));
       await deleteMatteRecord(m.id);
       await deleteFaceRecord(m.id);
+      await deleteMotionRecord(m.id);
     }
   }
 }
@@ -187,6 +198,7 @@ export async function unlinkMedia(id: string, projectId: string): Promise<void> 
     await wrap(s.delete(id));
     await deleteMatteRecord(id);
     await deleteFaceRecord(id);
+    await deleteMotionRecord(id);
   }
 }
 
@@ -221,4 +233,16 @@ export async function requestPersistence(): Promise<void> {
   } catch {
     /* not available */
   }
+}
+
+export async function getMotionRecord(id: string): Promise<MotionRecord | undefined> {
+  return wrap((await store('motion', 'readonly')).get(id) as IDBRequest<MotionRecord | undefined>);
+}
+
+export async function putMotionRecord(rec: MotionRecord): Promise<void> {
+  await wrap((await store('motion', 'readwrite')).put(rec));
+}
+
+export async function deleteMotionRecord(id: string): Promise<void> {
+  await wrap((await store('motion', 'readwrite')).delete(id));
 }

@@ -7,6 +7,7 @@ import type { ClipVoice } from './audio';
 import type { ClipCutout } from './cutout';
 import type { ClipReframe } from './reframe';
 import type { ClipRetouch } from './retouch';
+import type { ClipMotionBlur, ClipProcessed, SmoothMode, StabilizeLevel } from './motion';
 
 export type Id = string;
 
@@ -195,6 +196,14 @@ export interface Clip {
   reframe?: ClipReframe;
   /** Retouch: face and body touch-ups, each 0 to 100. */
   retouch?: ClipRetouch;
+  /** Stabilize: takes the camera's shake out, at this level. Video. */
+  stabilize?: StabilizeLevel;
+  /** Smooth slow motion: draws in-between frames when the clip is slowed. Video. */
+  smooth?: SmoothMode;
+  /** Motion blur on moving things. Video. */
+  motionBlur?: ClipMotionBlur;
+  /** Set while the clip plays a processed copy (smooth slow motion, motion blur): where it came from. */
+  processed?: ClipProcessed;
   /** Adjust sliders that differ from 0. Video, pictures and adjustment layers. */
   adjust?: Partial<Record<AdjustKey, Animated>>;
   /** The part of the source picture that is kept. Video and pictures. */

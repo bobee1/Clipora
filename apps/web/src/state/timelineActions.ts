@@ -306,6 +306,10 @@ export async function toggleReverse(): Promise<void> {
     return;
   }
   if (reverseJob.get().phase === 'working') return;
+  if (c0.processed) {
+    toast('Turn off smooth slow-mo and motion blur first, then reverse');
+    return;
+  }
   const from = c0.inPoint;
   const to = sourceTime(c0, clipEnd(c0));
   if (c0.reversed) {

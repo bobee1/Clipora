@@ -137,6 +137,9 @@ interface AnyMuxer {
   finalize(): void;
 }
 
+/** Added to a seek so a time right on a frame's start shows that frame and not the one before it (see player). */
+export const FRAME_NUDGE = 2e-4;
+
 function makeMuxer(
   container: Container,
   video: { mux: VideoChoice['mux']; width: number; height: number; fps: number } | null,
@@ -377,7 +380,7 @@ class ExportSource implements FrameSource {
       if (c.kind !== 'video' || !visibleAt(p, c, t)) continue;
       const v = await this.video(c);
       // Outside the clip (during a transition) the source may run out: hold its first or last frame.
-      if (v) jobs.push(seekExact(v, Math.max(0, Math.min(sourceTime(c, t), Math.max(0, v.duration - 0.001)))));
+      if (v) jobs.push(seekExact(v, Math.max(0, Math.min(sourceTime(c, t) + FRAME_NUDGE, Math.max(0, v.duration - 0.001)))));
     }
     await Promise.all(jobs);
   }
