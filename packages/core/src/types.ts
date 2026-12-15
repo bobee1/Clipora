@@ -1,5 +1,6 @@
 /** Clipora project model. Times are in seconds unless a name says otherwise. */
 
+import type { ClipCaption } from './captions';
 import type { ClipMask, MaskKey } from './mask';
 import type { ClipChroma } from './chroma';
 import type { SpeedCurve } from './speed';
@@ -117,6 +118,8 @@ export interface TextStyle {
   glowColor: string;
   /** Bends the lines into an arc: positive arches up, negative dips down, 0 is straight. -100 to 100. */
   curve: number;
+  /** Captions: the word being spoken is drawn in this colour; null is off. */
+  highlight: string | null;
 }
 
 export type TextCase = 'none' | 'upper' | 'lower' | 'title';
@@ -172,6 +175,8 @@ export interface Clip {
   fadeOut: number;
   text?: TextStyle;
   color?: string;
+  /** Set on a text clip that is a caption. */
+  caption?: ClipCaption;
   /** For sticker clips: which sticker and how it moves. */
   sticker?: ClipSticker;
   /** Set on a clip whose media is a reversed copy: the original media and source range, to undo the reverse. */

@@ -137,8 +137,10 @@ function Ruler({ zoom, fps, scrollLeft, width, onSeekStart }: { zoom: number; fp
 function TrackHead({ row, index, counts }: { row: Row; index: number; counts: { overlay: number; audio: number; effect: number } }) {
   const t = row.track;
   void index;
+  // A track that holds only captions is called that.
+  const captions = useEditor((s) => s.project.clips.some((c) => c.trackId === t.id) && s.project.clips.every((c) => c.trackId !== t.id || !!c.caption));
   const label =
-    t.kind === 'main' ? 'Main' : t.kind === 'overlay' ? `Overlay ${counts.overlay}` : t.kind === 'effect' ? `Effect ${counts.effect}` : `Audio ${counts.audio}`;
+    t.kind === 'main' ? 'Main' : captions ? 'Captions' : t.kind === 'overlay' ? `Overlay ${counts.overlay}` : t.kind === 'effect' ? `Effect ${counts.effect}` : `Audio ${counts.audio}`;
   const Icon = t.kind === 'main' ? IconVideoTrack : t.kind === 'overlay' ? IconLayers : t.kind === 'effect' ? IconEffects : IconAudio;
   const toggle = (k: 'locked' | 'hidden' | 'muted') =>
     edit((d) => {

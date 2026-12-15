@@ -3511,3 +3511,75 @@ img.export-preview {
   flex: 1;
   white-space: nowrap;
 }
+
+/* Captions */
+.captions-asset {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.check-row input {
+  accent-color: var(--accent);
+}
+.caption-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 46vh;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+.caption-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 8px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+.caption-row.now {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.caption-row.sel {
+  border-color: var(--accent);
+}
+.caption-row textarea {
+  min-height: 34px;
+  resize: vertical;
+  font-size: 12px;
+}
+.caption-time {
+  background: none;
+  border: 0;
+  color: var(--text-2);
+  font: 11px/1.2 ui-monospace, monospace;
+  cursor: pointer;
+  padding: 4px 0;
+  align-self: start;
+}
+.caption-time:hover {
+  color: var(--accent);
+}
+.caption-tools {
+  grid-column: 2;
+  display: flex;
+  gap: 6px;
+}
+.caption-shift {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.kf-hint + .toggle-head {
+  margin-top: 14px;
+}

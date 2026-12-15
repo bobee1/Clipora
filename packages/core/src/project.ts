@@ -75,6 +75,7 @@ export function defaultText(content = 'Your text'): TextStyle {
     glow: 0,
     glowColor: '#ff4f73',
     curve: 0,
+    highlight: null,
   };
 }
 

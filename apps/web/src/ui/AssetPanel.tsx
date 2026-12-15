@@ -25,6 +25,7 @@ import { AdjustTab, FiltersTab } from './GradePanel';
 import { EffectsTab } from './EffectsPanel';
 import { StickersTab } from './StickersPanel';
 import { LayoutTab } from './LayoutPanel';
+import { CaptionsAsset } from './CaptionsPanel';
 
 const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.Element; step?: number }[] = [
   { id: 'media', label: 'Media', icon: IconMedia },
@@ -287,6 +288,7 @@ function TextTab() {
           );
         })}
       </div>
+      <CaptionsAsset />
     </div>
   );
 }

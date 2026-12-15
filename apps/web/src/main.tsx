@@ -7,6 +7,7 @@ import { requestPersistence } from './storage/db';
 import { warmDownloads } from './platform/downloads';
 import { editor, getPlayhead } from './state/editor';
 import { app } from './state/actions';
+import { captionJob, captionsFromWords, speechProbe } from './state/speechActions';
 import { getMedia } from './media/library';
 import { player } from './engine/player';
 import { mixProjectAudio } from './export/encode';
@@ -44,6 +45,10 @@ warmDownloads();
   /** A media file's playable address, for tests that read a file's own frames. */
   mediaUrl: (id: string) => getMedia(id)?.url,
   faceStats,
+  /** Captions: the auto-caption job, and the step after the speech model, for tests that bring their own words. */
+  captions: captionJob,
+  captionsFromWords,
+  speechProbe: (bytes: number[]) => speechProbe(Uint8Array.from(bytes)),
   /** Every sticker drawn in a grid at time t, as a PNG data URL: for checking the library by eye. */
   stickerSheet: (t: number, moving = true) => {
     const cols = 10, cell = 120;

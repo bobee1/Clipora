@@ -122,7 +122,15 @@ export function layoutText(ctx: Ctx2D, s: TextStyle, k: number): TextLayout {
  * Draws text centred on (0,0). `reveal` (0 to 1) draws only the first share of the letters, for typing animations;
  * the layout stays that of the whole text so nothing shifts as letters appear.
  */
-export function drawText(ctx: Ctx2D, s: TextStyle, k: number, L: TextLayout = layoutText(ctx, s, k), reveal = 1): void {
+export function drawText(
+  ctx: Ctx2D,
+  s: TextStyle,
+  k: number,
+  L: TextLayout = layoutText(ctx, s, k),
+  reveal = 1,
+  /** Part of the text, [start, end) in the typed content, to draw again in the highlight colour. */
+  mark: [number, number] | null = null,
+): void {
   const total = L.glyphs ? L.glyphs.length : L.lines.reduce((n, l) => n + [...l].length, 0);
   const shown = reveal >= 1 ? total : Math.floor(total * Math.max(0, reveal) + 1e-9);
   if (shown <= 0) return;
@@ -225,6 +233,49 @@ export function drawText(ctx: Ctx2D, s: TextStyle, k: number, L: TextLayout = la
   ctx.fillStyle = s.color;
   pass('fill');
   ctx.restore();
+
+  if (mark && s.highlight && reveal >= 1) {
+    ctx.save();
+    ctx.fillStyle = s.highlight;
+    // Glyph and line positions count letters without the line breaks; the mark counts them.
+    let off = 0;
+    if (L.glyphs) {
+      ctx.textAlign = 'center';
+      setSpacing(ctx, 0);
+      let g = 0;
+      L.lines.forEach((line, i) => {
+        const chars = [...line];
+        chars.forEach((_, j) => {
+          const at = off + j;
+          const gl = L.glyphs![g++];
+          if (gl && at >= mark[0] && at < mark[1]) {
+            ctx.save();
+            ctx.translate(gl.x, gl.y);
+            ctx.rotate(gl.rot);
+            ctx.fillText(gl.ch, 0, 0);
+            ctx.restore();
+          }
+        });
+        off += chars.length + (i < L.lines.length - 1 ? 1 : 0);
+      });
+    } else {
+      ctx.textAlign = 'left';
+      setSpacing(ctx, spacing);
+      L.lines.forEach((line, i) => {
+        const chars = [...line];
+        const a = Math.max(mark[0] - off, 0);
+        const b = Math.min(mark[1] - off, chars.length);
+        if (b > a) {
+          const ink = L.widths[i]! - spacing;
+          const x0 = s.align === 'left' ? left : s.align === 'right' ? right - ink : -ink / 2;
+          const before = a > 0 ? ctx.measureText(chars.slice(0, a).join('')).width : 0;
+          ctx.fillText(chars.slice(a, b).join(''), x0 + before, top + i * L.lineHeight);
+        }
+        off += chars.length + 1;
+      });
+    }
+    ctx.restore();
+  }
 
   if (s.underline && !L.glyphs) {
     ctx.fillStyle = s.color;

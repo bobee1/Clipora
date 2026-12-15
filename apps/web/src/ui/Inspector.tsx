@@ -48,6 +48,8 @@ import { CutoutSection } from './CutoutPanel';
 import { ReframeSection } from './ReframePanel';
 import { MotionBlurSection, SmoothSection, StabilizeSection } from './MotionPanel';
 import { RetouchSection } from './RetouchPanel';
+import { CaptionListSection } from './CaptionsPanel';
+import { styleTargets } from '../state/captionActions';
 import { BackgroundEditor, BackgroundSection, FrameSection } from './FramePanel';
 import { Fragment, useEffect, useState } from 'react';
 import { promptDialog } from './dialogs';
@@ -394,19 +396,25 @@ function ToggleHead({ title, on, set }: { title: string; on: boolean; set: (on: 
 function TextSection({ c }: { c: Clip }) {
   const s = c.text!;
   const setStyle = (patch: Partial<TextStyle>) =>
-    edit(
-      withClip(c.id, (cc) => {
-        cc.text = { ...cc.text!, ...patch };
-        if (patch.content !== undefined) cc.name = patch.content.split('\n')[0]!.slice(0, 40) || 'Text';
-      }),
-    );
+    edit((d) => {
+      const cc = clipById(d, c.id);
+      if (!cc?.text) return false;
+      // A caption's look reaches its whole set unless that is switched off; its words stay its own.
+      const { content, ...look } = patch;
+      for (const x of styleTargets(d, cc)) x.text = { ...x.text!, ...look };
+      if (content !== undefined) {
+        cc.text = { ...cc.text, content };
+        cc.name = content.split('\n')[0]!.slice(0, 40) || 'Text';
+      }
+    });
   /** The apply function for one field, for sliders and colour pickers. */
   const tf =
     <K extends keyof TextStyle>(key: K) =>
-    (d: Project, v: TextStyle[K]) =>
-      withClip(c.id, (cc) => {
-        cc.text = { ...cc.text!, [key]: v };
-      })(d);
+    (d: Project, v: TextStyle[K]) => {
+      const cc = clipById(d, c.id);
+      if (!cc?.text) return false;
+      for (const x of styleTargets(d, cc)) x.text = { ...x.text!, [key]: v };
+    };
   const [content, setContent] = useState(s.content);
   useEffect(() => setContent(s.content), [s.content, c.id]);
   const otherTexts = useEditor((st) => st.project.clips.filter((x) => x.kind === 'text' && x.id !== c.id).length);
@@ -596,6 +604,7 @@ function tabsFor(c: Clip): TabDef[] {
     case 'text':
       return [
         { id: 'text', label: 'Text' },
+        ...(c.caption ? [{ id: 'captions', label: 'Captions' }] : []),
         { id: 'anim', label: 'Animation' },
         { id: 'video', label: 'Basic' },
       ];
@@ -672,6 +681,7 @@ export function Inspector() {
           </>
         )}
         {clip && active === 'text' && clip.text && <TextSection c={clip} />}
+        {clip && active === 'captions' && clip.caption && <CaptionListSection c={clip} />}
         {clip && active === 'anim' && <AnimationSection key={clip.id} c={clip} />}
         {clip && active === 'adjust' && <AdjustSection c={clip} t={t} />}
         {clip && active === 'effect' && <EffectSection c={clip} />}
