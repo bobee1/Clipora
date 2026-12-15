@@ -13,3 +13,4 @@ export * from './speed';
 export * from './audio';
 export * from './frame';
 export * from './export';
+export * from './layout';

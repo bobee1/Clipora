@@ -9,7 +9,7 @@ import {
 } from '@clipora/core';
 import { createStore, useStore } from './createStore';
 
-export type AssetTab = 'media' | 'audio' | 'text' | 'stickers' | 'effects' | 'transitions' | 'filters' | 'adjust';
+export type AssetTab = 'media' | 'audio' | 'text' | 'stickers' | 'effects' | 'transitions' | 'filters' | 'adjust' | 'layout';
 
 export interface EditorState {
   project: Project;

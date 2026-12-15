@@ -373,3 +373,9 @@ export const IconKeyboard = (p: P) => (
     <path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" />
   </I>
 );
+export const IconLayout = (p: P) => (
+  <I {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M12 4v16M12 12h9" />
+  </I>
+);

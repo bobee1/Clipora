@@ -9,6 +9,7 @@ import {
   IconAudio,
   IconEffects,
   IconFilter,
+  IconLayout,
   IconMedia,
   IconPlus,
   IconSticker,
@@ -23,6 +24,7 @@ import { TransitionsTab } from './TransitionsPanel';
 import { AdjustTab, FiltersTab } from './GradePanel';
 import { EffectsTab } from './EffectsPanel';
 import { StickersTab } from './StickersPanel';
+import { LayoutTab } from './LayoutPanel';
 
 const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.Element; step?: number }[] = [
   { id: 'media', label: 'Media', icon: IconMedia },
@@ -33,6 +35,7 @@ const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.E
   { id: 'transitions', label: 'Transitions', icon: IconTransition },
   { id: 'filters', label: 'Filters', icon: IconFilter },
   { id: 'adjust', label: 'Adjust', icon: IconAdjust },
+  { id: 'layout', label: 'Layout', icon: IconLayout },
 ];
 
 const COLORS = ['#000000', '#ffffff', '#ff4f73', '#ff9f43', '#ffd84a', '#3ccf91', '#2fb8ff', '#6c5ce7', '#1e2a44', '#3b2b2b', '#c8b9a6', '#7a7f87'];
@@ -332,6 +335,7 @@ export function AssetPanel() {
         {tab === 'transitions' && <TransitionsTab />}
         {tab === 'filters' && <FiltersTab />}
         {tab === 'adjust' && <AdjustTab />}
+        {tab === 'layout' && <LayoutTab />}
         {def.step && <Soon tab={def} />}
       </div>
     </section>

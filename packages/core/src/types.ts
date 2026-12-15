@@ -194,6 +194,27 @@ export interface Clip {
   flipV?: true;
   /** A main track clip's own canvas background; missing uses the project's. */
   background?: Background;
+  /** A line drawn around the clip, following its mask's shape. Video and pictures. */
+  border?: ClipBorder;
+  /** Set when the clip was put in a split screen: which layout, which cell, and the group it shares with others. */
+  layout?: ClipLayout;
+  /** Set when the clip was placed with a picture-in-picture preset. */
+  pip?: { spot: string; size: string; shape: string };
+}
+
+export interface ClipBorder {
+  color: string;
+  /** Thickness in project pixels (short side 1080). */
+  width: number;
+}
+
+export interface ClipLayout {
+  id: string;
+  group: Id;
+  cell: number;
+  gap: number;
+  round: number;
+  fit: 'fill' | 'fit';
 }
 
 /** A crop rectangle as shares of the source picture (0 to 1), with the ratio picked for it. */

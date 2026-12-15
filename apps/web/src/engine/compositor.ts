@@ -21,7 +21,7 @@ import { drawTransition } from './transitions';
 import { cssGrade, gradePicture } from './grade';
 import { keyOnCpu } from './chroma';
 import { effectPass } from './effects';
-import { featherPx, paintMask } from './mask';
+import { featherPx, maskPath, paintMask } from './mask';
 import { drawStickerClip, stickerAspect } from '../stickers/render';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -190,11 +190,36 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
     const img = graded ?? (key ? keyOnCpu(pic.el, w, h, key) : null) ?? pic.el;
     const css = !graded && g ? cssGrade(g) : null;
     const m = maskAt(clip, t - clip.start);
+    drawBorder(ctx, clip, m, w, h, k);
     if (m) drawMasked(ctx, img, css, m, w, h);
     else {
       if (css) ctx.filter = (ctx.filter && ctx.filter !== 'none' ? ctx.filter + ' ' : '') + css;
       ctx.drawImage(img, -w / 2, -h / 2, w, h);
     }
+  }
+  ctx.restore();
+}
+
+/**
+ * A clip's border, drawn before the picture so only the outer half of the line shows. It follows a closed mask's
+ * shape (circle, rectangle, heart, star) and otherwise the clip's box.
+ */
+function drawBorder(ctx: Ctx2D, clip: Clip, m: MaskState | null, w: number, h: number, k: number): void {
+  const b = clip.border;
+  if (!b || b.width <= 0) return;
+  ctx.save();
+  ctx.strokeStyle = b.color;
+  ctx.lineWidth = b.width * k * 2;
+  ctx.lineJoin = 'round';
+  if (m && !m.invert && m.shape !== 'linear' && m.shape !== 'mirror') {
+    ctx.beginPath();
+    ctx.rect(-w / 2 - b.width * k, -h / 2 - b.width * k, w + b.width * k * 2, h + b.width * k * 2);
+    ctx.clip();
+    ctx.translate(m.x * w, m.y * h);
+    ctx.rotate((m.rotation * Math.PI) / 180);
+    ctx.stroke(new Path2D(maskPath(m, Math.min(w, h), 0)));
+  } else {
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
   }
   ctx.restore();
 }

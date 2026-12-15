@@ -3042,3 +3042,184 @@ img.export-preview {
   min-width: 20px;
   text-align: center;
 }
+
+/* ---------- step 17: layouts, picture in picture, borders ---------- */
+.layout-panel {
+  overflow-y: auto;
+}
+.layout-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.layout-tile {
+  display: grid;
+  place-items: center;
+  padding: 7px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  cursor: pointer;
+}
+.layout-tile:hover {
+  border-color: var(--line-2);
+  background: var(--panel-3);
+}
+.layout-tile.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.layout-tile svg rect {
+  fill: var(--panel-3);
+  stroke: var(--text-3);
+  stroke-width: 1;
+}
+.layout-tile.on svg rect {
+  fill: rgba(255, 79, 115, 0.25);
+  stroke: var(--accent);
+}
+.layout-tile svg text {
+  fill: var(--text-2);
+  font: 600 8px var(--mono);
+}
+.layout-active {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  font-size: 12px;
+}
+.pip-spots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  width: 168px;
+  aspect-ratio: 16 / 9;
+  padding: 4px;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+.pip-spot {
+  display: grid;
+  border: 1px dashed transparent;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  padding: 3px;
+}
+.pip-spot:hover {
+  border-color: var(--line-2);
+}
+.pip-spot .pip-dot {
+  width: 22px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--text-3);
+}
+.pip-spot .pip-dot.tl,
+.pip-spot .pip-dot.ml,
+.pip-spot .pip-dot.bl {
+  justify-self: start;
+}
+.pip-spot .pip-dot.tc,
+.pip-spot .pip-dot.mc,
+.pip-spot .pip-dot.bc {
+  justify-self: center;
+}
+.pip-spot .pip-dot.tr,
+.pip-spot .pip-dot.mr,
+.pip-spot .pip-dot.br {
+  justify-self: end;
+}
+.pip-spot .pip-dot.tl,
+.pip-spot .pip-dot.tc,
+.pip-spot .pip-dot.tr {
+  align-self: start;
+}
+.pip-spot .pip-dot.ml,
+.pip-spot .pip-dot.mc,
+.pip-spot .pip-dot.mr {
+  align-self: center;
+}
+.pip-spot .pip-dot.bl,
+.pip-spot .pip-dot.bc,
+.pip-spot .pip-dot.br {
+  align-self: end;
+}
+.pip-spot.on .pip-dot {
+  background: var(--accent);
+}
+.pip-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+}
+.pip-media-btn {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-3) center / cover no-repeat;
+  cursor: pointer;
+}
+.pip-media-btn span {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+}
+.pip-media-btn:hover {
+  border-color: var(--accent);
+}
+.border-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.border-swatch {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line-2);
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+}
+.border-swatch.on {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.border-swatch.custom {
+  background: conic-gradient(#ff4f73, #ffd84a, #3ccf91, #2fb8ff, #6c5ce7, #ff4f73);
+  overflow: hidden;
+}
+.border-swatch.custom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+/* Nine tabs: tighter so they all fit in the left panel at common widths. */
+.asset-tab {
+  padding: 6px 2px 7px;
+  font-size: 10.5px;
+  min-width: 34px;
+}
