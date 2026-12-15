@@ -13,6 +13,8 @@ import { STICKERS } from './stickers/library';
 import { drawSticker } from './stickers/render';
 import { cutoutJob } from './state/cutoutActions';
 import { reframeJob } from './state/reframeActions';
+import { faceJob } from './state/retouchActions';
+import { faceStats } from './engine/faces';
 
 void loadFonts();
 void requestPersistence();
@@ -29,6 +31,9 @@ warmDownloads();
   cutout: cutoutJob,
   /** The auto reframe job. */
   reframe: reframeJob,
+  /** The face-finding job for retouch, and how many frames of a media file have faces. */
+  faces: faceJob,
+  faceStats,
   /** Every sticker drawn in a grid at time t, as a PNG data URL: for checking the library by eye. */
   stickerSheet: (t: number, moving = true) => {
     const cols = 10, cell = 120;

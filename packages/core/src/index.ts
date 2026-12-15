@@ -17,3 +17,4 @@ export * from './layout';
 export * from './template';
 export * from './cutout';
 export * from './reframe';
+export * from './retouch';

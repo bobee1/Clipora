@@ -1,0 +1,341 @@
+/**
+ * The retouch pass, on WebGL2: reshapes faces and bodies by moving where each pixel is read from, then works on the
+ * skin, eyes and teeth. Faces come in as points (see FACE_POINTS) in the picture's own shares; without faces the
+ * skin tools work on all skin-coloured parts of the picture. One small GL canvas is shared and must be used at once.
+ */
+import { FACE_POINT_NAMES, MAX_FACES, type ClipRetouch } from '@clipora/core';
+
+const N_POINTS = FACE_POINT_NAMES.length;
+const P = Object.fromEntries(FACE_POINT_NAMES.map((n, i) => [n, i])) as Record<(typeof FACE_POINT_NAMES)[number], number>;
+
+const VERT = `#version 300 es
+in vec2 a_pos;
+out vec2 v_uv;
+void main() {
+  v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}`;
+
+const pt = (name: keyof typeof P) => `u_pts[i * ${N_POINTS} + ${P[name]}] * u_res`;
+
+const FRAG = `#version 300 es
+precision highp float;
+#define MAX_FACES ${MAX_FACES}
+#define NP ${N_POINTS}
+uniform sampler2D u_tex;
+uniform vec2 u_res;
+uniform int u_faces;
+uniform vec2 u_pts[${MAX_FACES * N_POINTS}];
+uniform float u_smooth, u_even, u_shine, u_circles, u_teeth, u_eyes, u_slim, u_jaw, u_big, u_nose, u_body, u_legs;
+uniform float u_bodyX, u_bodyW, u_legY;
+uniform float u_radius;
+in vec2 v_uv;
+out vec4 outColor;
+
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+// Content at c shows at m; pixels within R of c move with it, fading out at R.
+vec2 shift(vec2 p, vec2 c, vec2 m, float R) {
+  vec2 d = p - c;
+  float dd = dot(d, d);
+  float R2 = R * R;
+  if (dd >= R2) return p;
+  vec2 mc = m - c;
+  float k = (R2 - dd) / (R2 - dd + dot(mc, mc));
+  return p - k * k * mc;
+}
+// Grows (a > 0) or shrinks (a < 0) what lies within R of c.
+vec2 lens(vec2 p, vec2 c, float R, float a) {
+  vec2 d = p - c;
+  float dd = dot(d, d);
+  float R2 = R * R;
+  if (dd >= R2) return p;
+  return c + d * (1.0 - a * (1.0 - dd / R2));
+}
+// 1 inside an ellipse at c with half-axes ax (along dir) and ay, fading over the outer part.
+float ellipse(vec2 p, vec2 c, vec2 dir, float ax, float ay, float soft) {
+  vec2 d = p - c;
+  vec2 q = vec2(dot(d, dir), dot(d, vec2(-dir.y, dir.x))) / vec2(max(ax, 1.0), max(ay, 1.0));
+  return 1.0 - smoothstep(1.0 - soft, 1.0, length(q));
+}
+float skin(vec3 c) {
+  float cb = 0.5 - 0.1687 * c.r - 0.3313 * c.g + 0.5 * c.b;
+  float cr = 0.5 + 0.5 * c.r - 0.4187 * c.g - 0.0813 * c.b;
+  float a = smoothstep(0.27, 0.31, cb) * (1.0 - smoothstep(0.50, 0.54, cb));
+  float b = smoothstep(0.50, 0.53, cr) * (1.0 - smoothstep(0.68, 0.72, cr));
+  return a * b * smoothstep(0.08, 0.16, luma(c));
+}
+vec3 at(vec2 p) { return texture(u_tex, p / u_res).rgb; }
+
+void main() {
+  vec2 p = v_uv * u_res;
+  vec2 q = p;
+  // Body: narrower around the person's middle, legs stretched below the hips.
+  if (u_body > 0.0 && u_bodyW > 1.0) {
+    float dx = q.x - u_bodyX;
+    float t = dx / u_bodyW;
+    if (abs(t) < 1.0) q.x = u_bodyX + dx * (1.0 + u_body * 0.2 * (1.0 - t * t));
+  }
+  if (u_legs > 0.0 && q.y > u_legY) q.y = u_legY + (q.y - u_legY) * (1.0 - u_legs * 0.16);
+  // Faces: slimmer cheeks, a narrower jaw, bigger eyes and a smaller nose.
+  for (int i = 0; i < MAX_FACES; i++) {
+    if (i >= u_faces) break;
+    vec2 cl = ${pt('cheekLeft')}, cr = ${pt('cheekRight')};
+    vec2 jl = ${pt('jawLeft')}, jr = ${pt('jawRight')};
+    vec2 nose = ${pt('noseTip')}, chin = ${pt('chin')};
+    float fw = max(length(cr - cl), 4.0);
+    if (u_slim > 0.0) {
+      vec2 a = mix(cl, jl, 0.5), b = mix(cr, jr, 0.5);
+      // The contour moves in; the reach stops short of the mouth so it keeps its shape.
+      q = shift(q, a, a + normalize(nose - a) * fw * u_slim * 0.07, fw * 0.3);
+      q = shift(q, b, b + normalize(nose - b) * fw * u_slim * 0.07, fw * 0.3);
+    }
+    if (u_jaw > 0.0) {
+      q = shift(q, jl, jl + normalize(chin - jl) * fw * u_jaw * 0.07, fw * 0.24);
+      q = shift(q, jr, jr + normalize(chin - jr) * fw * u_jaw * 0.07, fw * 0.24);
+    }
+    if (u_big > 0.0) {
+      vec2 a1 = ${pt('eyeAInner')}, a2 = ${pt('eyeAOuter')};
+      vec2 b1 = ${pt('eyeBInner')}, b2 = ${pt('eyeBOuter')};
+      q = lens(q, mix(a1, a2, 0.5), length(a2 - a1) * 1.35, u_big * 0.32);
+      q = lens(q, mix(b1, b2, 0.5), length(b2 - b1) * 1.35, u_big * 0.32);
+    }
+    if (u_nose > 0.0) {
+      vec2 n1 = ${pt('noseLeft')}, n2 = ${pt('noseRight')};
+      q = lens(q, mix(nose, mix(n1, n2, 0.5), 0.5), length(n2 - n1) * 1.15, -u_nose * 0.28);
+    }
+  }
+  vec4 src = texture(u_tex, q / u_res);
+  vec3 c = src.rgb;
+
+  // Where the face tools may work: the face (or, with no faces known, the whole picture), minus eyes and mouth.
+  float face = u_faces > 0 ? 0.0 : 1.0;
+  float features = 0.0;
+  float circles = 0.0, teeth = 0.0, eyes = 0.0;
+  for (int i = 0; i < MAX_FACES; i++) {
+    if (i >= u_faces) break;
+    vec2 cl = ${pt('cheekLeft')}, cr = ${pt('cheekRight')};
+    vec2 top = ${pt('forehead')}, chin = ${pt('chin')};
+    vec2 dir = normalize(cr - cl + vec2(1e-4, 0.0));
+    float fw = length(cr - cl);
+    vec2 fc = mix(mix(cl, cr, 0.5), mix(top, chin, 0.5), 0.5);
+    face = max(face, ellipse(q, fc, dir, fw * 0.56, length(chin - top) * 0.62, 0.35));
+    vec2 down = vec2(-dir.y, dir.x);
+    if (dot(down, chin - top) < 0.0) down = -down;
+    for (int e = 0; e < 2; e++) {
+      vec2 i1 = e == 0 ? ${pt('eyeAInner')} : ${pt('eyeBInner')};
+      vec2 o1 = e == 0 ? ${pt('eyeAOuter')} : ${pt('eyeBOuter')};
+      vec2 t1 = e == 0 ? ${pt('eyeATop')} : ${pt('eyeBTop')};
+      vec2 b1 = e == 0 ? ${pt('eyeABottom')} : ${pt('eyeBBottom')};
+      vec2 ec = mix(i1, o1, 0.5);
+      float ew = length(o1 - i1);
+      vec2 ed = normalize(o1 - i1 + vec2(1e-4, 0.0));
+      float eh = max(length(b1 - t1) * 0.65, ew * 0.18);
+      float eye = ellipse(q, ec, ed, ew * 0.58, eh, 0.4);
+      eyes = max(eyes, eye);
+      features = max(features, ellipse(q, ec, ed, ew * 0.7, eh * 1.6, 0.5));
+      circles = max(circles, ellipse(q, ec + down * ew * 0.6, ed, ew * 0.72, ew * 0.36, 0.6));
+    }
+    vec2 ml = ${pt('mouthLeft')}, mr = ${pt('mouthRight')};
+    vec2 mt = ${pt('mouthTop')}, mb = ${pt('mouthBottom')};
+    vec2 md = normalize(mr - ml + vec2(1e-4, 0.0));
+    float mh = length(mb - mt) * 0.55;
+    teeth = max(teeth, ellipse(q, mix(mix(ml, mr, 0.5), mix(mt, mb, 0.5), 0.5), md, length(mr - ml) * 0.5, mh, 0.3));
+    features = max(features, ellipse(q, mix(ml, mr, 0.5), md, length(mr - ml) * 0.7, max(mh, fw * 0.05) * 2.2, 0.5));
+  }
+  float sk = skin(c);
+  float area = sk * face * (1.0 - features);
+
+  if (u_smooth > 0.0 && area > 0.0) {
+    // Edge-keeping blur: neighbours that differ a lot (edges, freckles' outlines) count for less.
+    vec3 sum = c;
+    float wsum = 1.0;
+    for (int r = 1; r <= 4; r++) {
+      float rad = u_radius * float(r) / 4.0;
+      for (int k = 0; k < 8; k++) {
+        float a = float(k) * 0.785398 + float(r) * 0.4;
+        vec3 n = at(q + vec2(cos(a), sin(a)) * rad);
+        vec3 d = n - c;
+        float w = exp(-dot(d, d) * 30.0);
+        sum += n * w;
+        wsum += w;
+      }
+    }
+    c = mix(c, sum / wsum, min(1.0, u_smooth * area * 1.05));
+  }
+  if (u_even > 0.0 && area > 0.0) {
+    vec3 wide = vec3(0.0);
+    for (int k = 0; k < 12; k++) {
+      float a = float(k) * 0.5236;
+      wide += at(q + vec2(cos(a), sin(a)) * u_radius * 3.0);
+    }
+    wide /= 12.0;
+    vec3 even = wide - luma(wide) + luma(c);
+    c = mix(c, clamp(even, 0.0, 1.0), u_even * area * 0.75);
+  }
+  if (u_shine > 0.0) {
+    float hl = smoothstep(0.6, 0.95, luma(c)) * max(sk, smoothstep(0.75, 1.0, luma(c)) * face * 0.6) * face;
+    c = mix(c, c * 0.8 + vec3(0.04, 0.02, 0.0), hl * u_shine);
+  }
+  if (u_circles > 0.0 && circles > 0.0) {
+    float w = circles * u_circles;
+    vec3 lifted = c + (1.0 - c) * 0.22 + 0.03;
+    c = mix(c, mix(lifted, vec3(luma(lifted)), 0.15), w * 0.85);
+  }
+  if (u_teeth > 0.0 && teeth > 0.0) {
+    float bright = smoothstep(0.22, 0.5, luma(c));
+    float notLips = 1.0 - smoothstep(0.1, 0.22, c.r - c.g);
+    float w = teeth * bright * notLips * u_teeth;
+    vec3 white = vec3(min(1.0, luma(c) * 1.18 + 0.06)) * vec3(0.98, 1.0, 1.03);
+    c = mix(c, clamp(white, 0.0, 1.0), w * 0.8);
+  }
+  if (u_eyes > 0.0 && eyes > 0.0) {
+    vec3 pop = clamp((c - 0.5) * 1.3 + 0.5 + 0.05, 0.0, 1.0);
+    c = mix(c, pop, eyes * u_eyes * 0.8);
+  }
+  outColor = vec4(c * src.a, src.a);
+}`;
+
+type GLCanvas = OffscreenCanvas | HTMLCanvasElement;
+interface GLState {
+  canvas: GLCanvas;
+  gl: WebGL2RenderingContext;
+  tex: WebGLTexture;
+  loc: Record<string, WebGLUniformLocation | null>;
+}
+
+let state: GLState | null | undefined;
+
+function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader {
+  const s = gl.createShader(type)!;
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('retouch shader: ' + gl.getShaderInfoLog(s));
+  return s;
+}
+
+const AMOUNTS = {
+  smooth: 'u_smooth',
+  even: 'u_even',
+  shine: 'u_shine',
+  circles: 'u_circles',
+  teeth: 'u_teeth',
+  eyes: 'u_eyes',
+  slim: 'u_slim',
+  jaw: 'u_jaw',
+  bigEyes: 'u_big',
+  nose: 'u_nose',
+  body: 'u_body',
+  legs: 'u_legs',
+} as const;
+
+function init(): GLState | null {
+  try {
+    const canvas: GLCanvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(2, 2) : document.createElement('canvas');
+    const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }) as WebGL2RenderingContext | null;
+    if (!gl) return null;
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG));
+    gl.bindAttribLocation(prog, 0, 'a_pos');
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('retouch program: ' + gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    const loc: Record<string, WebGLUniformLocation | null> = {};
+    for (const n of ['u_tex', 'u_res', 'u_faces', 'u_pts', 'u_bodyX', 'u_bodyW', 'u_legY', 'u_radius', ...Object.values(AMOUNTS)]) loc[n] = gl.getUniformLocation(prog, n);
+    gl.uniform1i(loc.u_tex!, 0);
+    return { canvas, gl, tex, loc };
+  } catch (e) {
+    console.warn('Retouch is not available here:', e);
+    return null;
+  }
+}
+
+export function retouchOnGpu(): boolean {
+  if (state === undefined) state = init();
+  return !!state;
+}
+
+/** Where the body is, as shares of the picture: its middle and half width across, and the hip line down. */
+export interface BodyGuide {
+  x: number;
+  halfW: number;
+  hipY: number;
+}
+
+const MAX_SIDE = 2048;
+const pts = new Float32Array(MAX_FACES * N_POINTS * 2);
+
+/**
+ * Retouches a picture into the shared GL canvas at about outW x outH. Faces are in shares of this picture.
+ * Returns null when WebGL2 isn't available or the picture can't be read.
+ */
+export function retouchPicture(
+  src: CanvasImageSource,
+  srcW: number,
+  srcH: number,
+  outW: number,
+  outH: number,
+  r: ClipRetouch,
+  faces: Float32Array[],
+  body: BodyGuide,
+): GLCanvas | null {
+  if (state === undefined) state = init();
+  if (!state || !srcW || !srcH) return null;
+  const s = state;
+  const { gl, loc } = s;
+  const f = Math.min(1, srcW / Math.max(1, outW), srcH / Math.max(1, outH));
+  let w = Math.max(1, Math.round(outW * f));
+  let h = Math.max(1, Math.round(outH * f));
+  const cap = Math.min(1, MAX_SIDE / Math.max(w, h));
+  w = Math.max(1, Math.round(w * cap));
+  h = Math.max(1, Math.round(h * cap));
+  if (s.canvas.width !== w) s.canvas.width = w;
+  if (s.canvas.height !== h) s.canvas.height = h;
+  try {
+    gl.bindTexture(gl.TEXTURE_2D, s.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src as TexImageSource);
+  } catch {
+    return null;
+  }
+  gl.viewport(0, 0, w, h);
+  gl.uniform2f(loc.u_res!, w, h);
+  const n = Math.min(MAX_FACES, faces.length);
+  pts.fill(0);
+  for (let i = 0; i < n; i++) pts.set(faces[i]!.subarray(0, N_POINTS * 2), i * N_POINTS * 2);
+  gl.uniform1i(loc.u_faces!, n);
+  gl.uniform2fv(loc.u_pts!, pts);
+  for (const [k, u] of Object.entries(AMOUNTS)) gl.uniform1f(loc[u]!, (r[k as keyof ClipRetouch] ?? 0) / 100);
+  gl.uniform1f(loc.u_bodyX!, body.x * w);
+  gl.uniform1f(loc.u_bodyW!, body.halfW * w);
+  gl.uniform1f(loc.u_legY!, body.hipY * h);
+  // The blur reaches a set share of the face (or of the picture, with no faces), so it looks the same at any size.
+  let radius = Math.min(w, h) * 0.012;
+  if (n) {
+    const c = P.cheekLeft * 2;
+    const d = P.cheekRight * 2;
+    let fw = 0;
+    for (let i = 0; i < n; i++) {
+      const fa = faces[i]!;
+      fw = Math.max(fw, Math.hypot((fa[d]! - fa[c]!) * w, (fa[d + 1]! - fa[c + 1]!) * h));
+    }
+    radius = fw * 0.06;
+  }
+  gl.uniform1f(loc.u_radius!, Math.max(1, Math.min(radius, 24)));
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  return s.canvas;
+}

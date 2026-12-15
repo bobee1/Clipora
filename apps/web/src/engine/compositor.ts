@@ -13,6 +13,8 @@ import {
   backgroundFor,
   matteIndex,
   sourceTime,
+  retouchActive,
+  FACE_POINT_NAMES,
   type Clip,
   type Project,
 } from '@clipora/core';
@@ -26,6 +28,9 @@ import { effectPass } from './effects';
 import { featherPx, maskPath, paintMask } from './mask';
 import { drawStickerClip, stickerAspect } from '../stickers/render';
 import { matteAt, mattePicture } from './mattes';
+import { facesAt } from './faces';
+import { retouchPicture, type BodyGuide } from './retouch';
+import type { MatteFrame } from './segment';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -160,7 +165,7 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
   if ((clip.kind === 'video' || clip.kind === 'image') && !raw) return;
   const box = clipBox(p, clip, t, raw);
   if (box.opacity <= 0 || box.w <= 0 || box.h <= 0 || box.wipe <= 0) return;
-  const pic = raw && clip.crop ? cropped(clip, raw) : raw;
+  const pic0 = raw && clip.crop ? cropped(clip, raw) : raw;
   ctx.save();
   ctx.globalAlpha = box.opacity;
   ctx.translate(box.cx * k, box.cy * k);
@@ -185,7 +190,9 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
     const scale = box.w / Math.max(1, baseSize(p, clip, null).w);
     ctx.scale(scale, scale);
     drawText(ctx, clip.text, k, undefined, box.reveal);
-  } else if (pic) {
+  } else if (pic0) {
+    // Retouch first, on the picture itself, so grading, keys and cut-outs see the touched-up face.
+    const pic = (retouchActive(clip.retouch) && retouched(clip, t, pic0, w, h)) || pic0;
     const g = gradeAt(clip, t - clip.start);
     const key = chromaAt(clip);
     const graded = g || key ? gradePicture(pic.el, pic.w, pic.h, w, h, g, t, key) : null;
@@ -205,6 +212,67 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
     }
   }
   ctx.restore();
+}
+
+const NOSE = FACE_POINT_NAMES.indexOf('noseTip') * 2;
+const CHEEK_L = FACE_POINT_NAMES.indexOf('cheekLeft') * 2;
+const CHEEK_R = FACE_POINT_NAMES.indexOf('cheekRight') * 2;
+const CHIN = FACE_POINT_NAMES.indexOf('chin') * 2;
+const TOP = FACE_POINT_NAMES.indexOf('forehead') * 2;
+
+/** The person's middle, width and hip line from a matte, in shares of the whole picture. Kept per matte frame. */
+const bodies = new WeakMap<Uint8Array, BodyGuide | null>();
+function bodyFromMatte(f: MatteFrame): BodyGuide | null {
+  if (bodies.has(f.data)) return bodies.get(f.data)!;
+  let x0 = f.w;
+  let x1 = -1;
+  let y0 = f.h;
+  let y1 = -1;
+  let sx = 0;
+  let n = 0;
+  for (let y = 0; y < f.h; y++) {
+    for (let x = 0; x < f.w; x++) {
+      if (f.data[y * f.w + x]! < 128) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      sx += x;
+      n++;
+    }
+  }
+  const g = n < f.w * f.h * 0.01 ? null : { x: sx / n / f.w, halfW: Math.max(0.05, ((x1 - x0) / f.w) * 0.6), hipY: (y0 + (y1 - y0) * 0.52) / f.h };
+  bodies.set(f.data, g);
+  return g;
+}
+
+/** The clip's picture with its retouch, or null where the GPU pass isn't available. */
+function retouched(clip: Clip, t: number, pic: Picture, w: number, h: number): Picture | null {
+  const st = sourceTime(clip, t);
+  const video = clip.kind === 'video';
+  const c = clip.crop ?? { x: 0, y: 0, w: 1, h: 1 };
+  // Faces and the body guide are kept in shares of the whole source; the picture here is the cropped part.
+  const faces = facesAt(clip.mediaId, st, video).map((f) => {
+    const out = new Float32Array(f.length);
+    for (let i = 0; i < f.length; i += 2) {
+      out[i] = (f[i]! - c.x) / Math.max(1e-6, c.w);
+      out[i + 1] = (f[i + 1]! - c.y) / Math.max(1e-6, c.h);
+    }
+    return out;
+  });
+  const matte = matteAt(clip.mediaId, matteIndex(st, video));
+  let body = matte ? bodyFromMatte(matte) : null;
+  if (!body && faces.length) {
+    const f = faces[0]!;
+    const fw = Math.hypot(f[CHEEK_R]! - f[CHEEK_L]!, f[CHEEK_R + 1]! - f[CHEEK_L + 1]!);
+    const fh = Math.abs(f[CHIN + 1]! - f[TOP + 1]!);
+    body = { x: f[NOSE]!, halfW: Math.max(0.12, fw * 1.6), hipY: Math.min(0.92, f[CHIN + 1]! + fh * 2.6) };
+  } else if (body) {
+    body = { x: (body.x - c.x) / c.w, halfW: body.halfW / c.w, hipY: (body.hipY - c.y) / c.h };
+  }
+  body ??= { x: 0.5, halfW: 0.3, hipY: 0.6 };
+  const out = retouchPicture(pic.el, pic.w, pic.h, w, h, clip.retouch!, faces, body);
+  return out ? { el: out, w: out.width, h: out.height } : null;
 }
 
 /** Outline directions: unit steps around a circle, drawn at full and half reach so thick outlines stay solid. */

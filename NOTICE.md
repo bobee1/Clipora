@@ -10,3 +10,12 @@ Clipora bundles these open-source parts with the app. Their licences ask that th
 - Licence: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
 
 The files are shipped unchanged.
+
+## MediaPipe Face Mesh
+
+- Package: `@mediapipe/face_mesh` (script, WebAssembly files and the face mesh model)
+- Used for: finding faces for retouch, which runs on the user's device
+- Copyright Google LLC
+- Licence: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+
+The files are shipped unchanged.

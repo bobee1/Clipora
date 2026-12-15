@@ -1,0 +1,115 @@
+import { useEffect } from 'react';
+import { needsFaces, RETOUCH_ITEMS, RETOUCH_PRESETS, retouchPresetOf, type Clip, type RetouchGroup } from '@clipora/core';
+import { useEditor } from '../state/editor';
+import { facesLoading, facesMissing, processFaces, retouchAll, setRetouchValue, shouldFindFaces, stopFaces, useFaceJob, useRetouchPreset } from '../state/retouchActions';
+import { faceFinderFailed, faceStats } from '../engine/faces';
+import { retouchOnGpu } from '../engine/retouch';
+import { SliderField } from './controls';
+
+const GROUPS: { id: RetouchGroup; title: string }[] = [
+  { id: 'skin', title: 'Skin and features' },
+  { id: 'shape', title: 'Face shape' },
+  { id: 'body', title: 'Body' },
+];
+
+/** The inspector's Retouch tab: one-tap looks, then skin, face shape and body amounts. */
+export function RetouchSection({ c }: { c: Clip }) {
+  useEditor((s) => s.mediaVersion);
+  const job = useFaceJob((s) => (s.clipId === c.id ? Math.round(s.progress * 100) : -1));
+  const r = c.retouch ?? {};
+  const preset = retouchPresetOf(c.retouch);
+  const wantsFaces = needsFaces(c.retouch);
+  const failed = faceFinderFailed();
+  const loading = facesLoading(c);
+  const missing = job < 0 && !loading ? (facesMissing(c)?.length ?? 0) : 0;
+  const stats = faceStats(c.mediaId);
+  const noFace = !missing && job < 0 && stats.frames > 0 && stats.withFaces === 0;
+
+  // Face tools find the faces by themselves the first time they're used, as long as nobody stopped it.
+  useEffect(() => {
+    if (job < 0 && shouldFindFaces(c)) void processFaces(c.id);
+  }, [c, job, missing]);
+
+  if (!retouchOnGpu()) {
+    return (
+      <div className="insp-section">
+        <p className="kf-hint">Retouch needs WebGL2, which this browser doesn't offer.</p>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="insp-section">
+        <h4>Looks</h4>
+        <div className="retouch-looks" role="group" aria-label="Retouch looks">
+          <button type="button" className={'retouch-look' + (!c.retouch ? ' on' : '')} aria-pressed={!c.retouch} onClick={() => useRetouchPreset(c.id, null)}>
+            None
+          </button>
+          {RETOUCH_PRESETS.map((p) => (
+            <button key={p.id} type="button" className={'retouch-look' + (preset === p.id ? ' on' : '')} aria-pressed={preset === p.id} onClick={() => useRetouchPreset(c.id, p.id)}>
+              {p.name}
+            </button>
+          ))}
+        </div>
+        {job >= 0 && (
+          <div className="cutout-work" data-testid="face-progress">
+            <div className="cutout-bar" role="progressbar" aria-label="Finding faces" aria-valuemin={0} aria-valuemax={100} aria-valuenow={job}>
+              <span style={{ width: job + '%' }} />
+            </div>
+            <div className="cutout-work-row">
+              <span>Finding faces {job}%</span>
+              <button type="button" className="btn small" onClick={stopFaces}>
+                Stop
+              </button>
+            </div>
+          </div>
+        )}
+        {failed && (
+          <p className="kf-hint" data-testid="face-unavailable">
+            The face finder couldn't load here, so dark circles, teeth, eyes and face shape have nothing to work on. Skin and body tools still work.
+          </p>
+        )}
+        {!failed && wantsFaces && job < 0 && missing > 0 && !shouldFindFaces(c) && !loading && (
+          <div className="cutout-work">
+            <p className="kf-hint">{c.kind === 'image' ? 'The faces in this photo are not found yet.' : 'Part of this clip has not been looked at for faces yet.'}</p>
+            <button type="button" className="btn small" onClick={() => void processFaces(c.id)}>
+              Find faces
+            </button>
+          </div>
+        )}
+        {noFace && wantsFaces && (
+          <p className="kf-hint" data-testid="no-face">
+            No face was found in this clip, so only the skin and body tools change it.
+          </p>
+        )}
+      </div>
+      {GROUPS.map((g) => (
+        <div className="insp-section" key={g.id}>
+          <h4>{g.title}</h4>
+          {RETOUCH_ITEMS.filter((i) => i.group === g.id).map((i) => (
+            <SliderField
+              key={i.key}
+              label={i.label}
+              value={r[i.key] ?? 0}
+              min={0}
+              max={100}
+              step={1}
+              disabled={i.face && failed && !(r[i.key] ?? 0)}
+              apply={(d, v) => setRetouchValue(d, c.id, i.key, v)}
+            />
+          ))}
+        </div>
+      ))}
+      <div className="insp-section">
+        <div className="tr-actions">
+          <button className="btn" onClick={() => retouchAll(c.id)}>
+            Apply to all
+          </button>
+          <button className="btn" disabled={!c.retouch} onClick={() => useRetouchPreset(c.id, null)}>
+            Reset
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}

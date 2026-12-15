@@ -6,6 +6,7 @@ import type { SpeedCurve } from './speed';
 import type { ClipVoice } from './audio';
 import type { ClipCutout } from './cutout';
 import type { ClipReframe } from './reframe';
+import type { ClipRetouch } from './retouch';
 
 export type Id = string;
 
@@ -192,6 +193,8 @@ export interface Clip {
   cutout?: ClipCutout;
   /** Auto reframe: filled to the canvas and moved to follow its subject. */
   reframe?: ClipReframe;
+  /** Retouch: face and body touch-ups, each 0 to 100. */
+  retouch?: ClipRetouch;
   /** Adjust sliders that differ from 0. Video, pictures and adjustment layers. */
   adjust?: Partial<Record<AdjustKey, Animated>>;
   /** The part of the source picture that is kept. Video and pictures. */

@@ -3470,3 +3470,31 @@ img.export-preview {
   font-size: 13px;
   color: var(--text-2);
 }
+
+/* ---------- step 21: retouch ---------- */
+.retouch-looks {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.retouch-look {
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+.retouch-look:hover {
+  color: var(--text);
+}
+.retouch-look.on {
+  border-color: var(--accent);
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.insp-body .retouch-looks + .cutout-work,
+.insp-body .retouch-looks ~ .kf-hint {
+  margin-top: 10px;
+}

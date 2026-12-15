@@ -1,6 +1,7 @@
 import { uid, type MediaAsset, type MediaKind } from '@clipora/core';
 import { bumpMedia } from '../state/editor';
 import { dropMatte, loadMatte } from '../engine/mattes';
+import { dropFaces, loadFaces } from '../engine/faces';
 
 /** What the editor keeps in memory for each imported file. */
 export interface RuntimeMedia {
@@ -41,6 +42,7 @@ export function clearLibrary(): void {
     if (m.strip) URL.revokeObjectURL(m.strip.url);
     m.image?.close();
     dropMatte(m.asset.id);
+    dropFaces(m.asset.id);
   }
   lib.clear();
   bumpMedia();
@@ -53,6 +55,7 @@ export function removeFromLibrary(id: string): void {
   if (m.strip) URL.revokeObjectURL(m.strip.url);
   m.image?.close();
   dropMatte(id);
+  dropFaces(id);
   lib.delete(id);
   bumpMedia();
 }
@@ -174,7 +177,10 @@ export async function loadMedia(asset: MediaAsset, blob: Blob): Promise<RuntimeM
   const m: RuntimeMedia = { asset, blob, url: URL.createObjectURL(blob), audioState: 'none' };
   lib.set(asset.id, m);
   bumpMedia();
-  if (asset.kind === 'image' || asset.kind === 'video') void loadMatte(asset.id);
+  if (asset.kind === 'image' || asset.kind === 'video') {
+    void loadMatte(asset.id);
+    void loadFaces(asset.id);
+  }
   try {
     if (asset.kind === 'image') {
       m.image = await createImageBitmap(blob);

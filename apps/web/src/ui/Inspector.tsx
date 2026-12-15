@@ -46,6 +46,7 @@ import { MaskSection } from './MaskPanel';
 import { ChromaSection } from './ChromaPanel';
 import { CutoutSection } from './CutoutPanel';
 import { ReframeSection } from './ReframePanel';
+import { RetouchSection } from './RetouchPanel';
 import { BackgroundEditor, BackgroundSection, FrameSection } from './FramePanel';
 import { Fragment, useEffect, useState } from 'react';
 import { promptDialog } from './dialogs';
@@ -566,6 +567,7 @@ function tabsFor(c: Clip): TabDef[] {
         { id: 'video', label: 'Video' },
         { id: 'anim', label: 'Animation' },
         { id: 'adjust', label: 'Adjust' },
+        { id: 'retouch', label: 'Retouch' },
         { id: 'mask', label: 'Mask' },
         { id: 'cutout', label: 'Cutout' },
         { id: 'audio', label: 'Audio' },
@@ -576,6 +578,7 @@ function tabsFor(c: Clip): TabDef[] {
         { id: 'video', label: 'Picture' },
         { id: 'anim', label: 'Animation' },
         { id: 'adjust', label: 'Adjust' },
+        { id: 'retouch', label: 'Retouch' },
         { id: 'mask', label: 'Mask' },
         { id: 'cutout', label: 'Cutout' },
       ];
@@ -669,6 +672,7 @@ export function Inspector() {
         {clip && active === 'anim' && <AnimationSection key={clip.id} c={clip} />}
         {clip && active === 'adjust' && <AdjustSection c={clip} t={t} />}
         {clip && active === 'effect' && <EffectSection c={clip} />}
+        {clip && active === 'retouch' && <RetouchSection key={clip.id} c={clip} />}
         {clip && active === 'mask' && <MaskSection c={clip} t={t} />}
         {clip && active === 'cutout' && (
           <>
