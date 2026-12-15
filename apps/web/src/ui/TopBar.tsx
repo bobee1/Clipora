@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useEditor } from '../state/editor';
 import { closeProject, renameProject, useApp } from '../state/actions';
-import { Logo, IconBack, IconCheck, IconExport } from './icons';
+import { Logo, IconBack, IconCheck, IconExport, IconKeyboard } from './icons';
+import { withKeys } from './shortcuts';
 
-export function TopBar({ onExport }: { onExport: () => void }) {
+export function TopBar({ onExport, onShortcuts }: { onExport: () => void; onShortcuts: () => void }) {
   const name = useEditor((s) => s.project.name);
   const storageOk = useApp((s) => s.storageOk);
   const [val, setVal] = useState(name);
@@ -39,7 +40,10 @@ export function TopBar({ onExport }: { onExport: () => void }) {
         )}
       </span>
       <div className="grow" />
-      <button className="btn primary" onClick={onExport}>
+      <button className="icon-btn" aria-label="Keyboard shortcuts" title={withKeys('Keyboard shortcuts', 'sheet')} onClick={onShortcuts}>
+        <IconKeyboard size={18} />
+      </button>
+      <button className="btn primary" onClick={onExport} title={withKeys('Export', 'export')}>
         <IconExport size={16} /> Export
       </button>
     </header>

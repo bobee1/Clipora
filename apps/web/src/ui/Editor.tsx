@@ -1,18 +1,7 @@
-import { toggleBeatAtPlayhead } from '../state/audioActions';
 import { useEffect, useRef, useState } from 'react';
-import { clipEnd, projectDuration } from '@clipora/core';
-import { editor, getPlayhead, redo, select, toast, undo } from '../state/editor';
-import { deleteSelection, duplicateSelection, importFiles, saveNow, selectAll, splitAtPlayhead } from '../state/actions';
-import { player } from '../engine/player';
-import { soundClipAt } from '../state/audioActions';
-import {
-  addMarkerAtPlayhead,
-  copySelection,
-  cutSelection,
-  deleteToPlayhead,
-  pasteClipboard,
-  rippleDeleteSelection,
-} from '../state/timelineActions';
+import { importFiles } from '../state/actions';
+import { findShortcut, sheetStore, useSheetOpen } from './shortcuts';
+import { ShortcutSheet } from './ShortcutSheet';
 import { TopBar } from './TopBar';
 import { AssetPanel } from './AssetPanel';
 import { Player } from './Player';
@@ -32,20 +21,10 @@ function isTyping(t: EventTarget | null): boolean {
   return !!inp && !['range', 'checkbox', 'radio', 'button', 'color'].includes(inp.type);
 }
 
-/** Every clip edge, for jumping the playhead with the up and down arrows. */
-function edges(): number[] {
-  const p = editor.get().project;
-  const set = new Set<number>([0]);
-  for (const c of p.clips) {
-    set.add(+c.start.toFixed(4));
-    set.add(+clipEnd(c).toFixed(4));
-  }
-  for (const m of p.markers ?? []) set.add(+m.t.toFixed(4));
-  return [...set].sort((a, b) => a - b);
-}
-
 export function Editor() {
   const [exporting, setExporting] = useState(false);
+  const sheet = useSheetOpen();
+  const setSheet = (open: boolean) => sheetStore.set({ open });
   const [dropping, setDropping] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const [tlH, setTlH] = useState(() => {
@@ -53,62 +32,21 @@ export function Editor() {
     return v >= 160 ? v : 300;
   });
 
-  // Keyboard shortcuts.
+  // Keyboard shortcuts: one map, in shortcuts.ts.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (exporting || document.querySelector('.modal-back')) return;
+      if (exporting || sheet || document.querySelector('.modal-back')) return;
       if (isTyping(e.target)) return;
-      const mod = e.ctrlKey || e.metaKey;
-      const k = e.key.toLowerCase();
-      const fps = editor.get().project.fps;
-      const step = (d: number) => {
-        player.pause();
-        player.seek(Math.max(0, Math.min(projectDuration(editor.get().project), getPlayhead() + d)));
-      };
-      let handled = true;
-      if (k === ' ' && !mod) {
-        // A focused button would also get the Space press; leave form controls alone.
-        player.toggle();
-      } else if (mod && k === 'z' && !e.shiftKey) undo();
-      else if (mod && ((k === 'z' && e.shiftKey) || k === 'y')) redo();
-      else if (mod && k === 'b') splitAtPlayhead();
-      else if (mod && k === 'd') duplicateSelection();
-      else if (mod && k === 'a') selectAll();
-      else if (mod && k === 'c') copySelection();
-      else if (mod && k === 'x') cutSelection();
-      else if (mod && k === 'v') pasteClipboard();
-      else if (!mod && k === 'q') deleteToPlayhead('left');
-      else if (!mod && k === 'w') deleteToPlayhead('right');
-      else if (!mod && e.shiftKey && (k === 'delete' || k === 'backspace')) rippleDeleteSelection();
-      else if (mod && k === 's') {
-        void saveNow().then(() => toast('Saved in this browser'));
-      } else if (!mod && (k === 'delete' || k === 'backspace')) deleteSelection();
-      else if (k === 'arrowleft') step(e.shiftKey ? -1 : -1 / fps);
-      else if (k === 'arrowright') step(e.shiftKey ? 1 : 1 / fps);
-      else if (k === 'arrowup' || k === 'arrowdown') {
-        const t = getPlayhead();
-        const all = edges();
-        const next = k === 'arrowdown' ? all.find((x) => x > t + 1e-3) : [...all].reverse().find((x) => x < t - 1e-3);
-        if (next !== undefined) {
-          player.pause();
-          player.seek(next);
-        }
-      } else if (k === 'home') step(-1e9);
-      else if (k === 'end') step(1e9);
-      else if (k === 'escape') select([]);
-      else if (mod && k === 'e') setExporting(true);
-      else if (!mod && k === 'm') {
-        // M marks a beat on a selected clip with sound, and otherwise drops a marker on the timeline.
-        const sel = editor.get().selection;
-        if (sel.length === 1 && soundClipAt(editor.get().project, getPlayhead())) toggleBeatAtPlayhead();
-        else addMarkerAtPlayhead();
-      }
-      else handled = false;
-      if (handled) e.preventDefault();
+      const sc = findShortcut(e);
+      if (!sc) return;
+      if (sc.id === 'export') setExporting(true);
+      else if (sc.id === 'sheet') setSheet(true);
+      else if (sc.run?.(e) === false) return;
+      e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [exporting]);
+  }, [exporting, sheet]);
 
   // Files dropped anywhere outside the timeline go into the media library and onto the timeline at the playhead.
   useEffect(() => {
@@ -172,7 +110,7 @@ export function Editor() {
 
   return (
     <div className="editor" ref={rootRef}>
-      <TopBar onExport={() => setExporting(true)} />
+      <TopBar onExport={() => setExporting(true)} onShortcuts={() => setSheet(true)} />
       <div className="workspace" style={{ ['--tl-h' as string]: tlH + 'px' }}>
         <div className="upper">
           <AssetPanel />
@@ -191,6 +129,7 @@ export function Editor() {
       </div>
       {exporting && <ExportDialog onClose={() => setExporting(false)} />}
       <CropHost />
+      {sheet && <ShortcutSheet onClose={() => setSheet(false)} />}
       {dropping && <div className="drop-overlay">Drop to add to your project</div>}
     </div>
   );

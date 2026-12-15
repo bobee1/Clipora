@@ -367,3 +367,9 @@ export const IconRotate = (p: P) => (
     <rect x="9" y="10" width="6" height="6" rx="1" />
   </I>
 );
+export const IconKeyboard = (p: P) => (
+  <I {...p}>
+    <rect x="3" y="6" width="18" height="12" rx="2" />
+    <path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" />
+  </I>
+);

@@ -37,7 +37,7 @@ const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.E
 
 const COLORS = ['#000000', '#ffffff', '#ff4f73', '#ff9f43', '#ffd84a', '#3ccf91', '#2fb8ff', '#6c5ce7', '#1e2a44', '#3b2b2b', '#c8b9a6', '#7a7f87'];
 
-function pickFiles(accept: string, onFiles: (f: File[]) => void) {
+export function pickFiles(accept: string, onFiles: (f: File[]) => void) {
   const inp = document.createElement('input');
   inp.type = 'file';
   inp.multiple = true;

@@ -27,6 +27,7 @@ import {
 } from '@clipora/core';
 import { editor, edit, getPlayhead, onPlayhead, toast, useEditor } from '../state/editor';
 import { deleteSelection } from '../state/actions';
+import { keyCaps, openShortcutSheet, shortcutById } from './shortcuts';
 import { getMedia, mediaDuration } from '../media/library';
 import { SpeedSection } from './SpeedPanel';
 import { SoundSwitch, SoundTools } from './AudioPanel';
@@ -44,7 +45,7 @@ import { EffectSection } from './EffectsPanel';
 import { MaskSection } from './MaskPanel';
 import { ChromaSection } from './ChromaPanel';
 import { BackgroundEditor, BackgroundSection, FrameSection } from './FramePanel';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 function usePlayheadTick(): number {
   const [t, setT] = useState(getPlayhead());
@@ -200,17 +201,18 @@ function ProjectPanel() {
       <div className="insp-section">
         <h4>Shortcuts</h4>
         <div className="shortcuts" style={{ marginTop: 8 }}>
-          <span className="kbd">Space</span> Play or pause
-          <span className="kbd">Ctrl B</span> Split at playhead
-          <span className="kbd">Del</span> Delete selected
-          <span className="kbd">Ctrl D</span> Duplicate
-          <span className="kbd">Ctrl Z</span> Undo
-          <span className="kbd">Ctrl Shift Z</span> Redo
-          <span className="kbd">← →</span> Step one frame
-          <span className="kbd">Shift ← →</span> Step one second
-          <span className="kbd">Ctrl + −</span> Zoom timeline
-          <span className="kbd">Ctrl A</span> Select all
+          {['play', 'split', 'delete', 'undo', 'redo', 'copy', 'paste', 'frame-fwd', 'del-left', 'marker'].map((id) => {
+            const sc = shortcutById(id)!;
+            return (
+              <Fragment key={id}>
+                <span className="kbd">{keyCaps(sc.keys[0]!).join(' ')}</span> {sc.label}
+              </Fragment>
+            );
+          })}
         </div>
+        <button className="btn" style={{ marginTop: 10, width: '100%' }} onClick={openShortcutSheet}>
+          All keyboard shortcuts
+        </button>
       </div>
     </>
   );

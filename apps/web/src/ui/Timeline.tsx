@@ -51,6 +51,7 @@ import { canSeparate, separateAudio, soundClipAt, startVoiceover, toggleBeatAtPl
 import { getMedia, mediaDuration } from '../media/library';
 import { player } from '../engine/player';
 import { ClipView } from './ClipView';
+import { timelineCommands, withKeys } from './shortcuts';
 import { currentDrag, endDrag, type DragPayload } from './dnd';
 import { applyTransition, cutsOf, nearestCut, selectTransition } from '../state/transitionActions';
 import { applyFilter } from '../state/gradeActions';
@@ -298,22 +299,14 @@ export function Timeline() {
       }
     };
     el.addEventListener('wheel', onWheel, { passive: false });
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable]')) return;
-      if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
-        e.preventDefault();
-        setZoom(editor.get().zoom * 1.4);
-      } else if ((e.ctrlKey || e.metaKey) && e.key === '-') {
-        e.preventDefault();
-        setZoom(editor.get().zoom / 1.4);
-      }
-    };
-    window.addEventListener('keydown', onKey);
+    timelineCommands.zoomIn = () => setZoom(editor.get().zoom * 1.4);
+    timelineCommands.zoomOut = () => setZoom(editor.get().zoom / 1.4);
+    timelineCommands.fit = () => fit();
     return () => {
       el.removeEventListener('wheel', onWheel);
-      window.removeEventListener('keydown', onKey);
+      timelineCommands.zoomIn = timelineCommands.zoomOut = timelineCommands.fit = undefined;
     };
-  }, [setZoom]);
+  }, [setZoom, fit]);
 
   // Fit the whole project the first time something lands on an empty timeline.
   const hadClips = useRef(project.clips.length > 0);
@@ -641,30 +634,30 @@ export function Timeline() {
   return (
     <section className="timeline" aria-label="Timeline">
       <div className="tl-toolbar">
-        <button className="icon-btn" disabled={!canUndo} onClick={undo} aria-label="Undo" title="Undo (Ctrl Z)">
+        <button className="icon-btn" disabled={!canUndo} onClick={undo} aria-label="Undo" title={withKeys('Undo', 'undo')}>
           <IconUndo />
         </button>
-        <button className="icon-btn" disabled={!canRedo} onClick={redo} aria-label="Redo" title="Redo (Ctrl Shift Z)">
+        <button className="icon-btn" disabled={!canRedo} onClick={redo} aria-label="Redo" title={withKeys('Redo', 'redo')}>
           <IconRedo />
         </button>
         <span className="sep" />
-        <button className="icon-btn" onClick={splitAtPlayhead} disabled={empty} aria-label="Split" title="Split at playhead (Ctrl B)">
+        <button className="icon-btn" onClick={splitAtPlayhead} disabled={empty} aria-label="Split" title={withKeys('Split at the playhead', 'split')}>
           <IconSplit />
         </button>
-        <button className="icon-btn" onClick={() => deleteToPlayhead('left')} disabled={empty} aria-label="Delete left" title="Delete the part before the playhead (Q)">
+        <button className="icon-btn" onClick={() => deleteToPlayhead('left')} disabled={empty} aria-label="Delete left" title={withKeys('Delete the part before the playhead', 'del-left')}>
           <IconDeleteLeft />
         </button>
-        <button className="icon-btn" onClick={() => deleteToPlayhead('right')} disabled={empty} aria-label="Delete right" title="Delete the part after the playhead (W)">
+        <button className="icon-btn" onClick={() => deleteToPlayhead('right')} disabled={empty} aria-label="Delete right" title={withKeys('Delete the part after the playhead', 'del-right')}>
           <IconDeleteRight />
         </button>
-        <button className="icon-btn" onClick={deleteSelection} disabled={!selection.length && !transitionSel && !markerSel} aria-label="Delete" title="Delete (Del). Shift Del closes the gap">
+        <button className="icon-btn" onClick={deleteSelection} disabled={!selection.length && !transitionSel && !markerSel} aria-label="Delete" title={withKeys('Delete', 'delete') + '. Shift Del closes the gap'}>
           <IconTrash />
         </button>
-        <button className="icon-btn" onClick={duplicateSelection} disabled={!selection.length} aria-label="Duplicate" title="Duplicate (Ctrl D)">
+        <button className="icon-btn" onClick={duplicateSelection} disabled={!selection.length} aria-label="Duplicate" title={withKeys('Duplicate', 'duplicate')}>
           <IconCopy />
         </button>
         <span className="sep" />
-        <button className="icon-btn" onClick={() => void freezeFrame()} disabled={empty} aria-label="Freeze frame" title="Freeze the frame under the playhead for 3 seconds">
+        <button className="icon-btn" onClick={() => void freezeFrame()} disabled={empty} aria-label="Freeze frame" title={withKeys('Freeze the frame under the playhead for 3 seconds', 'freeze')}>
           <IconFreeze />
         </button>
         <button
@@ -681,20 +674,20 @@ export function Timeline() {
             Stop
           </button>
         )}
-        <button className="icon-btn" onClick={openCrop} disabled={empty} aria-label="Crop" title="Crop the selected video or photo">
+        <button className="icon-btn" onClick={openCrop} disabled={empty} aria-label="Crop" title={withKeys('Crop the selected video or photo', 'crop')}>
           <IconCrop />
         </button>
-        <button className="icon-btn" onClick={() => flipSelection('h')} disabled={empty} aria-label="Mirror" title="Mirror the selected clip left to right">
+        <button className="icon-btn" onClick={() => flipSelection('h')} disabled={empty} aria-label="Mirror" title={withKeys('Mirror the selected clip left to right', 'mirror')}>
           <IconMirror />
         </button>
-        <button className="icon-btn" onClick={rotateSelection} disabled={empty} aria-label="Rotate 90°" title="Turn the selected clip a quarter turn">
+        <button className="icon-btn" onClick={rotateSelection} disabled={empty} aria-label="Rotate 90°" title={withKeys('Turn the selected clip a quarter turn', 'rotate')}>
           <IconRotate />
         </button>
-        <button className="icon-btn" onClick={addMarkerAtPlayhead} disabled={empty} aria-label="Add marker" title="Add a marker at the playhead (M with nothing selected)">
+        <button className="icon-btn" onClick={addMarkerAtPlayhead} disabled={empty} aria-label="Add marker" title={withKeys('Add a marker at the playhead', 'marker')}>
           <IconMarker />
         </button>
         <span className="sep" />
-        <button className="icon-btn" onClick={() => separateAudio()} disabled={!canSeparateNow} aria-label="Separate audio" title="Separate the video's sound onto its own track">
+        <button className="icon-btn" onClick={() => separateAudio()} disabled={!canSeparateNow} aria-label="Separate audio" title={withKeys("Separate the video's sound onto its own track", 'separate')}>
           <IconSeparate />
         </button>
         <button className="icon-btn" onClick={toggleBeatAtPlayhead} disabled={empty} aria-label="Mark beat" title="Mark a beat at the playhead (M)">
@@ -717,14 +710,14 @@ export function Timeline() {
           className={'icon-btn' + (snapping ? ' on' : '')}
           aria-pressed={snapping}
           aria-label="Snapping"
-          title={snapping ? 'Snapping on (hold Alt while dragging to turn it off)' : 'Snapping off'}
+          title={withKeys(snapping ? 'Snapping on (hold Alt while dragging to turn it off)' : 'Snapping off', 'snap')}
           onClick={() => editor.set({ snapping: !snapping })}
         >
           <IconMagnet />
         </button>
         <span className="sep" />
         <div className="zoom">
-          <button className="icon-btn" aria-label="Zoom out" title="Zoom out (Ctrl −)" onClick={() => setZoom(zoom / 1.4)}>
+          <button className="icon-btn" aria-label="Zoom out" title={withKeys('Zoom out', 'zoom-out')} onClick={() => setZoom(zoom / 1.4)}>
             <IconZoomOut size={16} />
           </button>
           <input
@@ -737,11 +730,11 @@ export function Timeline() {
             style={{ ['--fill' as string]: zoomToSlider(zoom) * 100 + '%' }}
             onChange={(e) => setZoom(sliderToZoom(+e.target.value))}
           />
-          <button className="icon-btn" aria-label="Zoom in" title="Zoom in (Ctrl +)" onClick={() => setZoom(zoom * 1.4)}>
+          <button className="icon-btn" aria-label="Zoom in" title={withKeys('Zoom in', 'zoom-in')} onClick={() => setZoom(zoom * 1.4)}>
             <IconZoomIn size={16} />
           </button>
         </div>
-        <button className="icon-btn" aria-label="Fit the whole video" title="Fit the whole video" onClick={fit}>
+        <button className="icon-btn" aria-label="Fit the whole video" title={withKeys('Fit the whole video', 'zoom-fit')} onClick={fit}>
           <IconFit size={16} />
         </button>
       </div>

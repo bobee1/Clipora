@@ -2986,3 +2986,59 @@ img.export-preview {
     position: static;
   }
 }
+
+/* ---------- step 16: keyboard shortcuts ---------- */
+.modal.shortcut-sheet {
+  width: min(820px, 95vw);
+}
+.sc-groups {
+  columns: 2 340px;
+  column-gap: 26px;
+  margin-top: 12px;
+}
+.sc-group {
+  break-inside: avoid;
+  margin-bottom: 14px;
+}
+.sc-group h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-2);
+}
+.sc-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sc-group li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.sc-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  flex: none;
+}
+.sc-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.sc-or {
+  color: var(--text-2);
+  font-size: 11px;
+  margin: 0 3px;
+}
+.sc-group .kbd {
+  min-width: 20px;
+  text-align: center;
+}
