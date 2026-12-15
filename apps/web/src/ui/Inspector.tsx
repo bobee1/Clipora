@@ -49,6 +49,7 @@ import { ReframeSection } from './ReframePanel';
 import { MotionBlurSection, SmoothSection, StabilizeSection } from './MotionPanel';
 import { RetouchSection } from './RetouchPanel';
 import { CaptionListSection } from './CaptionsPanel';
+import { TemplateSection } from './TextTemplatesPanel';
 import { styleTargets } from '../state/captionActions';
 import { BackgroundEditor, BackgroundSection, FrameSection } from './FramePanel';
 import { Fragment, useEffect, useState } from 'react';
@@ -602,6 +603,12 @@ function tabsFor(c: Clip): TabDef[] {
         { id: 'anim', label: 'Animation' },
       ];
     case 'text':
+      if (c.textTemplate)
+        return [
+          { id: 'template', label: 'Template' },
+          { id: 'anim', label: 'Animation' },
+          { id: 'video', label: 'Basic' },
+        ];
       return [
         { id: 'text', label: 'Text' },
         ...(c.caption ? [{ id: 'captions', label: 'Captions' }] : []),
@@ -681,6 +688,7 @@ export function Inspector() {
           </>
         )}
         {clip && active === 'text' && clip.text && <TextSection c={clip} />}
+        {clip && active === 'template' && clip.textTemplate && <TemplateSection c={clip} />}
         {clip && active === 'captions' && clip.caption && <CaptionListSection c={clip} />}
         {clip && active === 'anim' && <AnimationSection key={clip.id} c={clip} />}
         {clip && active === 'adjust' && <AdjustSection c={clip} t={t} />}

@@ -35,6 +35,7 @@ import {
 } from '../state/editor';
 import { deleteSelection, duplicateSelection, importFiles, splitAtPlayhead } from '../state/actions';
 import { addSticker } from '../state/stickerActions';
+import { addTextTemplate } from '../state/textTemplateActions';
 import {
   addMarkerAtPlayhead,
   deleteToPlayhead,
@@ -595,10 +596,12 @@ export function Timeline() {
       else addFilterLayer(payload.id, t, trackId);
       return;
     }
-    if (payload.type === 'sticker') {
+    if (payload.type === 'sticker' || payload.type === 'textTemplate') {
       const tracks = editor.get().project.tracks;
       const onTrack = target.kind === 'track' && tracks.find((x) => x.id === target.trackId)?.kind === 'overlay' ? target.trackId : undefined;
-      addSticker(payload.id, t, { trackId: onTrack, newTrack: target.kind === 'new-overlay' });
+      const place = { trackId: onTrack, newTrack: target.kind === 'new-overlay' };
+      if (payload.type === 'sticker') addSticker(payload.id, t, place);
+      else addTextTemplate(payload.id, t, place);
       return;
     }
     let clip: Clip;

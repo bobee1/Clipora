@@ -1,4 +1,5 @@
 import { StrictMode } from 'react';
+import { drawTemplate, TEMPLATES } from './texttemplates/library';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { App } from './ui/App';
@@ -64,6 +65,24 @@ warmDownloads();
       const a = s.aspect ?? 1;
       const k = cell * 0.7;
       drawSticker(g, s, t, a >= 1 ? k : k * a, a >= 1 ? k / a : k, moving, s.tint ?? '#fff');
+      g.restore();
+    });
+    return cv.toDataURL('image/png');
+  },
+  /** Every text template drawn at time `t`, as a contact sheet, for checking by eye. */
+  templateSheet: (t: number) => {
+    const cols = 4, cw = 400, ch = 225;
+    const cv = document.createElement('canvas');
+    cv.width = cols * cw;
+    cv.height = Math.ceil(TEMPLATES.length / cols) * ch;
+    const g = cv.getContext('2d')!;
+    g.fillStyle = '#2b2e38';
+    g.fillRect(0, 0, cv.width, cv.height);
+    TEMPLATES.forEach((d, i) => {
+      g.save();
+      g.translate((i % cols) * cw + cw / 2, Math.floor(i / cols) * ch + ch / 2);
+      const k = Math.min((cw * 0.92) / d.w, (ch * 0.86) / d.h);
+      drawTemplate(g, d, { t, dur: d.duration, texts: d.fields.map((f) => f.text), font: d.font, color: d.color, accent: d.accent }, d.w * k, d.h * k);
       g.restore();
     });
     return cv.toDataURL('image/png');

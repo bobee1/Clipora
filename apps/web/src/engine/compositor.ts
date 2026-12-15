@@ -29,6 +29,7 @@ import { keyOnCpu } from './chroma';
 import { effectPass } from './effects';
 import { featherPx, maskPath, paintMask } from './mask';
 import { drawStickerClip, stickerAspect } from '../stickers/render';
+import { drawTemplate, templateById } from '../texttemplates/library';
 import { matteAt, mattePicture } from './mattes';
 import { facesAt } from './faces';
 import { retouchPicture, type BodyGuide } from './retouch';
@@ -70,6 +71,12 @@ function measurer(): CanvasRenderingContext2D {
 
 /** Natural size of a clip before its scale is applied, in project pixels. */
 export function baseSize(p: Project, clip: Clip, pic: { w: number; h: number } | null): { w: number; h: number } {
+  const tpl = clip.textTemplate ? templateById(clip.textTemplate.id) : undefined;
+  if (tpl) {
+    // A template keeps its own shape, sized for the frame's short side and kept inside a narrow frame.
+    const k = Math.min(Math.min(p.width, p.height) / 1080, (p.width * 0.94) / tpl.w);
+    return { w: tpl.w * k, h: tpl.h * k };
+  }
   if (clip.kind === 'text' && clip.text) {
     const L = layoutText(measurer(), clip.text, 1);
     return { w: L.width, h: L.height };
@@ -189,6 +196,12 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
     ctx.fillRect(-w / 2, -h / 2, w, h);
   } else if (clip.kind === 'sticker') {
     drawStickerClip(ctx, clip.sticker, t - clip.start, w, h);
+  } else if (clip.kind === 'text' && clip.text && clip.textTemplate) {
+    const def = templateById(clip.textTemplate.id);
+    if (def) {
+      const tt = clip.textTemplate;
+      drawTemplate(ctx, def, { t: t - clip.start, dur: clip.duration, texts: tt.texts, font: clip.text.font, color: clip.text.color, accent: tt.accent }, w, h);
+    }
   } else if (clip.kind === 'text' && clip.text) {
     const scale = box.w / Math.max(1, baseSize(p, clip, null).w);
     ctx.scale(scale, scale);

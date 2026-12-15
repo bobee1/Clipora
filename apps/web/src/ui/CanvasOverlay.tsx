@@ -301,7 +301,7 @@ export function CanvasOverlay({ width }: { width: number }) {
 
   const openTextEditor = () => {
     if (sel?.kind !== 'text') return;
-    editor.set({ inspectorTab: 'text' });
+    editor.set({ inspectorTab: sel.textTemplate ? 'template' : 'text' });
     setTimeout(() => {
       const ta = document.querySelector<HTMLTextAreaElement>('.inspector textarea');
       ta?.focus();

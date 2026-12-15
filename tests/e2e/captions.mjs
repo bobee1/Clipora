@@ -63,6 +63,7 @@ for (const t of [6.6, 8.0, 9.6, 6.2]) { await seek(t); await keep('t' + t); }
 
 // the panel
 await page.click('.asset-tab:has-text("Text")');
+await page.click('nav[aria-label="Text sections"] button:has-text("Captions")');
 await page.waitForSelector('.captions-asset');
 ok(await page.locator('.captions-asset button:has-text("Generate captions")').count() === 1, 'the Text panel offers Generate captions');
 const srcs = await page.locator('select[aria-label="Caption source"] option').allTextContents();

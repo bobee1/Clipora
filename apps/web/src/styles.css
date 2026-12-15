@@ -3583,3 +3583,62 @@ img.export-preview {
 .kf-hint + .toggle-head {
   margin-top: 14px;
 }
+
+/* ---------- text templates ---------- */
+.tt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tt-tile {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  overflow: hidden;
+  background: #17181c;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.12s;
+}
+.tt-tile canvas {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.04), transparent 60%),
+    #101114;
+}
+.tt-tile:hover,
+.tt-tile:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.tt-name {
+  padding: 5px 8px 6px;
+  font-size: 11.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--panel-2);
+}
+.tt-tile:hover .tt-name,
+.tt-tile:focus-visible .tt-name {
+  color: var(--text);
+}
+.tt-preview {
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  margin-bottom: 12px;
+  background: #101114;
+}
+.tt-field.input {
+  width: 100%;
+  min-height: 0;
+  height: 36px;
+  padding: 8px 10px;
+  line-height: 1.3;
+  resize: vertical;
+  margin-bottom: 8px;
+}

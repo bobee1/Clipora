@@ -26,6 +26,7 @@ import { EffectsTab } from './EffectsPanel';
 import { StickersTab } from './StickersPanel';
 import { LayoutTab } from './LayoutPanel';
 import { CaptionsAsset } from './CaptionsPanel';
+import { TextTemplates } from './TextTemplatesPanel';
 
 const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.Element; step?: number }[] = [
   { id: 'media', label: 'Media', icon: IconMedia },
@@ -242,9 +243,33 @@ function AudioTab() {
   );
 }
 
+type TextNav = 'text' | 'templates' | 'captions';
+const TEXT_NAV: { id: TextNav; label: string }[] = [
+  { id: 'text', label: 'Add text' },
+  { id: 'templates', label: 'Templates' },
+  { id: 'captions', label: 'Captions' },
+];
+/** The Text panel's section, kept while other panels are open. */
+let textNav: TextNav = 'text';
+
 function TextTab() {
+  const [nav, setNavState] = useState<TextNav>(textNav);
+  const setNav = (n: TextNav) => {
+    textNav = n;
+    setNavState(n);
+  };
   return (
-    <div className="asset-content" style={{ padding: 12 }}>
+    <div className="asset-body">
+      <nav className="asset-nav" aria-label="Text sections">
+        {TEXT_NAV.map((n) => (
+          <button key={n.id} className={nav === n.id ? 'on' : ''} aria-pressed={nav === n.id} onClick={() => setNav(n.id)}>
+            {n.label}
+          </button>
+        ))}
+      </nav>
+      <div className="asset-content">
+        {nav === 'text' && (
+          <>
       <button className="btn primary" style={{ width: '100%', marginBottom: 14 }} onClick={() => addText()}>
         <IconPlus size={16} /> Add text
       </button>
@@ -288,7 +313,11 @@ function TextTab() {
           );
         })}
       </div>
-      <CaptionsAsset />
+          </>
+        )}
+        {nav === 'templates' && <TextTemplates />}
+        {nav === 'captions' && <CaptionsAsset />}
+      </div>
     </div>
   );
 }

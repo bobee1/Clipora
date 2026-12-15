@@ -139,6 +139,16 @@ export interface ClipSticker {
   color?: string;
 }
 
+/** A text template from the built-in library: several animated layers drawn by the app, with editable words. */
+export interface ClipTextTemplate {
+  /** Which template in the library. */
+  id: string;
+  /** The template's words, one entry per text field, in the library's order. */
+  texts: string[];
+  /** The template's second colour (bars, boxes, shapes). */
+  accent: string;
+}
+
 export interface Clip {
   id: Id;
   trackId: Id;
@@ -179,6 +189,8 @@ export interface Clip {
   caption?: ClipCaption;
   /** For sticker clips: which sticker and how it moves. */
   sticker?: ClipSticker;
+  /** Set on a text clip made from a text template; its text style gives the font and the main colour. */
+  textTemplate?: ClipTextTemplate;
   /** Set on a clip whose media is a reversed copy: the original media and source range, to undo the reverse. */
   reversed?: { mediaId: Id; inPoint: number };
   /** Set on a still picture made with Freeze frame. */
