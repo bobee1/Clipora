@@ -379,3 +379,19 @@ export const IconLayout = (p: P) => (
     <path d="M12 4v16M12 12h9" />
   </I>
 );
+
+export const IconReplace = (p: P) => (
+  <I {...p}>
+    <rect x="3" y="5" width="10" height="9" rx="2" />
+    <path d="M17 10h2a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-1" />
+    <path d="M15 4l2 2-2 2" />
+    <path d="M10 2.5h5a2 2 0 0 1 2 2V6" />
+  </I>
+);
+
+export const IconTemplate = (p: P) => (
+  <I {...p}>
+    <rect x="3" y="3" width="18" height="18" rx="3" />
+    <path d="M3 9h18M9 9v12" />
+  </I>
+);

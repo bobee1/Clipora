@@ -23,6 +23,8 @@ export interface MediaAsset {
   hasAudio: boolean;
   /** Made by the editor (a reversed copy, a frozen frame): kept out of the media panel. */
   derived?: true;
+  /** A numbered stand-in picture from a template, to be replaced with the user's own media. */
+  placeholder?: true;
   createdAt: number;
 }
 
@@ -200,6 +202,10 @@ export interface Clip {
   layout?: ClipLayout;
   /** Set when the clip was placed with a picture-in-picture preset. */
   pip?: { spot: string; size: string; shape: string };
+  /** In a template: the clip's slot number, from 1, for the user's own media. */
+  slot?: number;
+  /** Set once the user has put their own media in the slot. */
+  slotFilled?: true;
 }
 
 export interface ClipBorder {
@@ -295,6 +301,8 @@ export interface Project {
   mainMagnet?: false;
   /** The frame used as the video's cover picture. Missing uses the first frame. */
   cover?: { t: number };
+  /** Set while the project is a template being filled in. */
+  template?: { name: string };
   createdAt: number;
   updatedAt: number;
 }

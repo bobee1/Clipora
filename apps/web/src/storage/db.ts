@@ -3,7 +3,7 @@ import type { MediaAsset, Project } from '@clipora/core';
 /** Local storage for projects and their media, in the browser's IndexedDB. */
 
 const DB_NAME = 'clipora';
-const VERSION = 1;
+const VERSION = 2;
 
 export interface ProjectRecord {
   id: string;
@@ -12,6 +12,18 @@ export interface ProjectRecord {
   thumb: string;
   updatedAt: number;
 }
+
+/** A template the user saved from one of their projects. Its media are linked under the key 'tpl:' + id. */
+export interface TemplateRecord {
+  id: string;
+  name: string;
+  /** The project, with its video and photo clips numbered as slots. */
+  project: Project;
+  thumb: string;
+  updatedAt: number;
+}
+
+export const templateKey = (id: string) => 'tpl:' + id;
 
 export interface MediaRecord {
   id: string;
@@ -31,8 +43,17 @@ function open(): Promise<IDBDatabase> {
       const db = req.result;
       if (!db.objectStoreNames.contains('projects')) db.createObjectStore('projects', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('media')) db.createObjectStore('media', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('templates')) db.createObjectStore('templates', { keyPath: 'id' });
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      // Another tab opening a newer version: let it upgrade, and reopen on the next call.
+      db.onversionchange = () => {
+        db.close();
+        dbp = null;
+      };
+      resolve(db);
+    };
     req.onerror = () => reject(req.error);
     req.onblocked = () => reject(new Error('Storage is blocked by another tab'));
   });
@@ -46,7 +67,7 @@ function wrap<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-async function store(name: 'projects' | 'media', mode: IDBTransactionMode): Promise<IDBObjectStore> {
+async function store(name: 'projects' | 'media' | 'templates', mode: IDBTransactionMode): Promise<IDBObjectStore> {
   const db = await open();
   return db.transaction(name, mode).objectStore(name);
 }
@@ -75,7 +96,11 @@ export async function putProject(rec: ProjectRecord): Promise<void> {
 
 export async function deleteProject(id: string): Promise<void> {
   await wrap((await store('projects', 'readwrite')).delete(id));
-  // Drop media no other project uses.
+  await dropLinks(id);
+}
+
+/** Takes an owner off every media record, and drops media nothing else uses. */
+async function dropLinks(id: string): Promise<void> {
   const media = await wrap((await store('media', 'readonly')).getAll() as IDBRequest<MediaRecord[]>);
   for (const m of media) {
     if (!m.projects.includes(id)) continue;
@@ -84,6 +109,24 @@ export async function deleteProject(id: string): Promise<void> {
     if (rest.length) await wrap(s.put({ ...m, projects: rest }));
     else await wrap(s.delete(m.id));
   }
+}
+
+export async function listTemplates(): Promise<TemplateRecord[]> {
+  const all = await wrap((await store('templates', 'readonly')).getAll() as IDBRequest<TemplateRecord[]>);
+  return all.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export async function getTemplate(id: string): Promise<TemplateRecord | undefined> {
+  return wrap((await store('templates', 'readonly')).get(id) as IDBRequest<TemplateRecord | undefined>);
+}
+
+export async function putTemplate(rec: TemplateRecord): Promise<void> {
+  await wrap((await store('templates', 'readwrite')).put(rec));
+}
+
+export async function deleteTemplate(id: string): Promise<void> {
+  await wrap((await store('templates', 'readwrite')).delete(id));
+  await dropLinks(templateKey(id));
 }
 
 export async function putMedia(asset: MediaAsset, blob: Blob, projectId: string): Promise<void> {

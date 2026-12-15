@@ -46,6 +46,8 @@ import { MaskSection } from './MaskPanel';
 import { ChromaSection } from './ChromaPanel';
 import { BackgroundEditor, BackgroundSection, FrameSection } from './FramePanel';
 import { Fragment, useEffect, useState } from 'react';
+import { promptDialog } from './dialogs';
+import { saveAsTemplate } from '../state/templateActions';
 
 function usePlayheadTick(): number {
   const [t, setT] = useState(getPlayhead());
@@ -197,6 +199,22 @@ function ProjectPanel() {
             ))}
           </select>
         </Field>
+      </div>
+      <div className="insp-section">
+        <h4>Template</h4>
+        <p className="muted" style={{ margin: '2px 0 8px', fontSize: 12 }}>
+          Keep this edit's text, music, looks and timing, and fill it with other clips next time. Its videos and photos become numbered spots.
+        </p>
+        <button
+          className="btn"
+          style={{ width: '100%' }}
+          onClick={async () => {
+            const name = await promptDialog({ title: 'Save as template', label: 'Template name', value: p.name, action: 'Save' });
+            if (name) await saveAsTemplate(name);
+          }}
+        >
+          Save as template
+        </button>
       </div>
       <div className="insp-section">
         <h4>Shortcuts</h4>

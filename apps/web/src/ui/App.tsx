@@ -2,7 +2,7 @@ import { useEditor } from '../state/editor';
 import { useApp } from '../state/actions';
 import { Home } from './Home';
 import { Editor } from './Editor';
-import { ConfirmHost } from './dialogs';
+import { ConfirmHost, PromptHost } from './dialogs';
 
 function Toast() {
   const toast = useEditor((s) => s.toast);
@@ -32,6 +32,7 @@ export function App() {
       <Toast />
       <Busy />
       <ConfirmHost />
+      <PromptHost />
     </>
   );
 }

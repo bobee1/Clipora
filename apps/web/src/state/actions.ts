@@ -41,7 +41,7 @@ export const useApp = <T>(sel: (s: { screen: 'home' | 'editor'; busy: string | n
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let lastSaved = '';
 
-function thumbnail(p: Project): string {
+export function thumbnail(p: Project): string {
   try {
     const w = 320;
     const h = Math.round((w * p.height) / p.width);
@@ -114,6 +114,17 @@ export async function openProject(id: string): Promise<void> {
   } finally {
     app.set({ busy: null });
   }
+}
+
+/**
+ * Opens a project made outside the editor (from a template) whose media are already in the library, and saves it.
+ */
+export async function openBuiltProject(p: Project): Promise<void> {
+  player.pause();
+  loadProject(p);
+  lastSaved = '';
+  await saveNow();
+  app.set({ screen: 'editor' });
 }
 
 export async function closeProject(): Promise<void> {

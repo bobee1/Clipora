@@ -6,6 +6,7 @@ import { toast } from '../state/editor';
 import { Logo, IconMore, IconPlus, IconSparkle, IconUpload } from './icons';
 import { RatioShape, usePopup } from './controls';
 import { confirmDialog } from './dialogs';
+import { TemplatesSection } from './Templates';
 
 const PICKS: [Ratio, string][] = [
   ['16:9', 'YouTube'],
@@ -102,7 +103,9 @@ export function Home() {
           </div>
         </div>
 
-        <div className="section-title">
+        <TemplatesSection />
+
+        <div className="section-title" style={{ marginTop: 36 }}>
           <h2>Your projects</h2>
           <span className="muted">Saved in this browser</span>
         </div>

@@ -2614,7 +2614,7 @@ input[type='range']::-moz-range-thumb {
 /* ---------- step 14: crop, turn and backgrounds ---------- */
 .frame-tools {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
   margin-top: 8px;
 }
@@ -3222,4 +3222,214 @@ img.export-preview {
   padding: 6px 2px 7px;
   font-size: 10.5px;
   min-width: 34px;
+}
+
+/* ---------- step 18: templates ---------- */
+.tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+}
+.tpl-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  padding: 0;
+}
+.tpl-card:hover,
+.tpl-card:focus-within {
+  border-color: var(--line-2);
+}
+.tpl-card.saved .tpl-open {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  background: none;
+  border: 0;
+  width: 100%;
+}
+.tpl-preview {
+  position: relative;
+  aspect-ratio: 16 / 11;
+  display: grid;
+  place-items: center;
+  background: #0a0a0c;
+  border-bottom: 1px solid var(--line);
+  width: 100%;
+}
+.tpl-frame {
+  position: relative;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  transition: transform 0.2s;
+}
+.tpl-card:hover .tpl-frame {
+  transform: scale(1.04);
+}
+.tpl-dots {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.tpl-dots span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #16171b;
+  font-size: 9px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.tpl-ratio {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(10, 10, 12, 0.7);
+  color: var(--text-2);
+}
+.tpl-meta {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px 12px;
+}
+.tpl-meta b {
+  font-weight: 600;
+}
+.tpl-meta span {
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.tpl-meta .tpl-count {
+  color: var(--text-3);
+  font-size: 11px;
+}
+.tpl-bar {
+  flex: none;
+  border-top: 1px solid var(--line);
+  padding: 8px 10px 10px;
+  background: var(--panel-2);
+}
+.tpl-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.tpl-bar-actions {
+  display: flex;
+  gap: 6px;
+}
+.tpl-slots {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.tpl-slot {
+  position: relative;
+  flex: none;
+  width: 64px;
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text-3);
+  font-size: 10.5px;
+}
+.tpl-slot-thumb {
+  width: 64px;
+  height: 44px;
+  border-radius: 7px;
+  border: 1.5px dashed var(--line-2);
+  background: var(--panel-3) center / cover no-repeat;
+  display: grid;
+  place-items: center;
+}
+.tpl-slot-thumb i {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--text);
+}
+.tpl-slot.filled .tpl-slot-thumb {
+  border-style: solid;
+  border-color: var(--ok);
+}
+.tpl-slot.on .tpl-slot-thumb {
+  border: 2px solid var(--accent);
+}
+.tpl-slot-replace {
+  position: absolute;
+  top: 13px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(10, 10, 12, 0.75);
+  padding: 2px 6px;
+  border-radius: 5px;
+  pointer-events: none;
+}
+.replace-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+  max-height: 46vh;
+  overflow: auto;
+}
+.replace-item {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  background: none;
+  border: 0;
+  text-align: left;
+  color: var(--text-2);
+  font-size: 11px;
+}
+.replace-item .thumb {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-3) center / cover no-repeat;
+}
+.replace-item:hover .thumb {
+  border-color: var(--accent);
+}
+.replace-item .thumb i {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  font-style: normal;
+  font-size: 10px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.replace-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

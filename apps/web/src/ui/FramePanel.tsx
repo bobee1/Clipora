@@ -20,7 +20,8 @@ import { openCrop } from '../state/frameActions';
 import { allMedia } from '../media/library';
 import { PATTERNS, type BackgroundPattern } from '../engine/backgrounds';
 import { ColorField, SliderField } from './controls';
-import { IconCrop, IconFlipV, IconMirror, IconRotate } from './icons';
+import { IconCrop, IconFlipV, IconMirror, IconReplace, IconRotate } from './icons';
+import { openReplace } from '../state/templateActions';
 
 /** Crop, rotate a quarter turn, mirror and flip, for one clip. */
 export function FrameSection({ c }: { c: Clip }) {
@@ -41,6 +42,12 @@ export function FrameSection({ c }: { c: Clip }) {
           <button className={'frame-tool' + (cropped ? ' on' : '')} onClick={openCrop} aria-label="Crop" title="Crop the picture">
             <IconCrop size={20} />
             <span>Crop</span>
+          </button>
+        )}
+        {canCrop && (
+          <button className="frame-tool" onClick={() => openReplace(c.id)} aria-label="Replace" title="Put another video or photo here, keeping timing, look and motion">
+            <IconReplace size={20} />
+            <span>Replace</span>
           </button>
         )}
         <button className="frame-tool" onClick={() => edit((d) => rotateClips(d, [c.id]) > 0)} aria-label="Rotate 90°" title="Turn a quarter turn clockwise">

@@ -6,6 +6,7 @@ import { IconChevronDown, IconFullscreen, IconNextFrame, IconPause, IconPlay, Ic
 import { RatioShape, usePopup } from './controls';
 import { CanvasOverlay } from './CanvasOverlay';
 import { VoiceoverOverlay } from './Voiceover';
+import { TemplateBar } from './Templates';
 
 export function Player() {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -74,6 +75,7 @@ export function Player() {
           )}
         </div>
       </div>
+      <TemplateBar />
       <div className="player-bar">
         <span className="timecode">
           <b ref={tcRef}>00:00:00</b> / {timecode(duration, fps)}
