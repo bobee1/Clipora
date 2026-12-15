@@ -30,6 +30,8 @@ export interface MediaAsset {
   derived?: true;
   /** A numbered stand-in picture from a template, to be replaced with the user's own media. */
   placeholder?: true;
+  /** The sound effect this file was made from, for reusing it. */
+  sfx?: string;
   createdAt: number;
 }
 

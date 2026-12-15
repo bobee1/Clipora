@@ -36,6 +36,7 @@ import {
 import { deleteSelection, duplicateSelection, importFiles, splitAtPlayhead } from '../state/actions';
 import { addSticker } from '../state/stickerActions';
 import { addTextTemplate } from '../state/textTemplateActions';
+import { addSfx } from '../state/sfxActions';
 import {
   addMarkerAtPlayhead,
   deleteToPlayhead,
@@ -594,6 +595,12 @@ export function Timeline() {
       if (target.kind === 'track' && editor.get().project.tracks.find((x) => x.id === target.trackId)?.kind === 'effect') trackId = target.trackId;
       if (payload.type === 'effect') addEffect(payload.id, t, trackId);
       else addFilterLayer(payload.id, t, trackId);
+      return;
+    }
+    if (payload.type === 'sfx') {
+      const tracks = editor.get().project.tracks;
+      const onTrack = target.kind === 'track' && tracks.find((x) => x.id === target.trackId)?.kind === 'audio' ? target.trackId : undefined;
+      void addSfx(payload.id, t, { trackId: onTrack, newTrack: target.kind === 'new-audio' });
       return;
     }
     if (payload.type === 'sticker' || payload.type === 'textTemplate') {

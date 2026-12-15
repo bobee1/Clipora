@@ -27,6 +27,7 @@ import { StickersTab } from './StickersPanel';
 import { LayoutTab } from './LayoutPanel';
 import { CaptionsAsset } from './CaptionsPanel';
 import { TextTemplates } from './TextTemplatesPanel';
+import { SoundEffects } from './SfxPanel';
 
 const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.Element; step?: number }[] = [
   { id: 'media', label: 'Media', icon: IconMedia },
@@ -168,24 +169,38 @@ function MediaTab() {
   );
 }
 
+type AudioNav = 'yours' | 'sfx' | 'samples';
+const AUDIO_NAV: { id: AudioNav; label: string }[] = [
+  { id: 'yours', label: 'Your audio' },
+  { id: 'sfx', label: 'Sound effects' },
+  { id: 'samples', label: 'Sample music' },
+];
+/** The Audio panel's section, kept while other panels are open. */
+let audioNav: AudioNav = 'yours';
+
 function AudioTab() {
   useEditor((s) => s.mediaVersion);
   const clips = useEditor((s) => s.project.clips);
   const used = new Set(clips.map((c) => c.mediaId));
   const items = allMedia().filter((m) => m.asset.kind === 'audio' && !m.asset.derived);
-  const [nav, setNav] = useState<'yours' | 'samples'>('yours');
+  const [nav, setNavState] = useState<AudioNav>(audioNav);
+  const setNav = (n: AudioNav) => {
+    audioNav = n;
+    setNavState(n);
+  };
   return (
     <div className="asset-body">
-      <nav className="asset-nav">
-        <button className={nav === 'yours' ? 'on' : ''} onClick={() => setNav('yours')}>
-          Your audio
-        </button>
-        <button className={nav === 'samples' ? 'on' : ''} onClick={() => setNav('samples')}>
-          Sample music
-        </button>
+      <nav className="asset-nav" aria-label="Audio sections">
+        {AUDIO_NAV.map((n) => (
+          <button key={n.id} className={nav === n.id ? 'on' : ''} aria-pressed={nav === n.id} onClick={() => setNav(n.id)}>
+            {n.label}
+          </button>
+        ))}
       </nav>
       <div className="asset-content">
-        {nav === 'yours' ? (
+        {nav === 'sfx' ? (
+          <SoundEffects />
+        ) : nav === 'yours' ? (
           <>
             <ImportBox accept="audio/*" label="Import audio" hint="Music, voice-over or sound effects." />
             {items.length === 0 && <p className="muted">No audio yet. Video clips keep their own sound.</p>}

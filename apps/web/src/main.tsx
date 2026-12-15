@@ -1,5 +1,7 @@
 import { StrictMode } from 'react';
 import { drawTemplate, TEMPLATES } from './texttemplates/library';
+import { renderSfx, SFX } from './media/sfx';
+import { sfxState } from './state/sfxActions';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { App } from './ui/App';
@@ -9,7 +11,7 @@ import { warmDownloads } from './platform/downloads';
 import { editor, getPlayhead } from './state/editor';
 import { app } from './state/actions';
 import { captionJob, captionsFromWords, speechProbe } from './state/speechActions';
-import { getMedia } from './media/library';
+import { allMedia, getMedia } from './media/library';
 import { player } from './engine/player';
 import { mixProjectAudio } from './export/encode';
 import { STICKERS } from './stickers/library';
@@ -69,6 +71,39 @@ warmDownloads();
     });
     return cv.toDataURL('image/png');
   },
+  /** Loudness, brightness and stereo spread of a sound effect, in tenths of its length, for checks. */
+  sfxStats: async (id: string, fresh = false) => {
+    const b = await renderSfx(id, fresh);
+    const L = b.getChannelData(0), R = b.getChannelData(1);
+    const parts = 10, n = Math.floor(b.length / parts);
+    let peak = 0, side = 0, mid = 0;
+    const rms: number[] = [], zcr: number[] = [];
+    for (let k = 0; k < parts; k++) {
+      let e = 0, z = 0;
+      for (let i = k * n; i < (k + 1) * n; i++) {
+        const v = (L[i]! + R[i]!) / 2;
+        e += v * v;
+        if (i > k * n && Math.sign(L[i]!) !== Math.sign(L[i - 1]!)) z++;
+        peak = Math.max(peak, Math.abs(L[i]!), Math.abs(R[i]!));
+        side += (L[i]! - R[i]!) ** 2;
+        mid += (L[i]! + R[i]!) ** 2;
+      }
+      rms.push(Math.sqrt(e / n));
+      zcr.push((z / n) * b.sampleRate / 2);
+    }
+    let bad = 0;
+    for (let i = 0; i < b.length; i++) if (!Number.isFinite(L[i]!) || !Number.isFinite(R[i]!)) bad++;
+    let tail = 0;
+    for (let i = b.length - 24; i < b.length; i++) tail = Math.max(tail, Math.abs(L[i]!), Math.abs(R[i]!));
+    return { duration: b.duration, rate: b.sampleRate, peak, rms, zcr, stereo: Math.sqrt(side / Math.max(1e-9, mid)), bad, tail };
+  },
+  sfxIds: () => SFX.map((d) => d.id),
+  sfxBuffer: (id: string) => renderSfx(id),
+  sfxFresh: (id: string) => (window as unknown as { __clipora: { sfxStats: (id: string, f: boolean) => unknown } }).__clipora.sfxStats(id, true),
+  sfxDefs: () => SFX.map((d) => ({ id: d.id, duration: d.duration })),
+  sfxPlaying: () => sfxState.get().playing,
+  mediaCount: () => allMedia().length,
+  mediaAsset: (id: string) => getMedia(id)?.asset,
   /** Every text template drawn at time `t`, as a contact sheet, for checking by eye. */
   templateSheet: (t: number) => {
     const cols = 4, cw = 400, ch = 225;

@@ -665,8 +665,9 @@ input[type='range']::-moz-range-thumb {
 }
 .asset-nav button {
   text-align: left;
-  height: 30px;
-  padding: 0 10px;
+  min-height: 30px;
+  padding: 6px 10px;
+  line-height: 1.25;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -3641,4 +3642,34 @@ img.export-preview {
   line-height: 1.3;
   resize: vertical;
   margin-bottom: 8px;
+}
+
+/* ---------- sound effects ---------- */
+.sfx-row {
+  padding: 6px 8px;
+  margin-bottom: 6px;
+}
+.sfx-play {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: #13392b;
+  color: #6be3b1;
+  cursor: pointer;
+}
+.sfx-play:hover,
+.sfx-play:focus-visible {
+  background: #1a4d3a;
+  outline: none;
+}
+.sfx-play.on {
+  background: #6be3b1;
+  color: #0b2018;
+}
+.sfx-row.playing {
+  border-color: #2f7a5c;
 }

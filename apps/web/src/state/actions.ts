@@ -186,8 +186,8 @@ export async function importFiles(files: File[], opts: { addToTimeline?: boolean
 }
 
 /** Stores a file the editor made itself (a reversed copy, a frozen frame). It stays out of the media panel. */
-export async function addDerivedMedia(file: File): Promise<MediaAsset> {
-  const asset = await probe(file);
+export async function addDerivedMedia(file: File, extra: Partial<MediaAsset> = {}): Promise<MediaAsset> {
+  const asset = { ...(await probe(file)), ...extra };
   asset.derived = true;
   try {
     await db.putMedia(asset, file, editor.get().project.id);

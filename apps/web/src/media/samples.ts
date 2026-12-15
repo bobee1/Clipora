@@ -88,7 +88,7 @@ function synth(secs: number, base: number): AudioBuffer {
   return b;
 }
 
-function wav(b: AudioBuffer): ArrayBuffer {
+export function wav(b: AudioBuffer): ArrayBuffer {
   const n = b.length;
   const buf = new ArrayBuffer(44 + n * 4);
   const d = new DataView(buf);
