@@ -3460,3 +3460,13 @@ img.export-preview {
   font-size: 12px;
   color: var(--text-2, inherit);
 }
+
+/* ---------- step 20: auto reframe ---------- */
+.reframe-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--text-2);
+}

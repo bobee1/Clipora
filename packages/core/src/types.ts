@@ -5,6 +5,7 @@ import type { ClipChroma } from './chroma';
 import type { SpeedCurve } from './speed';
 import type { ClipVoice } from './audio';
 import type { ClipCutout } from './cutout';
+import type { ClipReframe } from './reframe';
 
 export type Id = string;
 
@@ -189,6 +190,8 @@ export interface Clip {
   chroma?: ClipChroma;
   /** Remove background: keeps the people in the picture. */
   cutout?: ClipCutout;
+  /** Auto reframe: filled to the canvas and moved to follow its subject. */
+  reframe?: ClipReframe;
   /** Adjust sliders that differ from 0. Video, pictures and adjustment layers. */
   adjust?: Partial<Record<AdjustKey, Animated>>;
   /** The part of the source picture that is kept. Video and pictures. */

@@ -45,6 +45,7 @@ import { EffectSection } from './EffectsPanel';
 import { MaskSection } from './MaskPanel';
 import { ChromaSection } from './ChromaPanel';
 import { CutoutSection } from './CutoutPanel';
+import { ReframeSection } from './ReframePanel';
 import { BackgroundEditor, BackgroundSection, FrameSection } from './FramePanel';
 import { Fragment, useEffect, useState } from 'react';
 import { promptDialog } from './dialogs';
@@ -651,6 +652,7 @@ export function Inspector() {
             )}
             <TransformSection c={clip} t={t} />
             {(clip.kind === 'video' || clip.kind === 'image') && <FrameSection c={clip} />}
+            {(clip.kind === 'video' || clip.kind === 'image') && <ReframeSection key={clip.id} c={clip} />}
             {(clip.kind === 'image' || clip.kind === 'color' || clip.kind === 'text') && <DurationSection c={clip} />}
             <BackgroundSection c={clip} />
           </>

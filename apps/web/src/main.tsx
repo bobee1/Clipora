@@ -12,6 +12,7 @@ import { mixProjectAudio } from './export/encode';
 import { STICKERS } from './stickers/library';
 import { drawSticker } from './stickers/render';
 import { cutoutJob } from './state/cutoutActions';
+import { reframeJob } from './state/reframeActions';
 
 void loadFonts();
 void requestPersistence();
@@ -26,6 +27,8 @@ warmDownloads();
   player,
   /** The remove-background job: phase, progress and clip. */
   cutout: cutoutJob,
+  /** The auto reframe job. */
+  reframe: reframeJob,
   /** Every sticker drawn in a grid at time t, as a PNG data URL: for checking the library by eye. */
   stickerSheet: (t: number, moving = true) => {
     const cols = 10, cell = 120;
