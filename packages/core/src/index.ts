@@ -15,3 +15,4 @@ export * from './frame';
 export * from './export';
 export * from './layout';
 export * from './template';
+export * from './cutout';

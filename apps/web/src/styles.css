@@ -3433,3 +3433,30 @@ img.export-preview {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ---------- step 19: remove background ---------- */
+.cutout-work {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cutout-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--panel-2, rgba(255, 255, 255, 0.08));
+  overflow: hidden;
+}
+.cutout-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+.cutout-work-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-2, inherit);
+}

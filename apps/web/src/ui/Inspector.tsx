@@ -44,6 +44,7 @@ import { AdjustSection } from './GradePanel';
 import { EffectSection } from './EffectsPanel';
 import { MaskSection } from './MaskPanel';
 import { ChromaSection } from './ChromaPanel';
+import { CutoutSection } from './CutoutPanel';
 import { BackgroundEditor, BackgroundSection, FrameSection } from './FramePanel';
 import { Fragment, useEffect, useState } from 'react';
 import { promptDialog } from './dialogs';
@@ -667,7 +668,12 @@ export function Inspector() {
         {clip && active === 'adjust' && <AdjustSection c={clip} t={t} />}
         {clip && active === 'effect' && <EffectSection c={clip} />}
         {clip && active === 'mask' && <MaskSection c={clip} t={t} />}
-        {clip && active === 'cutout' && <ChromaSection c={clip} />}
+        {clip && active === 'cutout' && (
+          <>
+            <CutoutSection c={clip} />
+            <ChromaSection c={clip} />
+          </>
+        )}
         {clip && (active === 'effect' || active === 'adjust') && isLayerKind(clip.kind) && <DurationSection c={clip} />}
         {clip && active === 'audio' && <AudioSection c={clip} t={t} />}
         {clip && active === 'speed' && <SpeedSection c={clip} t={t} />}

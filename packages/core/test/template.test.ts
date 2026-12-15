@@ -11,6 +11,7 @@ import {
   mediaIdsOf,
   replaceMedia,
   templateSlots,
+  type Clip,
   type Project,
 } from '../src';
 
@@ -64,7 +65,7 @@ describe('templates', () => {
     const p = tpl();
     markSlots(p, 'Recap');
     const c = p.clips.find((x) => x.slot === 1)!;
-    c.filter = { id: 'warm', intensity: { value: 0.7 } } as never;
+    c.filter = { id: 'warm', intensity: { value: 0.7 } } as Clip['filter'];
     c.inPoint = 1;
     c.beats = [0.5];
     expect(replaceMedia(p, c.id, { id: 'tall', kind: 'image', duration: 0, w: 1080, h: 1920, name: 'Me' }, sizeOf)).toBe(true);

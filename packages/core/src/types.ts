@@ -4,6 +4,7 @@ import type { ClipMask, MaskKey } from './mask';
 import type { ClipChroma } from './chroma';
 import type { SpeedCurve } from './speed';
 import type { ClipVoice } from './audio';
+import type { ClipCutout } from './cutout';
 
 export type Id = string;
 
@@ -186,6 +187,8 @@ export interface Clip {
   mask?: ClipMask;
   /** Chroma key: one colour taken out of the picture. */
   chroma?: ClipChroma;
+  /** Remove background: keeps the people in the picture. */
+  cutout?: ClipCutout;
   /** Adjust sliders that differ from 0. Video, pictures and adjustment layers. */
   adjust?: Partial<Record<AdjustKey, Animated>>;
   /** The part of the source picture that is kept. Video and pictures. */

@@ -11,6 +11,8 @@ import {
   valueAt,
   visualStackAt,
   backgroundFor,
+  matteIndex,
+  sourceTime,
   type Clip,
   type Project,
 } from '@clipora/core';
@@ -23,6 +25,7 @@ import { keyOnCpu } from './chroma';
 import { effectPass } from './effects';
 import { featherPx, maskPath, paintMask } from './mask';
 import { drawStickerClip, stickerAspect } from '../stickers/render';
+import { matteAt, mattePicture } from './mattes';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -188,16 +191,69 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
     const graded = g || key ? gradePicture(pic.el, pic.w, pic.h, w, h, g, t, key) : null;
     // Without WebGL2: the key on the CPU, and the grade as a CSS filter.
     const img = graded ?? (key ? keyOnCpu(pic.el, w, h, key) : null) ?? pic.el;
-    const css = !graded && g ? cssGrade(g) : null;
+    const css0 = !graded && g ? cssGrade(g) : null;
+    // Remove background: the graded picture through its person matte, with the outline behind it.
+    const cut = clip.cutout ? cutOut(p, clip, t, img, css0, w, h, k) : null;
+    const shown = cut ?? img;
+    const css = cut ? null : css0;
     const m = maskAt(clip, t - clip.start);
     drawBorder(ctx, clip, m, w, h, k);
-    if (m) drawMasked(ctx, img, css, m, w, h);
+    if (m) drawMasked(ctx, shown, css, m, w, h);
     else {
       if (css) ctx.filter = (ctx.filter && ctx.filter !== 'none' ? ctx.filter + ' ' : '') + css;
-      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.drawImage(shown, -w / 2, -h / 2, w, h);
     }
   }
   ctx.restore();
+}
+
+/** Outline directions: unit steps around a circle, drawn at full and half reach so thick outlines stay solid. */
+const RING = Array.from({ length: 16 }, (_, i) => [Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8)] as const);
+
+/**
+ * A clip's picture with its background taken away, w by h pixels (capped), or null while the clip's matte isn't
+ * ready. The matte follows the clip's crop, its edge setting moves and softens the cut, and the outline is painted
+ * behind the kept part.
+ */
+function cutOut(p: Project, clip: Clip, t: number, img: CanvasImageSource, css: string | null, w: number, h: number, k: number): Layer | null {
+  const cut = clip.cutout!;
+  const f = matteAt(clip.mediaId, matteIndex(sourceTime(clip, t), clip.kind === 'video'));
+  if (!f) return null;
+  const s = Math.min(1, MASK_MAX / Math.max(w, h));
+  const W = Math.max(1, Math.round(w * s));
+  const H = Math.max(1, Math.round(h * s));
+  const mp = mattePicture(f, cut.edge);
+  const c = clip.crop;
+  const sx = (c?.x ?? 0) * f.w;
+  const sy = (c?.y ?? 0) * f.h;
+  const sw = Math.max(0.5, (c?.w ?? 1) * f.w);
+  const sh = Math.max(0.5, (c?.h ?? 1) * f.h);
+  const shape = layer(7, W, H);
+  shape.ctx.imageSmoothingEnabled = true;
+  shape.ctx.imageSmoothingQuality = 'high';
+  // The matte is small, so scaling it up already softens the edge a little; feather adds to that.
+  const blur = cut.feather * Math.min(W, H) * 0.02;
+  if (blur > 0.3) shape.ctx.filter = `blur(${blur.toFixed(2)}px)`;
+  shape.ctx.drawImage(mp, sx, sy, sw, sh, 0, 0, W, H);
+  shape.ctx.filter = 'none';
+  const out = layer(6, W, H);
+  if (css) out.ctx.filter = css;
+  out.ctx.drawImage(img, 0, 0, W, H);
+  out.ctx.filter = 'none';
+  out.ctx.globalCompositeOperation = 'destination-in';
+  out.ctx.drawImage(shape.canvas, 0, 0);
+  const r = cut.stroke.width * k * s * (Math.min(p.width, p.height) / 1080);
+  if (r >= 0.5) {
+    const ink = layer(8, W, H);
+    ink.ctx.drawImage(shape.canvas, 0, 0);
+    ink.ctx.globalCompositeOperation = 'source-in';
+    ink.ctx.fillStyle = cut.stroke.color;
+    ink.ctx.fillRect(0, 0, W, H);
+    out.ctx.globalCompositeOperation = 'destination-over';
+    for (const reach of r > 3 ? [r, r * 0.5] : [r]) for (const [dx, dy] of RING) out.ctx.drawImage(ink.canvas, dx * reach, dy * reach);
+  }
+  out.ctx.globalCompositeOperation = 'source-over';
+  return out.canvas;
 }
 
 /**

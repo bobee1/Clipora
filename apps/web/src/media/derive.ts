@@ -2,7 +2,7 @@ import { canExport, encodeMp4, seekExact } from '../export/encode';
 import { getMedia, SAMPLE_RATE } from './library';
 
 /** Opens a muted video element on a media file and waits until it can show frames. */
-async function openVideo(url: string): Promise<HTMLVideoElement> {
+export async function openVideo(url: string): Promise<HTMLVideoElement> {
   const v = document.createElement('video');
   v.muted = true;
   v.preload = 'auto';
@@ -17,7 +17,7 @@ async function openVideo(url: string): Promise<HTMLVideoElement> {
   return v;
 }
 
-function closeVideo(v: HTMLVideoElement): void {
+export function closeVideo(v: HTMLVideoElement): void {
   v.removeAttribute('src');
   v.load();
 }

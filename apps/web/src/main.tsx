@@ -11,6 +11,7 @@ import { player } from './engine/player';
 import { mixProjectAudio } from './export/encode';
 import { STICKERS } from './stickers/library';
 import { drawSticker } from './stickers/render';
+import { cutoutJob } from './state/cutoutActions';
 
 void loadFonts();
 void requestPersistence();
@@ -23,6 +24,8 @@ warmDownloads();
   getPlayhead,
   seek: (t: number) => player.seek(t),
   player,
+  /** The remove-background job: phase, progress and clip. */
+  cutout: cutoutJob,
   /** Every sticker drawn in a grid at time t, as a PNG data URL: for checking the library by eye. */
   stickerSheet: (t: number, moving = true) => {
     const cols = 10, cell = 120;

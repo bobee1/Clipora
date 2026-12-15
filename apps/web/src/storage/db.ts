@@ -3,7 +3,7 @@ import type { MediaAsset, Project } from '@clipora/core';
 /** Local storage for projects and their media, in the browser's IndexedDB. */
 
 const DB_NAME = 'clipora';
-const VERSION = 2;
+const VERSION = 3;
 
 export interface ProjectRecord {
   id: string;
@@ -25,6 +25,19 @@ export interface TemplateRecord {
 
 export const templateKey = (id: string) => 'tpl:' + id;
 
+/**
+ * A remove-background matte for one media file: one byte per pixel per frame, frames packed one after another in
+ * index order and gzipped. Kept apart from the media so the media's own record stays light.
+ */
+export interface MatteRecord {
+  id: string;
+  w: number;
+  h: number;
+  video: boolean;
+  indices: number[];
+  data: Blob;
+}
+
 export interface MediaRecord {
   id: string;
   asset: MediaAsset;
@@ -44,6 +57,7 @@ function open(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('projects')) db.createObjectStore('projects', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('media')) db.createObjectStore('media', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('templates')) db.createObjectStore('templates', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('mattes')) db.createObjectStore('mattes', { keyPath: 'id' });
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -67,7 +81,7 @@ function wrap<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-async function store(name: 'projects' | 'media' | 'templates', mode: IDBTransactionMode): Promise<IDBObjectStore> {
+async function store(name: 'projects' | 'media' | 'templates' | 'mattes', mode: IDBTransactionMode): Promise<IDBObjectStore> {
   const db = await open();
   return db.transaction(name, mode).objectStore(name);
 }
@@ -107,7 +121,10 @@ async function dropLinks(id: string): Promise<void> {
     const rest = m.projects.filter((p) => p !== id);
     const s = await store('media', 'readwrite');
     if (rest.length) await wrap(s.put({ ...m, projects: rest }));
-    else await wrap(s.delete(m.id));
+    else {
+      await wrap(s.delete(m.id));
+      await deleteMatteRecord(m.id);
+    }
   }
 }
 
@@ -157,7 +174,22 @@ export async function unlinkMedia(id: string, projectId: string): Promise<void> 
   const rest = m.projects.filter((p) => p !== projectId);
   const s = await store('media', 'readwrite');
   if (rest.length) await wrap(s.put({ ...m, projects: rest }));
-  else await wrap(s.delete(id));
+  else {
+    await wrap(s.delete(id));
+    await deleteMatteRecord(id);
+  }
+}
+
+export async function getMatteRecord(id: string): Promise<MatteRecord | undefined> {
+  return wrap((await store('mattes', 'readonly')).get(id) as IDBRequest<MatteRecord | undefined>);
+}
+
+export async function putMatteRecord(rec: MatteRecord): Promise<void> {
+  await wrap((await store('mattes', 'readwrite')).put(rec));
+}
+
+export async function deleteMatteRecord(id: string): Promise<void> {
+  await wrap((await store('mattes', 'readwrite')).delete(id));
 }
 
 /** Asks the browser to keep this site's storage, so projects aren't cleared under storage pressure. */

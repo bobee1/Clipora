@@ -7,6 +7,7 @@ import { stickerById } from '../stickers/library';
 import { StickerCanvas } from './StickersPanel';
 import { IconAdjust, IconEffects, IconFilter, IconFreeze, IconMute, IconReverse, IconSpeed, IconSticker, IconText } from './icons';
 import { useReverseJob } from '../state/timelineActions';
+import { useCutoutJob } from '../state/cutoutActions';
 
 /** A speed as CapCut-style text: 2x, 0.5x, 1.25x. */
 export const speedLabel = (s: number) => `${s >= 10 ? Math.round(s) : +s.toFixed(2)}×`;
@@ -225,6 +226,7 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
   const m = getMedia(clip.mediaId);
   const showWave = clip.kind === 'audio' || (clip.kind === 'video' && m?.audio && !p.track.muted && !clip.muted);
   const rev = useReverseJob((s) => (s.clipId === clip.id ? Math.round(s.progress * 100) : -1));
+  const cutting = useCutoutJob((s) => (s.clipId === clip.id ? Math.round(s.progress * 100) : -1));
   const cls = ['clip', clip.kind, p.selected && 'sel', p.dragging && 'dragging', locked && 'locked'].filter(Boolean).join(' ');
   return (
     <div
@@ -274,6 +276,11 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
         {clip.freeze && (
           <span className="clip-badge" title="Freeze frame" aria-label="Freeze frame">
             <IconFreeze size={11} />
+          </span>
+        )}
+        {cutting >= 0 && (
+          <span className="clip-speed rev-progress" aria-label={`Removing background ${cutting}%`}>
+            Cutting out {cutting}%
           </span>
         )}
         {rev >= 0 && (
