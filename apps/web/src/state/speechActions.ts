@@ -173,6 +173,7 @@ export async function autoCaptions(o: { source: CaptionSource; language: string;
   } catch (e) {
     if (runId !== id) return;
     const msg = (e as Error).message || String(e);
+    console.warn('Auto captions stopped:', msg);
     toast(
       /fetch|network|load|Failed to|404|CORS|Content Security/i.test(msg)
         ? 'The speech model could not be downloaded here. Auto captions need Clipora running from its own address; you can import a caption file instead.'

@@ -255,7 +255,7 @@ if (MODEL) {
   cs = await caps();
   ok(cs.length > 0 && cs.some(c => c.caption.source === 'auto'), 'the speech model hears words');
 } else {
-  ok(toasts.some(t => /could not be downloaded|No speech|captions added|stopped/i.test(t)), 'without the model it ends with a plain note');
+  ok(toasts.some(t => /could not be downloaded|No speech|captions? added|stopped/i.test(t)), 'it ends with a plain note (model or not)');
 }
 
 const real = errs.filter(x => !/Failed to load resource|net::ERR|status of 40\d|huggingface|hf\.co|onnx|Content Security/i.test(x));

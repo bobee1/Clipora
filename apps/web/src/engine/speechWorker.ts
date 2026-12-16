@@ -35,11 +35,19 @@ function setup(base: string) {
   if (onnx.wasm) onnx.wasm.wasmPaths = { wasm: new URL(ortWasm, base).href };
 }
 
-function load(id: number, base: string): Promise<AutomaticSpeechRecognitionPipeline> {
-  if (asr) return asr;
-  setup(base);
-  const gpu = 'gpu' in navigator;
-  asr = pipeline('automatic-speech-recognition', SPEECH_MODEL, {
+/** True when the browser offers WebGPU and a GPU adapter behind it; the API alone can be there with no adapter. */
+async function gpuReady(): Promise<boolean> {
+  try {
+    const gpu = (navigator as unknown as { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
+    return !!gpu && !!(await gpu.requestAdapter());
+  } catch {
+    return false;
+  }
+}
+
+function open(id: number, gpu: boolean): Promise<AutomaticSpeechRecognitionPipeline> {
+  files.clear();
+  return pipeline('automatic-speech-recognition', SPEECH_MODEL, {
     device: gpu ? 'webgpu' : 'wasm',
     dtype: { encoder_model: 'fp32', decoder_model_merged: gpu ? 'fp32' : 'q8' },
     progress_callback: (e: { status: string; file?: string; loaded?: number; total?: number }) => {
@@ -54,6 +62,22 @@ function load(id: number, base: string): Promise<AutomaticSpeechRecognitionPipel
       if (t > 0) post({ type: 'progress', id, stage: 'download', progress: l / t });
     },
   }) as Promise<AutomaticSpeechRecognitionPipeline>;
+}
+
+/** The speech model on the GPU when there is one, otherwise (or if the GPU can't run it) on the CPU. */
+function load(id: number, base: string): Promise<AutomaticSpeechRecognitionPipeline> {
+  if (asr) return asr;
+  setup(base);
+  asr = (async () => {
+    if (await gpuReady()) {
+      try {
+        return await open(id, true);
+      } catch (e) {
+        console.warn('Speech model on the GPU failed, using the CPU:', e);
+      }
+    }
+    return open(id, false);
+  })();
   asr.catch(() => (asr = null));
   return asr;
 }
