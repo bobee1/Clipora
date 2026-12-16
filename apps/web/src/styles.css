@@ -356,18 +356,31 @@ input[type='range']::-moz-range-thumb {
   color: var(--text-2);
 }
 .ratio-picks {
-  display: flex;
+  /* five even tiles in one row, so 21:9 never drops onto a line of its own */
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
-  flex-wrap: wrap;
   margin-top: 18px;
+}
+.ratio-pick > .ratio-shape {
+  margin-block: auto;
+}
+.ratio-pick > span:not(.ratio-shape) {
+  text-align: center;
+  line-height: 1.3;
+}
+@media (max-width: 560px) {
+  .ratio-picks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .ratio-pick {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 10px 12px 8px;
-  min-width: 74px;
+  padding: 10px 6px 8px;
+  min-width: 0;
   border-radius: 10px;
   border: 1px solid var(--line-2);
   background: rgba(255, 255, 255, 0.03);

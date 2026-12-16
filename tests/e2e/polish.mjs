@@ -141,5 +141,21 @@ const hint = await page.locator('[data-testid=silence-hint]').innerText();
 ok(/No pauses/.test(hint), `the sample's steady sound has no pauses (${hint.slice(0, 60)})`);
 ok((await page.locator(`[data-clip="${vid.id}"] .pause-mark`).count()) === 0, 'and none are marked on the clip');
 
+// ---- second look (P4): Escape closes the Export window; the home screen's shapes stay on one row
+await page.evaluate(() => window.__clipora.editor.set({ selection: [] }));
+await page.click('button:has-text("Export")');
+await page.waitForSelector('.export-modal');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(300);
+ok((await page.locator('.export-modal').count()) === 0, 'Escape closes the Export window');
+await page.click('button[aria-label="Back to projects"]');
+await page.waitForSelector('.ratio-pick');
+for (const [w, h] of [[1024, 700], [1280, 800], [1920, 1080]]) {
+  await page.setViewportSize({ width: w, height: h });
+  await page.waitForTimeout(250);
+  const tops = await page.locator('.ratio-pick').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
+  ok(tops.length === 5 && new Set(tops).size === 1, `at ${w} px the five shapes sit in one row (${tops.join(', ')})`);
+}
+
 ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
 await browser.close();

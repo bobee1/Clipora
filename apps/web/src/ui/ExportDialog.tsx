@@ -423,6 +423,21 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     cancelled.current = true;
     onClose();
   };
+  // Escape closes the dialog like the close button, except while a video is being made
+  const onEscape = useRef(() => {});
+  onEscape.current = () => {
+    if (phase.kind !== 'working') close();
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      onEscape.current();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
 
   const codecOptions = VIDEO_CODECS.map((c) => ({
     id: c.id,
