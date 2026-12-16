@@ -4092,3 +4092,7 @@ img.export-preview {
   stroke: var(--text);
   stroke-width: 1.6;
 }
+
+/* ---------- LUTs (step 31) ---------- */
+.lut-section select { width: 100%; min-width: 0; }
+.lut-section .kf-hint { margin: 4px 0 6px; }

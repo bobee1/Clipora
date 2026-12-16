@@ -9,6 +9,7 @@ export * from './transition';
 export * from './grade';
 export * from './hsl';
 export * from './tonecurve';
+export * from './lut';
 export * from './effect';
 export * from './mask';
 export * from './chroma';

@@ -7,6 +7,11 @@ import {
   resetAdjust,
   resetHsl,
   resetCurves,
+  addLut,
+  parseCube,
+  removeLut,
+  setClipLut,
+  lutById,
   setAdjust,
   setFilter,
   type AdjustKey,
@@ -103,6 +108,8 @@ export function adjustToAll(clipId: Id): void {
       else delete c.hsl;
       if (src.curves) c.curves = structuredClone(src.curves);
       else delete c.curves;
+      if (src.lut) c.lut = { ...src.lut };
+      else delete c.lut;
       n++;
     }
   });
@@ -112,10 +119,11 @@ export function adjustToAll(clipId: Id): void {
 export function resetClipAdjust(clipId: Id): void {
   edit((d) => {
     const cc = clipById(d, clipId);
-    if (!cc || (!cc.adjust && !cc.hsl && !cc.curves)) return false;
+    if (!cc || (!cc.adjust && !cc.hsl && !cc.curves && !cc.lut)) return false;
     resetAdjust(cc);
     resetHsl(cc);
     resetCurves(cc);
+    setClipLut(cc, null);
   });
 }
 
@@ -181,4 +189,57 @@ export function savePreset(values: AdjustValues): SavedPreset | null {
 
 export function deletePreset(id: string): void {
   storePresets(loadPresets().filter((x) => x.id !== id));
+}
+
+// ---------- LUTs ----------
+
+/** Largest .cube file read, so a wrong pick can't freeze the page. */
+const MAX_CUBE_BYTES = 40 * 1024 * 1024;
+
+/** Reads a .cube file, adds its table to the project and puts it on the clip. Says why when the file can't be used. */
+export async function importLut(clipId: Id, file: File): Promise<boolean> {
+  if (!/\.cube$/i.test(file.name)) {
+    toast('Pick a .cube LUT file');
+    return false;
+  }
+  if (file.size > MAX_CUBE_BYTES) {
+    toast('That file is too big to be a LUT');
+    return false;
+  }
+  const r = parseCube(await file.text());
+  if (!r.ok) {
+    toast(r.error, 5000);
+    return false;
+  }
+  const name = file.name.replace(/\.cube$/i, '') || r.lut.title || 'LUT';
+  let ok = false;
+  edit((d) => {
+    const cc = clipById(d, clipId);
+    if (!cc) return false;
+    const id = addLut(d, name, r.lut);
+    setClipLut(cc, id, 1);
+    ok = true;
+  });
+  if (ok) toast(`${lutById(editor.get().project, clipById(editor.get().project, clipId)?.lut?.id)?.name ?? name} is on the clip`);
+  return ok;
+}
+
+/** Puts one of the project's LUTs on the clip, or takes it off with null. */
+export function pickLut(clipId: Id, lutId: Id | null): void {
+  edit((d) => {
+    const cc = clipById(d, clipId);
+    if (!cc || (cc.lut?.id ?? null) === lutId) return false;
+    setClipLut(cc, lutId);
+  });
+}
+
+/** Takes a LUT out of the project and off every clip that used it. */
+export function deleteLut(lutId: Id): void {
+  const name = lutById(editor.get().project, lutId)?.name ?? 'The LUT';
+  let n = 0;
+  edit((d) => {
+    if (!lutById(d, lutId)) return false;
+    n = removeLut(d, lutId);
+  });
+  toast(n ? `${name} is deleted and off ${n} clip${n === 1 ? '' : 's'}` : `${name} is deleted`);
 }

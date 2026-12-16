@@ -209,7 +209,7 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
   } else if (pic0) {
     // Retouch first, on the picture itself, so grading, keys and cut-outs see the touched-up face.
     const pic = (retouchActive(clip.retouch) && retouched(clip, t, pic0, w, h)) || pic0;
-    const g = gradeAt(clip, t - clip.start);
+    const g = gradeAt(clip, t - clip.start, p);
     const key = chromaAt(clip);
     const graded = g || key ? gradePicture(pic.el, pic.w, pic.h, w, h, g, t, key) : null;
     // Without WebGL2: the key on the CPU, and the grade as a CSS filter.
@@ -459,7 +459,7 @@ export function renderFrame(ctx: Ctx2D, p: Project, t: number, W: number, H: num
   }
   for (const clip of stack) {
     if (tr && clip.trackId === mainId) continue;
-    if (isLayerKind(clip.kind)) layerPass(ctx, clip, t, W, H);
+    if (isLayerKind(clip.kind)) layerPass(ctx, p, clip, t, W, H);
     else drawClip(ctx, p, clip, t, src, k);
   }
 }
@@ -479,7 +479,7 @@ function putBack(ctx: Ctx2D, img: CanvasImageSource, W: number, H: number, filte
  * An effect, filter or adjustment layer: a full-frame pass over everything drawn below it.
  * A layer clip's own opacity fades the pass in and out, so a layer can be keyframed like any clip.
  */
-function layerPass(ctx: Ctx2D, clip: Clip, t: number, W: number, H: number): void {
+function layerPass(ctx: Ctx2D, p: Project, clip: Clip, t: number, W: number, H: number): void {
   const lt = t - clip.start;
   const frame = ctx.canvas as CanvasImageSource;
   if (clip.kind === 'effect') {
@@ -489,7 +489,7 @@ function layerPass(ctx: Ctx2D, clip: Clip, t: number, W: number, H: number): voi
     if (out) putBack(ctx, out, W, H);
     return;
   }
-  const g = gradeAt(clip, lt);
+  const g = gradeAt(clip, lt, p);
   if (!g) return;
   const out = gradePicture(frame, W, H, W, H, g, t);
   if (out) {

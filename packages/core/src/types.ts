@@ -245,6 +245,8 @@ export interface Clip {
   hsl?: Partial<Record<HslColor, HslAdjust>>;
   /** Colour curves that change something: luminance and each of red, green and blue. Video, pictures and adjustment layers. */
   curves?: Partial<Record<CurveChannel, CurvePoint[]>>;
+  /** An imported colour lookup table from the project's luts, mixed in by intensity (0..1). */
+  lut?: { id: Id; intensity: number };
   /** The part of the source picture that is kept. Video and pictures. */
   crop?: ClipCrop;
   /** Mirrored left to right. */
@@ -360,8 +362,18 @@ export interface Project {
   cover?: { t: number };
   /** Set while the project is a template being filled in. */
   template?: { name: string };
+  /** Colour lookup tables imported from .cube files, stored once and shared by clips. */
+  luts?: ProjectLut[];
   createdAt: number;
   updatedAt: number;
+}
+
+/** A 3D LUT: size^3 RGB entries (red fastest), 8 bits each, kept as base64. */
+export interface ProjectLut {
+  id: Id;
+  name: string;
+  size: number;
+  data: string;
 }
 
 /** A flag on the timeline ruler. */

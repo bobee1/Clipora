@@ -2,7 +2,7 @@
  * The colour grading pass for filters and Adjust, on WebGL2. One small GL canvas is shared: each graded picture is
  * drawn into it and copied straight out by the caller. Without WebGL2, a CSS filter gives a rough stand-in.
  */
-import { ADJUST_KEYS, cbcr, hexToRgb, keyBands, type ClipChroma, type GradeParams } from '@clipora/core';
+import { ADJUST_KEYS, cbcr, hexToRgb, keyBands, type ClipChroma, type GradeLut, type GradeParams } from '@clipora/core';
 
 export interface Grade {
   filter: GradeParams | null;
@@ -12,6 +12,8 @@ export interface Grade {
   hsl?: number[] | null;
   /** Colour curves as a 256-step RGBA table, or none. */
   curves?: Uint8Array | null;
+  /** An imported 3D LUT and how strongly it shows, or none. */
+  lut?: GradeLut | null;
 }
 
 const VERT = `#version 300 es
@@ -52,6 +54,11 @@ uniform vec3 u_hsl[8];
 // colour curves: a 256 x 1 table, red, green and blue after the luminance curve
 uniform int u_curveOn;
 uniform sampler2D u_curve;
+// imported 3D LUT, mixed in by intensity; scale and offset sample the cell centres
+uniform int u_lutOn;
+uniform highp sampler3D u_lut;
+uniform float u_lutMix;
+uniform vec2 u_lutSo;
 in vec2 v_uv;
 out vec4 outColor;
 
@@ -183,6 +190,10 @@ void main() {
   if (u_intensity > 0.0) c = mix(c, grade(c, u_f, v_uv), u_intensity);
   if (u_hslOn == 1) c = hslBands(c);
   c = grade(c, u_a, v_uv);
+  if (u_lutOn == 1) {
+    vec3 l = texture(u_lut, clamp(c, 0.0, 1.0) * u_lutSo.x + u_lutSo.y).rgb;
+    c = mix(c, l, u_lutMix);
+  }
   if (u_curveOn == 1) {
     vec3 q = (clamp(c, 0.0, 1.0) * 255.0 + 0.5) / 256.0;
     c = vec3(texture(u_curve, vec2(q.r, 0.5)).r, texture(u_curve, vec2(q.g, 0.5)).g, texture(u_curve, vec2(q.b, 0.5)).b);
@@ -197,6 +208,9 @@ interface GLState {
   gl: WebGL2RenderingContext;
   tex: WebGLTexture;
   curveTex: WebGLTexture;
+  lutTex: WebGLTexture;
+  /** Which table is in lutTex now, so a table goes up to the GPU once, not every frame. */
+  lutKey: string;
   loc: Record<string, WebGLUniformLocation | null>;
 }
 
@@ -237,7 +251,7 @@ function init(): GLState | null {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     const loc: Record<string, WebGLUniformLocation | null> = {};
-    for (const n of ['u_tex', 'u_texel', 'u_intensity', 'u_seed', 'u_res', 'u_keyOn', 'u_kc', 'u_kl', 'u_kb', 'u_keyLuma', 'u_shadow', 'u_spill', 'u_keyBlur', 'u_hslOn', 'u_hsl', 'u_curveOn', 'u_curve']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['u_tex', 'u_texel', 'u_intensity', 'u_seed', 'u_res', 'u_keyOn', 'u_kc', 'u_kl', 'u_kb', 'u_keyLuma', 'u_shadow', 'u_spill', 'u_keyBlur', 'u_hslOn', 'u_hsl', 'u_curveOn', 'u_curve', 'u_lutOn', 'u_lut', 'u_lutMix', 'u_lutSo']) loc[n] = gl.getUniformLocation(prog, n);
     for (const g of ['u_f', 'u_a']) for (const k of FIELDS) loc[`${g}.${k}`] = gl.getUniformLocation(prog, `${g}.${k}`);
     gl.uniform1i(loc.u_tex!, 0);
     const curveTex = gl.createTexture()!;
@@ -248,9 +262,17 @@ function init(): GLState | null {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(loc.u_curve!, 1);
-    return { canvas, gl, tex, curveTex, loc };
+    const lutTex = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_3D, lutTex);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, w, gl.CLAMP_TO_EDGE);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGB8, 2, 2, 2, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
+    gl.uniform1i(loc.u_lut!, 2);
+    gl.activeTexture(gl.TEXTURE0);
+    return { canvas, gl, tex, curveTex, lutTex, lutKey: '', loc };
   } catch (e) {
     console.warn('Colour grading falls back to CSS filters:', e);
     return null;
@@ -343,6 +365,20 @@ export function gradePicture(
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 1, gl.RGBA, gl.UNSIGNED_BYTE, curves);
     gl.activeTexture(gl.TEXTURE0);
+  }
+  const lut = g?.lut;
+  gl.uniform1i(s.loc.u_lutOn!, lut ? 1 : 0);
+  if (lut) {
+    if (s.lutKey !== lut.key) {
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_3D, s.lutTex);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGB8, lut.size, lut.size, lut.size, 0, gl.RGB, gl.UNSIGNED_BYTE, lut.data);
+      gl.activeTexture(gl.TEXTURE0);
+      s.lutKey = lut.key;
+    }
+    gl.uniform1f(s.loc.u_lutMix!, lut.intensity);
+    gl.uniform2f(s.loc.u_lutSo!, (lut.size - 1) / lut.size, 0.5 / lut.size);
   }
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
