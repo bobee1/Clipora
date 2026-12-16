@@ -4096,3 +4096,6 @@ img.export-preview {
 /* ---------- LUTs (step 31) ---------- */
 .lut-section select { width: 100%; min-width: 0; }
 .lut-section .kf-hint { margin: 4px 0 6px; }
+
+/* ---------- auto ducking (step 32) ---------- */
+.clip-wave .duck-line { fill: none; stroke: #ffd36b; stroke-width: 1.5; opacity: 0.95; }

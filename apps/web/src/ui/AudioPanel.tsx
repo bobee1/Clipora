@@ -1,5 +1,6 @@
-import { VOICES, beatTimes, clipEnd, setMuted, setVoice, voiceById, type Clip, type VoiceId } from '@clipora/core';
-import { edit } from '../state/editor';
+import { DEFAULT_DUCK_DB, DUCK_MAX_DB, DUCK_MIN_DB, VOICES, beatTimes, clipEnd, duckTriggers, setDuck, setMuted, setVoice, voiceById, type Clip, type VoiceId } from '@clipora/core';
+import { edit, useEditor } from '../state/editor';
+import { isSpeechSource } from '../engine/ducking';
 import { autoBeats, canSeparate, separateAudio, toggleBeatAtPlayhead } from '../state/audioActions';
 import { player } from '../engine/player';
 import { SliderField } from './controls';
@@ -70,6 +71,7 @@ export function SoundTools({ c, t }: { c: Clip; t: number }) {
           <p className="kf-hint">Turns down steady background sound such as hum, hiss, wind or a fan.</p>
         )}
       </div>
+      <DuckSection c={c} />
       <div className="insp-section">
         <h4>
           <span className="h4-title">Voice changer</span>
@@ -156,5 +158,35 @@ export function SoundTools({ c, t }: { c: Clip; t: number }) {
         <p className="kf-hint">Clips snap to beat marks when you drag or trim them. Press M to mark a beat at the playhead while the music plays.</p>
       </div>
     </>
+  );
+}
+
+/** Auto ducking: the clip goes quieter while other clips speak, then comes back up. */
+function DuckSection({ c }: { c: Clip }) {
+  const project = useEditor((s) => s.project);
+  const n = c.duck ? duckTriggers(project, c, isSpeechSource).length : 0;
+  return (
+    <div className="insp-section duck-section" data-testid="duck-section">
+      <Switch label="Auto ducking" on={!!c.duck} set={(on) => edit(withClip(c.id, (cc) => setDuck(cc, on ? DEFAULT_DUCK_DB : null)))} />
+      {c.duck && (
+        <SliderField
+          label="Lower by"
+          ariaLabel="Ducking amount"
+          value={c.duck.db}
+          min={DUCK_MIN_DB}
+          max={DUCK_MAX_DB}
+          step={1}
+          suffix="dB"
+          apply={(d, v) => withClip(c.id, (cc) => setDuck(cc, v))(d)}
+        />
+      )}
+      <p className="kf-hint" data-testid="duck-hint">
+        {!c.duck
+          ? 'Turns this clip down while other clips speak, and back up when they stop. Good for music under talking.'
+          : n
+            ? `Listening to ${n} other ${n === 1 ? 'clip' : 'clips'} with sound under this one.`
+            : 'No other clip with sound plays under this one yet, so nothing is turned down.'}
+      </p>
+    </div>
   );
 }

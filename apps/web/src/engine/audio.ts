@@ -2,6 +2,7 @@ import { clipEnd, hasKeys, normalizeGain, sourceTime, speedAt, valueAt, voicePit
 import { needsStretch, stretchedFor } from './stretch';
 import { clipRms, denoised } from './cleanup';
 import { buildVoice } from './voice';
+import { duckAmountFor, duckGainAt, duckGains } from './ducking';
 
 /** Gain of a clip at clip-local time lt: its volume curve times its fades. */
 export function clipGain(c: Clip, lt: number): number {
@@ -65,13 +66,19 @@ export function scheduleAudio(
     }
     const g = ctx.createGain();
     const level = c.normalize ? normalizeGain(clipRms(c, buf)) : 1;
-    const animated = hasKeys(c.volume) || c.fadeIn > 0 || c.fadeOut > 0;
+    // Auto ducking: turned down while other clips speak.
+    const amt = c.duck ? duckAmountFor(p, c, c.start + localStart, span, bufferFor) : null;
+    const duck = amt ? duckGains(amt, c.duck!.db) : null;
+    const animated = hasKeys(c.volume) || c.fadeIn > 0 || c.fadeOut > 0 || !!duck;
     if (!animated) {
       g.gain.value = clipGain(c, localStart) * level;
     } else {
       const n = Math.max(2, Math.ceil(span * 100));
       const curve = new Float32Array(n);
-      for (let i = 0; i < n; i++) curve[i] = clipGain(c, localStart + (span * i) / (n - 1)) * level;
+      for (let i = 0; i < n; i++) {
+        const dt = (span * i) / (n - 1);
+        curve[i] = clipGain(c, localStart + dt) * level * (duck ? duckGainAt(duck, dt) : 1);
+      }
       g.gain.value = curve[0]!;
       g.gain.setValueCurveAtTime(curve, startAt, span);
     }

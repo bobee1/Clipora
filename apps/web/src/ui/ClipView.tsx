@@ -4,6 +4,7 @@ import { ANIMATED_PROPS, animById, beatTimes, curveById, sourceTime, voiceById, 
 import { getMedia } from '../media/library';
 import { beginGesture, editor, endGesture, gestureUpdate, useEditor } from '../state/editor';
 import { player } from '../engine/player';
+import { duckAmountFor, duckGainAt, duckGains } from '../engine/ducking';
 import { stickerById } from '../stickers/library';
 import { StickerCanvas } from './StickersPanel';
 import { IconAdjust, IconEffects, IconFilter, IconFreeze, IconMute, IconReverse, IconSpeed, IconSticker, IconText } from './icons';
@@ -60,9 +61,32 @@ function Filmstrip({ clip, w, h, left, viewL, viewR }: { clip: Clip; w: number; 
   return <div className="clip-strip">{tiles}</div>;
 }
 
+/** The ducking gain along a clip, read again whenever the project changes, since other clips decide it. */
+function useDuck(clip: Clip): Float32Array | null {
+  // Only a ducking clip follows every project change.
+  const project = useEditor((s) => (clip.duck ? s.project : null));
+  const mv = useEditor((s) => s.mediaVersion);
+  return useMemo(() => {
+    if (!clip.duck || !project) return null;
+    const a = duckAmountFor(project, clip, clip.start, clip.duration);
+    return a ? duckGains(a, clip.duck.db) : null;
+  }, [project, clip, mv]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function Waveform({ clip, height, color }: { clip: Clip; height: string; color: string }) {
   const m = getMedia(clip.mediaId);
   const peaks = m?.peaks;
+  const duck = useDuck(clip);
+  const duckLine = useMemo(() => {
+    if (!duck) return '';
+    const n = Math.min(1500, Math.max(2, Math.round(clip.duration * 40)));
+    let d = '';
+    for (let i = 0; i <= n; i++) {
+      const tl = (clip.duration * i) / n;
+      d += `${i ? ' L' : 'M'}${tl.toFixed(3)} ${(0.06 + 0.5 * (1 - duckGainAt(duck, tl))).toFixed(3)}`;
+    }
+    return d;
+  }, [duck, clip.duration]);
   const path = useMemo(() => {
     if (!peaks) return '';
     const n = Math.min(1500, Math.max(2, Math.round(clip.duration * 40)));
@@ -76,16 +100,18 @@ function Waveform({ clip, height, color }: { clip: Clip; height: string; color: 
       let a = peaks[pi]! * vol * (hasKeys(clip.volume) ? valueAt(clip.volume, tl) : 1);
       if (clip.fadeIn > 0 && tl < clip.fadeIn) a *= tl / clip.fadeIn;
       if (clip.fadeOut > 0 && clip.duration - tl < clip.fadeOut) a *= (clip.duration - tl) / clip.fadeOut;
+      if (duck) a *= duckGainAt(duck, tl);
       const v = Math.min(0.5, a * 0.5);
       top += ` L${tl.toFixed(3)} ${(0.5 - v).toFixed(3)}`;
       bottom = ` L${tl.toFixed(3)} ${(0.5 + v).toFixed(3)}` + bottom;
     }
     return top + bottom + ' Z';
-  }, [peaks, clip.start, clip.duration, clip.inPoint, clip.speed, clip.speedCurve, clip.volume, clip.fadeIn, clip.fadeOut]);
+  }, [peaks, clip.start, clip.duration, clip.inPoint, clip.speed, clip.speedCurve, clip.volume, clip.fadeIn, clip.fadeOut, duck]);
   if (!peaks) return null;
   return (
     <svg className="clip-wave" style={{ height }} viewBox={`0 0 ${clip.duration} 1`} preserveAspectRatio="none" aria-hidden="true">
       <path d={path} fill={color} />
+      {duckLine && <path className="duck-line" data-testid="duck-line" d={duckLine} vectorEffect="non-scaling-stroke" />}
     </svg>
   );
 }

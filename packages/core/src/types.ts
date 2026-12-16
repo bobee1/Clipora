@@ -197,6 +197,8 @@ export interface Clip {
   denoise?: number;
   /** Brings the clip's sound to a standard loudness. */
   normalize?: boolean;
+  /** Auto ducking: the clip is turned down by this many decibels while other clips speak. */
+  duck?: { db: number };
   transform: Transform;
   volume: Animated;
   fadeIn: number;
