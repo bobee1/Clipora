@@ -49,6 +49,7 @@ import {
 } from '../state/timelineActions';
 import { Markers } from './Markers';
 import { flipSelection, openCrop, rotateSelection } from '../state/frameActions';
+import { BeatSyncButton } from './BeatSync';
 import { canSeparate, separateAudio, soundClipAt, startVoiceover, toggleBeatAtPlayhead, useRec } from '../state/audioActions';
 import { getMedia, mediaDuration } from '../media/library';
 import { player } from '../engine/player';
@@ -705,6 +706,7 @@ export function Timeline() {
         <button className="icon-btn" onClick={toggleBeatAtPlayhead} disabled={empty} aria-label="Mark beat" title="Mark a beat at the playhead (M)">
           <IconBeat />
         </button>
+        <BeatSyncButton disabled={empty} />
         <button className={'icon-btn' + (recording ? ' rec' : '')} onClick={() => void startVoiceover()} disabled={recording} aria-label="Record voice-over" title="Record a voice-over from the playhead">
           <IconMic />
         </button>

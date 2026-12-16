@@ -285,6 +285,15 @@ export const IconBeat = (p: P) => (
     <circle cx="6" cy="20.5" r="1.4" fill="currentColor" stroke="none" />
   </I>
 );
+/** Clips cut on beat flags: beat sync. */
+export const IconBeatSync = (p: P) => (
+  <I {...p}>
+    <path d="M3 4.5v15M11 4.5v15M19 4.5v15" strokeDasharray="1.5 2" />
+    <rect x="3" y="12" width="8" height="6.5" rx="1.2" />
+    <rect x="11" y="12" width="8" height="6.5" rx="1.2" />
+    <path d="M3 4.5h4l-1.2 1.6L7 7.7H3M11 4.5h4l-1.2 1.6L15 7.7h-4M19 4.5h3l-1 1.6 1 1.6h-3" />
+  </I>
+);
 /** A film frame with its sound wave splitting off below. */
 export const IconSeparate = (p: P) => (
   <I {...p}>
