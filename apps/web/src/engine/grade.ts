@@ -8,6 +8,8 @@ export interface Grade {
   filter: GradeParams | null;
   intensity: number;
   adjust: GradeParams;
+  /** HSL: hue, saturation and lightness for the eight colour bands, 24 numbers, or none. */
+  hsl?: number[] | null;
 }
 
 const VERT = `#version 300 es
@@ -42,6 +44,9 @@ uniform float u_keyLuma;
 uniform float u_shadow;
 uniform float u_spill;
 uniform float u_keyBlur;
+// HSL per colour band
+uniform int u_hslOn;
+uniform vec3 u_hsl[8];
 in vec2 v_uv;
 out vec4 outColor;
 
@@ -70,6 +75,51 @@ vec3 despill(vec3 c) {
   float r = y + 1.5748 * p.y;
   float b = y + 1.8556 * p.x;
   return clamp(vec3(r, (y - 0.2126 * r - 0.0722 * b) / 0.7152, b), 0.0, 1.0);
+}
+
+// HSL bands: red, orange, yellow, green, cyan, blue, purple, magenta (the same sums as hslApply in core).
+const float HC[9] = float[9](0.0, 30.0, 60.0, 120.0, 180.0, 240.0, 280.0, 320.0, 360.0);
+vec3 toHsl(vec3 c) {
+  float mx = max(c.r, max(c.g, c.b));
+  float mn = min(c.r, min(c.g, c.b));
+  float l = (mx + mn) * 0.5;
+  float d = mx - mn;
+  if (d < 1e-6) return vec3(0.0, 0.0, l);
+  float s = min(1.0, d / (1.0 - abs(2.0 * l - 1.0) + 1e-6));
+  float h;
+  if (mx == c.r) h = mod((c.g - c.b) / d, 6.0);
+  else if (mx == c.g) h = (c.b - c.r) / d + 2.0;
+  else h = (c.r - c.g) / d + 4.0;
+  return vec3(mod(h * 60.0 + 360.0, 360.0), s, l);
+}
+vec3 fromHsl(vec3 x) {
+  float c = (1.0 - abs(2.0 * x.z - 1.0)) * x.y;
+  float hp = mod(mod(x.x, 360.0) + 360.0, 360.0) / 60.0;
+  float q = c * (1.0 - abs(mod(hp, 2.0) - 1.0));
+  vec3 r;
+  if (hp < 1.0) r = vec3(c, q, 0.0);
+  else if (hp < 2.0) r = vec3(q, c, 0.0);
+  else if (hp < 3.0) r = vec3(0.0, c, q);
+  else if (hp < 4.0) r = vec3(0.0, q, c);
+  else if (hp < 5.0) r = vec3(q, 0.0, c);
+  else r = vec3(c, 0.0, q);
+  return r + (x.z - c * 0.5);
+}
+vec3 hslBands(vec3 c) {
+  vec3 x = toHsl(c);
+  float k = smoothstep(0.03, 0.2, x.y) * smoothstep(0.0, 0.06, x.z) * (1.0 - smoothstep(0.94, 1.0, x.z));
+  if (k <= 0.0) return c;
+  vec3 d = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    if (x.x >= HC[i] && x.x < HC[i + 1]) {
+      float t = (x.x - HC[i]) / (HC[i + 1] - HC[i]);
+      t = t * t * (3.0 - 2.0 * t);
+      d = u_hsl[i] * (1.0 - t) + u_hsl[(i + 1) % 8] * t;
+    }
+  }
+  d *= k;
+  float l2 = d.z >= 0.0 ? x.z + (1.0 - x.z) * d.z * 0.5 : x.z * (1.0 + d.z * 0.5);
+  return clamp(fromHsl(vec3(x.x + d.x * 40.0, clamp(x.y * (1.0 + d.y), 0.0, 1.0), clamp(l2, 0.0, 1.0))), 0.0, 1.0);
 }
 
 vec3 grade(vec3 c, G g, vec2 uv) {
@@ -126,6 +176,7 @@ void main() {
     c = clamp(c + (c - n * 0.25) * sh * 1.6, 0.0, 1.0);
   }
   if (u_intensity > 0.0) c = mix(c, grade(c, u_f, v_uv), u_intensity);
+  if (u_hslOn == 1) c = hslBands(c);
   c = grade(c, u_a, v_uv);
   float a = src.a * ka;
   outColor = vec4(c * a, a + src.a * shade);
@@ -176,7 +227,7 @@ function init(): GLState | null {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     const loc: Record<string, WebGLUniformLocation | null> = {};
-    for (const n of ['u_tex', 'u_texel', 'u_intensity', 'u_seed', 'u_res', 'u_keyOn', 'u_kc', 'u_kl', 'u_kb', 'u_keyLuma', 'u_shadow', 'u_spill', 'u_keyBlur']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['u_tex', 'u_texel', 'u_intensity', 'u_seed', 'u_res', 'u_keyOn', 'u_kc', 'u_kl', 'u_kb', 'u_keyLuma', 'u_shadow', 'u_spill', 'u_keyBlur', 'u_hslOn', 'u_hsl']) loc[n] = gl.getUniformLocation(prog, n);
     for (const g of ['u_f', 'u_a']) for (const k of FIELDS) loc[`${g}.${k}`] = gl.getUniformLocation(prog, `${g}.${k}`);
     gl.uniform1i(loc.u_tex!, 0);
     return { canvas, gl, tex, loc };
@@ -261,6 +312,9 @@ export function gradePicture(
   setParams(s, 'u_f', g?.filter ?? null);
   setParams(s, 'u_a', g?.adjust ?? null);
   setKey(s, key, w);
+  const hsl = g?.hsl;
+  gl.uniform1i(s.loc.u_hslOn!, hsl ? 1 : 0);
+  if (hsl) gl.uniform3fv(s.loc.u_hsl!, new Float32Array(hsl));
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.drawArrays(gl.TRIANGLES, 0, 3);

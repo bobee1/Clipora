@@ -1,5 +1,6 @@
 import type { AdjustKey, Animated, Clip } from './types';
 import { valueAt } from './keyframes';
+import { hslArray } from './hsl';
 
 /** The Adjust sliders in panel order, with their stored range. */
 export const ADJUST_INFO: { key: AdjustKey; label: string; min: number; max: number; group: 'light' | 'color' | 'effects' }[] = [
@@ -122,7 +123,7 @@ export function adjustValue(c: Clip, key: AdjustKey, lt: number): number {
 }
 
 /** What the grading pass should do for a clip at clip-local time lt, or null when the picture is left alone. */
-export function gradeAt(c: Clip, lt: number): { filter: GradeParams | null; intensity: number; adjust: GradeParams } | null {
+export function gradeAt(c: Clip, lt: number): { filter: GradeParams | null; intensity: number; adjust: GradeParams; hsl: number[] | null } | null {
   if (!canGrade(c) && c.kind !== 'filter' && c.kind !== 'adjust') return null;
   const def = filterById(c.filter?.id);
   const intensity = def && c.filter ? Math.max(0, Math.min(1, valueAt(c.filter.intensity, lt))) : 0;
@@ -133,8 +134,9 @@ export function gradeAt(c: Clip, lt: number): { filter: GradeParams | null; inte
     adjust[k] = v;
     if (Math.abs(v) > 1e-4) any = true;
   }
-  if (!any && intensity <= 1e-4) return null;
-  return { filter: def && intensity > 1e-4 ? fullGrade(def.grade) : null, intensity, adjust };
+  const hsl = c.kind === 'filter' ? null : hslArray(c);
+  if (!any && intensity <= 1e-4 && !hsl) return null;
+  return { filter: def && intensity > 1e-4 ? fullGrade(def.grade) : null, intensity, adjust, hsl };
 }
 
 /** Puts a filter on a clip, keeping its intensity when it already had one. */

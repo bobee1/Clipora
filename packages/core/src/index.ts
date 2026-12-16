@@ -7,6 +7,7 @@ export * from './timeline';
 export * from './animation';
 export * from './transition';
 export * from './grade';
+export * from './hsl';
 export * from './effect';
 export * from './mask';
 export * from './chroma';

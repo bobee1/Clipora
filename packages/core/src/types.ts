@@ -68,6 +68,15 @@ export type AdjustKey =
   | 'sharpen'
   | 'grain';
 
+/** The eight colour bands of the HSL tool. */
+export type HslColor = 'red' | 'orange' | 'yellow' | 'green' | 'cyan' | 'blue' | 'purple' | 'magenta';
+/** One band's settings, each from -1 to 1. */
+export interface HslAdjust {
+  h: number;
+  s: number;
+  l: number;
+}
+
 export type AnimatedProp = 'x' | 'y' | 'scale' | 'rotation' | 'opacity' | 'volume' | 'filter' | AdjustKey | MaskKey;
 
 export interface Transform {
@@ -227,6 +236,8 @@ export interface Clip {
   processed?: ClipProcessed;
   /** Adjust sliders that differ from 0. Video, pictures and adjustment layers. */
   adjust?: Partial<Record<AdjustKey, Animated>>;
+  /** HSL: hue, saturation and lightness for each colour band that was changed. Video, pictures and adjustment layers. */
+  hsl?: Partial<Record<HslColor, HslAdjust>>;
   /** The part of the source picture that is kept. Video and pictures. */
   crop?: ClipCrop;
   /** Mirrored left to right. */

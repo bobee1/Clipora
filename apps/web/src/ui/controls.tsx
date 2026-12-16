@@ -26,6 +26,8 @@ interface SliderProps {
   disabled?: boolean;
   /** Shows a keyframe button for this value. */
   keyframe?: KeyframeControl;
+  /** A fuller name for screen readers when the visible label is shared with another slider. */
+  ariaLabel?: string;
 }
 
 export interface KeyframeControl {
@@ -91,7 +93,7 @@ export function SliderField(props: SliderProps) {
       <div className={'slider-row' + (props.keyframe ? ' with-kf' : '')}>
         <input
           type="range"
-          aria-label={label}
+          aria-label={props.ariaLabel ?? label}
           min={min}
           max={max}
           step={step}
@@ -113,7 +115,7 @@ export function SliderField(props: SliderProps) {
         <div style={{ position: 'relative' }}>
           <input
             className="num"
-            aria-label={label + ' value'}
+            aria-label={(props.ariaLabel ?? label) + ' value'}
             value={text}
             disabled={disabled}
             onFocus={(e) => {
