@@ -8,7 +8,6 @@ import {
   trimClip,
   valueAt,
   clipKeyTimes,
-  easeAt,
   getAnimated,
   hasKeys,
   isLayerKind,
@@ -16,10 +15,8 @@ import {
   removeKey,
   setAnimated,
   setKey,
-  setKeyEase,
   toggleKey,
   type AnimatedProp,
-  type Ease,
   type Clip,
   type Project,
   textAppearance,
@@ -55,6 +52,7 @@ import { BackgroundEditor, BackgroundSection, FrameSection } from './FramePanel'
 import { Fragment, useEffect, useState } from 'react';
 import { promptDialog } from './dialogs';
 import { saveAsTemplate } from '../state/templateActions';
+import { KeyCurveField } from './CurveEditor';
 
 function usePlayheadTick(): number {
   const [t, setT] = useState(getPlayhead());
@@ -73,13 +71,6 @@ function usePlayheadTick(): number {
 // ---------- keyframes ----------
 
 const TRANSFORM_PROPS: AnimatedProp[] = ['scale', 'x', 'y', 'rotation', 'opacity'];
-const EASES: [Ease, string][] = [
-  ['linear', 'Linear'],
-  ['easeIn', 'Ease in'],
-  ['easeOut', 'Ease out'],
-  ['easeInOut', 'Ease in and out'],
-  ['hold', 'Hold'],
-];
 
 
 const IconKeyPrev = () => (
@@ -134,42 +125,6 @@ function KeyNav({ c, t, props, label }: { c: Clip; t: number; props: AnimatedPro
         <IconKeyNext />
       </button>
     </span>
-  );
-}
-
-/** The curve picker, shown while the playhead sits on a key of one of these properties. */
-function KeyEase({ c, t, props }: { c: Clip; t: number; props: AnimatedProp[] }) {
-  const fps = useEditor((s) => s.project.fps);
-  const kt = keyTime(c, t, fps);
-  if (kt === null) return null;
-  const ease = props.map((p) => easeAt(getAnimated(c, p), kt)).find(Boolean);
-  if (!ease) return null;
-  return (
-    <EaseRow
-      value={ease}
-      onChange={(e) =>
-        edit(
-          withClip(c.id, (cc) => {
-            for (const p of props) setAnimated(cc, p, setKeyEase(getAnimated(cc, p), kt, e));
-          }),
-        )
-      }
-    />
-  );
-}
-
-function EaseRow({ value, onChange }: { value: Ease; onChange: (e: Ease) => void }) {
-  return (
-    <label className="field kf-ease">
-      <span>Curve</span>
-      <select className="input" value={value} onChange={(e) => onChange(e.target.value as Ease)} title="How the motion leaves this keyframe">
-        {EASES.map(([v, l]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 
@@ -295,7 +250,7 @@ function TransformSection({ c, t }: { c: Clip; t: number }) {
       />
       <SliderField label="Rotation" value={valueAt(tr.rotation, lt)} min={-360} max={360} step={1} suffix="°" apply={set('rotation')} keyframe={kf('rotation')} />
       <SliderField label="Opacity" value={valueAt(tr.opacity, lt)} min={0} max={1} step={0.01} toDisplay={(v) => v * 100} fromDisplay={(v) => v / 100} suffix="%" apply={set('opacity')} keyframe={kf('opacity')} />
-      <KeyEase c={c} t={t} props={TRANSFORM_PROPS} />
+      <KeyCurveField c={c} t={t} props={TRANSFORM_PROPS} />
       {keyed && (
         <p className="muted kf-hint">Moving a slider while the clip has keyframes adds or updates a keyframe at the playhead.</p>
       )}
@@ -361,7 +316,7 @@ function AudioSection({ c, t }: { c: Clip; t: number }) {
           }
           keyframe={kfControl(c, 'volume', t, fps)}
         />
-        <KeyEase c={c} t={t} props={['volume']} />
+        <KeyCurveField c={c} t={t} props={['volume']} />
       </div>
       <div className="insp-section">
         <h4>Fade</h4>

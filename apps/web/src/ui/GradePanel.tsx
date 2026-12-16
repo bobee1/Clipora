@@ -36,6 +36,7 @@ import { addAdjustLayer } from '../state/layerActions';
 import { endDrag, startDrag } from './dnd';
 import { SliderField } from './controls';
 import { kfControl, localT, withClip } from './kf';
+import { KeyCurveField } from './CurveEditor';
 
 const TW = 160;
 const TH = 90;
@@ -329,6 +330,7 @@ export function AdjustSection({ c, t }: { c: Clip; t: number }) {
               apply={set('filter')}
               keyframe={kfControl(c, 'filter', t, fps)}
             />
+            <KeyCurveField c={c} t={t} props={['filter']} />
             <div className="tr-actions">
               <button className="btn" onClick={() => editor.set({ assetTab: 'filters' })}>
                 Change
@@ -369,6 +371,7 @@ export function AdjustSection({ c, t }: { c: Clip; t: number }) {
               keyframe={kfControl(c, a.key, t, fps)}
             />
           ))}
+          <KeyCurveField c={c} t={t} props={ADJUST_INFO.filter((a) => a.group === g.id).map((a) => a.key)} />
         </div>
       ))}
       {showSliders && <div className="insp-section">

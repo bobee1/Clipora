@@ -35,14 +35,16 @@ export interface MediaAsset {
   createdAt: number;
 }
 
-/** Easing used from a keyframe to the next one. */
-export type Ease = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut' | 'hold';
+/** Easing used from a keyframe to the next one. 'custom' follows the keyframe's own curve. */
+export type Ease = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut' | 'hold' | 'custom';
 
 export interface Keyframe {
   /** Time relative to the clip's start on the timeline. */
   t: number;
   v: number;
   ease: Ease;
+  /** With ease 'custom': the two handles of a cubic Bézier, [x1, y1, x2, y2] (see curves.ts). */
+  curve?: [number, number, number, number];
 }
 
 /** A number that can change over time. Without keys it is constant. */

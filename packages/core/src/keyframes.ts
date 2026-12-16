@@ -1,4 +1,5 @@
 import type { Animated, Ease, Keyframe } from './types';
+import { bezierOf, clampBezier, easeKey, splitBezier, type Bezier } from './curves';
 
 const EPS = 1e-6;
 
@@ -15,6 +16,8 @@ export function ease(kind: Ease, x: number): number {
       return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
     case 'hold':
       return 0;
+    case 'custom':
+      return t;
   }
 }
 
@@ -46,7 +49,7 @@ export function valueAt(a: Animated, t: number): number {
   const a1 = keys[hi]!;
   const span = a1.t - a0.t;
   if (span <= EPS) return a1.v;
-  return a0.v + (a1.v - a0.v) * ease(a0.ease, (t - a0.t) / span);
+  return a0.v + (a1.v - a0.v) * easeKey(a0, (t - a0.t) / span);
 }
 
 /** Index of a key at time t (within tolerance), or -1. */
@@ -80,7 +83,34 @@ export function setValue(a: Animated, t: number, v: number): Animated {
 
 export function setKeyEase(a: Animated, t: number, easing: Ease, tol = 1 / 120): Animated {
   if (!a.keys) return a;
-  return { ...a, keys: a.keys.map((k) => (Math.abs(k.t - t) <= tol ? { ...k, ease: easing } : k)) };
+  return {
+    ...a,
+    keys: a.keys.map((k) => {
+      if (Math.abs(k.t - t) > tol) return k;
+      const { curve: _drop, ...rest } = k;
+      return easing === 'custom' ? { ...rest, ease: easing, curve: k.curve ?? [0, 0, 1, 1] } : { ...rest, ease: easing };
+    }),
+  };
+}
+
+/** Gives the key at t its own speed curve (see curves.ts). */
+export function setKeyCurve(a: Animated, t: number, curve: readonly number[], tol = 1 / 120): Animated {
+  if (!a.keys) return a;
+  const c = clampBezier(curve);
+  return { ...a, keys: a.keys.map((k) => (Math.abs(k.t - t) <= tol ? { ...k, ease: 'custom', curve: c } : k)) };
+}
+
+/** Gives every key the same ease (and curve, for 'custom'). */
+export function setAllEase(a: Animated, easing: Ease, curve?: readonly number[]): Animated {
+  if (!a.keys) return a;
+  const c = easing === 'custom' ? clampBezier(curve ?? [0, 0, 1, 1]) : undefined;
+  return {
+    ...a,
+    keys: a.keys.map((k) => {
+      const { curve: _drop, ...rest } = k;
+      return c ? { ...rest, ease: easing, curve: [...c] as Bezier } : { ...rest, ease: easing };
+    }),
+  };
 }
 
 /** Times of the previous and next keys around t, for jump buttons. */
@@ -101,12 +131,28 @@ export function splitAnimated(a: Animated, t: number): [Animated, Animated] {
   if (!hasKeys(a)) return [{ value: a.value }, { value: a.value }];
   const keys = a.keys!;
   const v = valueAt(a, t);
-  const prev = [...keys].reverse().find((k) => k.t < t);
-  const boundaryEase: Ease = prev ? prev.ease : 'linear';
+  const prevIdx = keys.reduce((idx, k, i) => (k.t < t - EPS ? i : idx), -1);
+  const prev = prevIdx >= 0 ? keys[prevIdx]! : undefined;
+  const next = keys.find((k) => k.t > t + EPS);
   const left: Keyframe[] = keys.filter((k) => k.t < t - EPS).map((k) => ({ ...k }));
   const right: Keyframe[] = keys.filter((k) => k.t > t + EPS).map((k) => ({ ...k, t: k.t - t }));
-  left.push({ t, v, ease: boundaryEase });
-  right.unshift({ t: 0, v, ease: boundaryEase });
+  // A cut inside a move keeps its exact path: the curve is cut in two at the same point, each half rescaled.
+  const b = prev && next ? bezierOf(prev) : null;
+  if (prev && next && b && next.v !== prev.v) {
+    const s = (t - prev.t) / (next.t - prev.t);
+    const { left: lc, right: rc } = splitBezier(b, s);
+    const asKey = (k: Keyframe, c: Bezier): Keyframe => {
+      const { curve: _drop, ...rest } = k;
+      return c[0] === 0 && c[1] === 0 && c[2] === 1 && c[3] === 1 ? { ...rest, ease: 'linear' } : { ...rest, ease: 'custom', curve: c };
+    };
+    left[left.length - 1] = asKey(left[left.length - 1]!, lc);
+    left.push({ t, v, ease: 'linear' });
+    right.unshift(asKey({ t: 0, v, ease: 'linear' }, rc));
+  } else {
+    const boundary: Keyframe = prev ? { ...prev, t, v } : { t, v, ease: 'linear' };
+    left.push({ ...boundary });
+    right.unshift({ ...boundary, t: 0 });
+  }
   return [
     { value: a.value, keys: left },
     { value: a.value, keys: right },

@@ -3739,3 +3739,180 @@ img.export-preview {
   justify-content: flex-end;
 }
 
+/* ---------- keyframe curve editor (step 28) ---------- */
+.kf-curve-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+  text-align: left;
+}
+.kf-curve-btn.on,
+.kf-curve-btn:hover {
+  border-color: var(--accent);
+}
+.curve-thumb {
+  flex: none;
+}
+.curve-thumb-base {
+  stroke: var(--line-2);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  fill: none;
+}
+.curve-thumb-line {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.curve-editor {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.curve-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 6px;
+}
+.curve-preset {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px 5px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: var(--panel-3);
+  color: var(--text-2);
+  font-size: 10.5px;
+  line-height: 1.15;
+  text-align: center;
+}
+.curve-preset:hover {
+  color: var(--text);
+}
+.curve-preset.on {
+  border-color: var(--accent);
+  color: var(--text);
+  background: var(--accent-soft);
+}
+.curve-graph {
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+  background: var(--panel);
+  border-radius: 7px;
+}
+.curve-box {
+  fill: none;
+  stroke: var(--line-2);
+}
+.curve-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.curve-axis {
+  fill: var(--text-3);
+  font-size: 10px;
+}
+.curve-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.curve-arm {
+  stroke: var(--text-2);
+  stroke-width: 1.2;
+}
+.curve-handle {
+  fill: var(--panel);
+  stroke: var(--text);
+  stroke-width: 2;
+  cursor: grab;
+}
+.curve-handle:hover,
+.curve-handle:focus,
+.curve-handle.on {
+  stroke: var(--accent);
+  outline: none;
+}
+.curve-handle.on {
+  cursor: grabbing;
+  fill: var(--accent);
+}
+.curve-preview {
+  position: relative;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--panel);
+}
+.curve-preview-dot,
+.curve-preview-even {
+  position: absolute;
+  top: 50%;
+  border-radius: 50%;
+}
+.curve-preview-dot {
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  background: var(--accent);
+}
+.curve-preview-even {
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  background: var(--text-3);
+}
+.curve-numbers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.curve-num {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 10.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.curve-num-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.curve-num .input {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  padding: 0 5px;
+  text-align: right;
+}
+.curve-num em {
+  font-style: normal;
+  color: var(--text-3);
+}
+.curve-actions {
+  display: flex;
+  justify-content: flex-end;
+}

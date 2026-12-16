@@ -58,7 +58,9 @@ ok(c.transform.scale.keys.length === 2 && !c.transform.x.keys, 'section diamond 
 
 // ease on the first key
 await seek(text.start);
-await page.selectOption('.kf-ease select', 'easeInOut');
+await page.click('.kf-curve-btn');
+await page.click('.curve-preset:has-text("Ease in and out")');
+await page.click('.kf-curve-btn');
 p = await P();
 c = p.clips.find(x => x.id === text.id);
 ok(c.transform.scale.keys[0].ease === 'easeInOut', 'curve picker sets the ease of the key');

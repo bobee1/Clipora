@@ -1,9 +1,10 @@
-import { MASKS, maskAt, maskById, setMaskShape, type Clip, type MaskKey, type MaskShape } from '@clipora/core';
+import { MASKS, MASK_KEYS, maskAt, maskById, setMaskShape, type Clip, type MaskKey, type MaskShape } from '@clipora/core';
 import { edit, getPlayhead, useEditor } from '../state/editor';
 import { setPropAt } from '../state/keys';
 import { maskPath } from '../engine/mask';
 import { SliderField } from './controls';
 import { kfControl, localT, withClip } from './kf';
+import { KeyCurveField } from './CurveEditor';
 
 /** A small picture of a shape for its button, drawn from the same path the compositor uses. */
 function ShapeIcon({ shape }: { shape: MaskShape | null }) {
@@ -95,6 +96,7 @@ export function MaskSection({ c, t }: { c: Clip; t: number }) {
               <SliderField label="Round corners" value={m.round} min={0} max={1} {...pct} apply={set('maskRound')} keyframe={kfControl(c, 'maskRound', t, fps)} />
             )}
             <SliderField label="Feather" value={m.feather} min={0} max={1} {...pct} apply={set('maskFeather')} keyframe={kfControl(c, 'maskFeather', t, fps)} />
+            <KeyCurveField c={c} t={t} props={MASK_KEYS} />
           </div>
           <div className="insp-section">
             <div className="tr-actions">
