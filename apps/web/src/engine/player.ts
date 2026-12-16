@@ -1,5 +1,5 @@
 import { FRAME_NUDGE } from '../export/encode';
-import { projectDuration, sourceTime, speedAt, visibleAt, type Clip, type Project } from '@clipora/core';
+import { projectDuration, sceneClips, sceneSoon, sceneVisibleAt, sourceTime, speedAt, type Clip, type Project } from '@clipora/core';
 import { editor, getPlayhead, onPlayhead, setPlayhead } from '../state/editor';
 import { getMedia } from '../media/library';
 import { renderFrame, type FrameSource, type Picture } from './compositor';
@@ -185,10 +185,13 @@ class Player {
   private syncVideos(p: Project, t: number, playing: boolean): void {
     const live = new Set<string>();
     this.pending = false;
-    for (const c of p.clips) {
+    // Clips inside compound clips play too, each with its own element named by its path ("outer/inner").
+    const all = sceneClips(p);
+    for (const sc of all) {
+      const c = sc.clip;
       if (c.kind !== 'video') continue;
-      const active = visibleAt(p, c, t);
-      const soon = !active && c.start > t && c.start - t < 1.5;
+      const active = sceneVisibleAt(sc, t);
+      const soon = !active && sceneSoon(sc, t, 1.5);
       if (!active && !soon) continue;
       const v = this.video(c);
       if (!v) continue;
@@ -221,7 +224,7 @@ class Player {
     for (const [id, v] of this.videos) {
       if (live.has(id)) continue;
       if (!v.paused) v.pause();
-      if (!p.clips.some((c) => c.id === id)) {
+      if (!all.some((x) => x.clip.id === id)) {
         v.removeAttribute('src');
         v.load();
         this.videos.delete(id);

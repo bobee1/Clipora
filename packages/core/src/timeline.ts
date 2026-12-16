@@ -31,6 +31,13 @@ export function clipsOnTrack(p: Project, trackId: Id): Clip[] {
   return p.clips.filter((c) => c.trackId === trackId).sort((a, b) => a.start - b.start);
 }
 
+/** How long a compound clip's contents run. */
+export function innerLength(c: Clip): number {
+  let d = 0;
+  for (const x of c.compound?.clips ?? []) d = Math.max(d, x.start + x.duration);
+  return d;
+}
+
 export function clipEnd(c: Clip): number {
   return c.start + c.duration;
 }
@@ -45,7 +52,7 @@ export function projectDuration(p: Project): number {
 export const isLayerKind = (k: ClipKind): boolean => k === 'effect' || k === 'filter' || k === 'adjust';
 
 export function accepts(kind: TrackKind, clip: ClipKind): boolean {
-  if (kind === 'main') return clip === 'video' || clip === 'image' || clip === 'color';
+  if (kind === 'main') return clip === 'video' || clip === 'image' || clip === 'color' || clip === 'compound';
   if (kind === 'audio') return clip === 'audio';
   if (kind === 'effect') return isLayerKind(clip);
   return clip !== 'audio' && !isLayerKind(clip);
@@ -220,6 +227,11 @@ function hasSourceLimit(c: Clip): boolean {
   return c.kind === 'video' || c.kind === 'audio';
 }
 
+/** Clips that play a stretch of something longer, so trimming moves their in point: media and compound clips. */
+export function hasSource(c: Clip): boolean {
+  return c.kind === 'video' || c.kind === 'audio' || c.kind === 'compound';
+}
+
 export const ANIMATED_PROPS: AnimatedProp[] = ['x', 'y', 'scale', 'rotation', 'opacity', 'volume', 'filter', ...ADJUST_KEYS, ...MASK_KEYS];
 
 function forEachAnimated(c: Clip, fn: (a: Animated, set: (a: Animated) => void) => void): void {
@@ -249,7 +261,7 @@ export function setAnimated(c: Clip, prop: AnimatedProp, a: Animated): void {
 export function trimBounds(p: Project, c: Clip, edge: 'start' | 'end', mediaDur: MediaDuration): [number, number] {
   const min = minDuration(p);
   const isMain = c.trackId === mainTrack(p).id && magnetOn(p);
-  const src = hasSourceLimit(c) && c.mediaId ? mediaDur(c.mediaId) : undefined;
+  const src = c.kind === 'compound' ? innerLength(c) : hasSourceLimit(c) && c.mediaId ? mediaDur(c.mediaId) : undefined;
   const neighbours = clipsOnTrack(p, c.trackId).filter((x) => x.id !== c.id);
   if (edge === 'start') {
     const end = clipEnd(c);
@@ -279,7 +291,7 @@ export function trimClip(p: Project, id: Id, edge: 'start' | 'end', time: number
   if (edge === 'start') {
     const delta = t - c.start;
     if (Math.abs(delta) < EPS) return false;
-    if (c.kind === 'video' || c.kind === 'audio') c.inPoint = Math.max(0, sourceTime(c, t));
+    if (hasSource(c)) c.inPoint = Math.max(0, sourceTime(c, t));
     if (c.speedCurve) setCurveKeepingTime(c, sliceCurve(c.speedCurve, delta / c.duration, 1));
     c.duration -= delta;
     if (!isMain) c.start = t;
@@ -307,7 +319,7 @@ export function splitClip(p: Project, id: Id, t: number): Clip | null {
   right.id = uid('c');
   right.start = t;
   right.duration = clipEnd(c) - t;
-  if (c.kind === 'video' || c.kind === 'audio') right.inPoint = sourceTime(c, t);
+  if (hasSource(c)) right.inPoint = sourceTime(c, t);
   if (c.speedCurve) {
     const a = local / c.duration;
     setCurveKeepingTime(right, sliceCurve(c.speedCurve, a, 1));

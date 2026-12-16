@@ -1,4 +1,4 @@
-import { clipEnd, hasKeys, normalizeGain, sourceTime, speedAt, valueAt, voicePitch, type Clip, type Project } from '@clipora/core';
+import { clipEnd, COMPOUND_DEPTH, hasKeys, innerScene, normalizeGain, sourceTime, speedAt, valueAt, voicePitch, type Clip, type Project } from '@clipora/core';
 import { needsStretch, stretchedFor } from './stretch';
 import { clipRms, denoised } from './cleanup';
 import { buildVoice } from './voice';
@@ -17,9 +17,25 @@ export interface Scheduled {
   stop(): void;
 }
 
+/** A gain that follows a clip's volume and fades over `span` seconds from clip-local time `lt`, starting at `at`. */
+function clipGainNode(ctx: BaseAudioContext, c: Clip, lt: number, span: number, at: number): GainNode {
+  const g = ctx.createGain();
+  if (!hasKeys(c.volume) && c.fadeIn <= 0 && c.fadeOut <= 0) {
+    g.gain.value = clipGain(c, lt);
+    return g;
+  }
+  const n = Math.max(2, Math.ceil(span * 100));
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) curve[i] = clipGain(c, lt + (span * i) / (n - 1));
+  g.gain.value = curve[0]!;
+  g.gain.setValueCurveAtTime(curve, at, span);
+  return g;
+}
+
 /**
- * Schedules every audible clip from timeline time `from`, starting at context time `when`.
- * Works on a live AudioContext (preview) and an OfflineAudioContext (export) alike.
+ * Schedules every audible clip from timeline time `from`, starting at context time `when`, and stops them at timeline
+ * time `until`. Works on a live AudioContext (preview) and an OfflineAudioContext (export) alike.
+ * A compound clip's contents play through one gain that follows the compound's own volume and fades.
  */
 export function scheduleAudio(
   ctx: BaseAudioContext,
@@ -28,18 +44,32 @@ export function scheduleAudio(
   from: number,
   when: number,
   bufferFor: (c: Clip) => AudioBuffer | undefined,
+  until = Infinity,
+  depth = 0,
 ): Scheduled {
   const nodes: AudioScheduledSourceNode[] = [];
+  const inner: Scheduled[] = [];
   const muted = new Set(p.tracks.filter((t) => t.muted).map((t) => t.id));
   for (const c of p.clips) {
+    if (c.kind === 'compound') {
+      if (c.muted || muted.has(c.trackId) || clipEnd(c) <= from || c.start >= until || depth >= COMPOUND_DEPTH) continue;
+      const lt = Math.max(0, from - c.start);
+      const at = when + Math.max(0, c.start - from);
+      const span = Math.min(clipEnd(c), until) - Math.max(from, c.start);
+      if (span <= 0) continue;
+      const g = clipGainNode(ctx, c, lt, span, at);
+      g.connect(dest);
+      inner.push(scheduleAudio(ctx, g, innerScene(p, c), Math.max(from, c.start), at, bufferFor, Math.min(clipEnd(c), until), depth + 1));
+      continue;
+    }
     if (c.kind !== 'audio' && c.kind !== 'video') continue;
-    if (c.muted || muted.has(c.trackId) || clipEnd(c) <= from) continue;
+    if (c.muted || muted.has(c.trackId) || clipEnd(c) <= from || c.start >= until) continue;
     const raw = bufferFor(c);
     if (!raw) continue;
     const buf = c.denoise ? denoised(raw, c.denoise) : raw;
     const localStart = Math.max(0, from - c.start);
     const startAt = when + Math.max(0, c.start - from);
-    const span = c.duration - localStart;
+    const span = Math.min(c.duration, until - c.start) - localStart;
     if (span <= 0) continue;
     const src = ctx.createBufferSource();
     const k = voicePitch(c);
@@ -98,6 +128,8 @@ export function scheduleAudio(
   }
   return {
     stop() {
+      for (const s of inner) s.stop();
+      inner.length = 0;
       for (const n of nodes) {
         try {
           n.stop();

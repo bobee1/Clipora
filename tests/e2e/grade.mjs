@@ -119,7 +119,7 @@ await seek(c1.start + 1);
 const warm = await redMinusBlue();
 ok(warm > cool + 25, `temperature warms the picture (red minus blue ${cool} to ${warm})`);
 ok(await page.locator(`[data-clip="${c1.id}"] .clip-badge[aria-label="Has adjustments"]`).count() === 1, 'the timeline clip shows it is adjusted');
-await page.click('.insp-body button:has-text("Reset")');
+await page.locator('.insp-body button').filter({ hasText: /^Reset$/ }).first().click();
 await page.waitForTimeout(100);
 ok(!(await clip(c1.id)).adjust, 'Reset clears the sliders');
 
@@ -169,7 +169,7 @@ if (doExport) {
   await page.click(`[data-clip="${c1.id}"]`, { position: { x: 30, y: 20 } });
   await page.click('.look-tile[data-look="mono"]');
   await setNum('Intensity', 100);
-  await page.click('.insp-body button:has-text("Reset")');
+  await page.locator('.insp-body button').filter({ hasText: /^Reset$/ }).first().click();
   await page.click('.insp-section:not(.grade-section) button:has-text("Apply to all")');
   await page.click('.insp-section:has(.grade-name) button:has-text("Apply to all")');
   await page.click('button:has-text("Export")');

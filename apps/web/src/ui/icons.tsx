@@ -404,3 +404,18 @@ export const IconTemplate = (p: P) => (
     <path d="M3 9h18M9 9v12" />
   </I>
 );
+/** Several clips stacked in one: a compound clip. */
+export const IconCompound = (p: P) => (
+  <I {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2.5" />
+    <path d="M7 9h7M7 12.5h10M7 16h5" />
+  </I>
+);
+/** Pulls a compound clip's contents apart. */
+export const IconUncompound = (p: P) => (
+  <I {...p}>
+    <rect x="3" y="3" width="11" height="7" rx="1.5" />
+    <rect x="10" y="14" width="11" height="7" rx="1.5" />
+    <path d="M17 6h3v4M7 18H4v-4" />
+  </I>
+);

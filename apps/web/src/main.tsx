@@ -8,13 +8,13 @@ import { App } from './ui/App';
 import { loadFonts } from './fonts';
 import { requestPersistence } from './storage/db';
 import { warmDownloads } from './platform/downloads';
-import { editor, getPlayhead } from './state/editor';
+import { editor, getPlayhead, rootProject } from './state/editor';
 import { app } from './state/actions';
 import { captionJob, captionsFromWords, speechProbe } from './state/speechActions';
 import { ttsJob, ttsPrefs } from './state/ttsActions';
 import { allMedia, getMedia } from './media/library';
 import { player } from './engine/player';
-import { mixProjectAudio } from './export/encode';
+import { mixProjectAudio, renderStill } from './export/encode';
 import { STICKERS } from './stickers/library';
 import { drawSticker } from './stickers/render';
 import { cutoutJob } from './state/cutoutActions';
@@ -124,6 +124,17 @@ warmDownloads();
       g.restore();
     });
     return cv.toDataURL('image/png');
+  },
+  /** The whole project, with any open compound clip's edits written back: what saving and export use. */
+  rootProject: () => rootProject(),
+  /** Colours at points (shares of the frame) of a still made the way export makes frames, from the whole project. */
+  stillPixels: async (t: number, points: [number, number][], w = 320, h = 180) => {
+    const blob = await renderStill(rootProject(), t, w, h, 'image/png');
+    const bmp = await createImageBitmap(blob);
+    const cv = new OffscreenCanvas(w, h);
+    const g = cv.getContext('2d')!;
+    g.drawImage(bmp, 0, 0);
+    return points.map(([x, y]) => Array.from(g.getImageData(Math.round(x * (w - 1)), Math.round(y * (h - 1)), 1, 1).data.slice(0, 3)));
   },
   /** The mixed sound of the project, or of the listed clips only, from `from` to `to` seconds. */
   mix: (from: number, to: number, only?: string[]) => {

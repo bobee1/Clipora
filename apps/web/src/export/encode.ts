@@ -1,6 +1,6 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { ArrayBufferTarget as WebmTarget, Muxer as WebmMuxer } from 'webm-muxer';
-import { projectDuration, recommendedBitrate, sourceTime, visibleAt, type Clip, type Project } from '@clipora/core';
+import { projectDuration, recommendedBitrate, sceneClips, sceneVisibleAt, sourceTime, type Clip, type Project } from '@clipora/core';
 import { GifWriter } from './gif';
 import { renderFrame, type FrameSource, type Picture } from '../engine/compositor';
 import { scheduleAudio } from '../engine/audio';
@@ -348,7 +348,7 @@ export async function mixProjectAudio(p: Project, from = 0, to = projectDuration
   const len = Math.max(1, Math.ceil((to - from) * SAMPLE_RATE));
   const octx = new OfflineAudioContext(2, len, SAMPLE_RATE);
   const s = scheduleAudio(octx, octx.destination, p, from, 0, (c) => getMedia(c.mediaId)?.audio);
-  const any = p.clips.some((c) => (c.kind === 'audio' || c.kind === 'video') && getMedia(c.mediaId)?.audio);
+  const any = sceneClips(p).some(({ clip: c }) => (c.kind === 'audio' || c.kind === 'video') && getMedia(c.mediaId)?.audio);
   if (!any) {
     s.stop();
     return null;
@@ -376,8 +376,9 @@ class ExportSource implements FrameSource {
 
   async prepare(p: Project, t: number): Promise<void> {
     const jobs: Promise<void>[] = [];
-    for (const c of p.clips) {
-      if (c.kind !== 'video' || !visibleAt(p, c, t)) continue;
+    for (const sc of sceneClips(p)) {
+      const c = sc.clip;
+      if (c.kind !== 'video' || !sceneVisibleAt(sc, t)) continue;
       const v = await this.video(c);
       // Outside the clip (during a transition) the source may run out: hold its first or last frame.
       if (v) jobs.push(seekExact(v, Math.max(0, Math.min(sourceTime(c, t) + FRAME_NUDGE, Math.max(0, v.duration - 0.001)))));

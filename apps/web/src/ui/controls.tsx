@@ -198,3 +198,35 @@ export function RatioShape({ w, h, size = 18 }: { w: number; h: number; size?: n
   const k = size / Math.max(w, h);
   return <span className="ratio-shape" style={{ width: Math.max(6, w * k), height: Math.max(6, h * k) }} />;
 }
+
+/** A slider for a setting that isn't part of the project (no undo): label, range and a read-out. */
+export function PlainSlider(props: {
+  label: string;
+  ariaLabel?: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  show: (v: number) => string;
+  set: (v: number) => void;
+}) {
+  const { label, value, min, max, step, show, set } = props;
+  return (
+    <div className="field">
+      <span>{label}</span>
+      <div className="slider-row">
+        <input
+          type="range"
+          aria-label={props.ariaLabel ?? label}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          style={{ ['--fill' as string]: ((value - min) / (max - min)) * 100 + '%' }}
+          onChange={(e) => set(parseFloat(e.target.value))}
+        />
+        <span className="plain-readout">{show(value)}</span>
+      </div>
+    </div>
+  );
+}

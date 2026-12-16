@@ -144,6 +144,7 @@ const DEFAULT_NAMES: Record<ClipKind, string> = {
   effect: 'Effect',
   filter: 'Filter',
   adjust: 'Adjust',
+  compound: 'Compound clip',
 };
 
 export interface ClipInit {

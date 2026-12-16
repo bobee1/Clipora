@@ -92,7 +92,11 @@ import {
   IconReverse,
   IconMarker,
   IconMainMagnet,
+  IconCompound,
+  IconUncompound,
 } from './icons';
+import { CompoundBar } from './CompoundPanel';
+import { breakApartCompound, createCompound } from '../state/compoundActions';
 
 const MIN_ZOOM = 4;
 const MAX_ZOOM = 600;
@@ -669,6 +673,12 @@ export function Timeline() {
         <button className="icon-btn" onClick={duplicateSelection} disabled={!selection.length} aria-label="Duplicate" title={withKeys('Duplicate', 'duplicate')}>
           <IconCopy />
         </button>
+        <button className="icon-btn" onClick={() => void createCompound()} disabled={selection.length < 2} aria-label="Make compound clip" title={withKeys('Put the selected clips in one compound clip', 'compound')}>
+          <IconCompound />
+        </button>
+        <button className="icon-btn" onClick={() => void breakApartCompound()} disabled={selClip?.kind !== 'compound'} aria-label="Break apart" title={withKeys('Put the compound clip’s contents back on the timeline', 'uncompound')}>
+          <IconUncompound />
+        </button>
         <span className="sep" />
         <button className="icon-btn" onClick={() => void freezeFrame()} disabled={empty} aria-label="Freeze frame" title={withKeys('Freeze the frame under the playhead for 3 seconds', 'freeze')}>
           <IconFreeze />
@@ -752,6 +762,7 @@ export function Timeline() {
           <IconFit size={16} />
         </button>
       </div>
+      <CompoundBar />
       <div className="tl-body">
         <div className="tl-heads">
           <div style={{ height: RULER_H, borderBottom: '1px solid var(--line)', position: 'relative', zIndex: 2, background: 'var(--panel)' }} />

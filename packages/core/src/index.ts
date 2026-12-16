@@ -12,6 +12,8 @@ export * from './tonecurve';
 export * from './lut';
 export * from './ducking';
 export * from './tts';
+export * from './silences';
+export * from './compound';
 export * from './effect';
 export * from './mask';
 export * from './chroma';

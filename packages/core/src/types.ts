@@ -145,7 +145,13 @@ export interface TextStyle {
 export type TextCase = 'none' | 'upper' | 'lower' | 'title';
 
 /** effect, filter and adjust are layers: they change everything drawn below them on screen. */
-export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'color' | 'sticker' | 'effect' | 'filter' | 'adjust';
+export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'color' | 'sticker' | 'effect' | 'filter' | 'adjust' | 'compound';
+
+/** A compound clip's own small timeline: its tracks and clips, timed from its own zero. */
+export interface ClipCompound {
+  tracks: Track[];
+  clips: Clip[];
+}
 
 /** A sticker from the built-in library, drawn by the app. */
 export interface ClipSticker {
@@ -251,6 +257,8 @@ export interface Clip {
   smooth?: SmoothMode;
   /** Motion blur on moving things. Video. */
   motionBlur?: ClipMotionBlur;
+  /** For a compound clip: the clips inside it. Its in point is a time on this inner timeline. */
+  compound?: ClipCompound;
   /** Set while the clip plays a processed copy (smooth slow motion, motion blur): where it came from. */
   processed?: ClipProcessed;
   /** Adjust sliders that differ from 0. Video, pictures and adjustment layers. */

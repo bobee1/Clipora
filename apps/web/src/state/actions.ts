@@ -11,6 +11,7 @@ import {
   migrate,
   projectDuration,
   removeMarker,
+  sceneClips,
   splitAt,
   type MediaAsset,
   type Project,
@@ -18,7 +19,7 @@ import {
   type TextStyle,
 } from '@clipora/core';
 import { createStore, useStore } from './createStore';
-import { edit, editor, getPlayhead, loadProject, onProjectChange, select, setPlayhead, toast } from './editor';
+import { closeAllCompounds, edit, editor, getPlayhead, loadProject, onProjectChange, rootProject, select, setPlayhead, toast } from './editor';
 import * as db from '../storage/db';
 import { allMedia, clearLibrary, getMedia, loadMedia, probe } from '../media/library';
 import { makeSampleFiles } from '../media/samples';
@@ -59,7 +60,8 @@ export function thumbnail(p: Project): string {
 
 export async function saveNow(): Promise<void> {
   clearTimeout(saveTimer);
-  const p = editor.get().project;
+  // With a compound clip open, the whole project is saved, its edits included.
+  const p = rootProject();
   const json = JSON.stringify(p);
   if (json === lastSaved) return;
   try {
@@ -129,6 +131,7 @@ export async function openBuiltProject(p: Project): Promise<void> {
 
 export async function closeProject(): Promise<void> {
   player.pause();
+  closeAllCompounds();
   await saveNow();
   app.set({ screen: 'home' });
 }
@@ -310,14 +313,19 @@ export function selectAll(): void {
   select(editor.get().project.clips.map((c) => c.id));
 }
 
+/** True when a clip anywhere in the project uses the file, inside compound clips too. */
+function clipsUse(p: Project, mediaId: string): boolean {
+  return sceneClips(p).some((s) => s.clip.mediaId === mediaId);
+}
+
 export function mediaInUse(mediaId: string): boolean {
-  const p = editor.get().project;
-  return p.clips.some((c) => c.mediaId === mediaId) || backgroundUsesMedia(p, mediaId);
+  const p = rootProject();
+  return clipsUse(p, mediaId) || backgroundUsesMedia(p, mediaId);
 }
 
 export async function removeMedia(mediaId: string): Promise<void> {
   if (mediaInUse(mediaId)) {
-    toast(editor.get().project.clips.some((c) => c.mediaId === mediaId) ? 'This file is on the timeline. Delete its clips first.' : 'This picture is a canvas background. Pick another background first.');
+    toast(clipsUse(rootProject(), mediaId) ? 'This file is on the timeline. Delete its clips first.' : 'This picture is a canvas background. Pick another background first.');
     return;
   }
   const { removeFromLibrary } = await import('../media/library');

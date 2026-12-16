@@ -25,7 +25,10 @@ import {
 import { SpeechSource, TtsSection } from './TtsPanel';
 import { editor, edit, getPlayhead, onPlayhead, toast, useEditor } from '../state/editor';
 import { deleteSelection } from '../state/actions';
-import { keyCaps, openShortcutSheet, shortcutById } from './shortcuts';
+import { keyCaps, openShortcutSheet, shortcutById, withKeys } from './shortcuts';
+import { CompoundSection } from './CompoundPanel';
+import { createCompound } from '../state/compoundActions';
+import { IconCompound } from './icons';
 import { getMedia, mediaDuration } from '../media/library';
 import { SpeedSection } from './SpeedPanel';
 import { SoundSwitch, SoundTools } from './AudioPanel';
@@ -324,7 +327,7 @@ function AudioSection({ c, t }: { c: Clip; t: number }) {
         <SliderField label="Fade in" value={c.fadeIn} min={0} max={Math.min(10, c.duration)} step={0.1} decimals={1} suffix="s" apply={(d, v) => withClip(c.id, (cc) => (cc.fadeIn = v))(d)} />
         <SliderField label="Fade out" value={c.fadeOut} min={0} max={Math.min(10, c.duration)} step={0.1} decimals={1} suffix="s" apply={(d, v) => withClip(c.id, (cc) => (cc.fadeOut = v))(d)} />
       </div>
-      <SoundTools c={c} t={t} />
+      {c.kind !== 'compound' && <SoundTools c={c} t={t} />}
     </>
   );
 }
@@ -584,6 +587,15 @@ function tabsFor(c: Clip): TabDef[] {
       return [{ id: 'adjust', label: 'Filter' }];
     case 'adjust':
       return [{ id: 'adjust', label: 'Adjust' }];
+    case 'compound':
+      return [
+        { id: 'compound', label: 'Compound' },
+        { id: 'video', label: 'Basic' },
+        { id: 'anim', label: 'Animation' },
+        { id: 'adjust', label: 'Adjust' },
+        { id: 'mask', label: 'Mask' },
+        { id: 'audio', label: 'Audio' },
+      ];
   }
 }
 
@@ -615,9 +627,14 @@ export function Inspector() {
         {!clip && selection.length > 1 && (
           <div className="insp-section">
             <p>{selection.length} clips selected.</p>
-            <button className="btn" onClick={deleteSelection}>
-              Delete them
-            </button>
+            <div className="btn-row">
+              <button className="btn" onClick={() => void createCompound()} data-testid="make-compound" title={withKeys('Put them in one compound clip', 'compound')}>
+                <IconCompound size={14} /> Make compound clip
+              </button>
+              <button className="btn" onClick={deleteSelection}>
+                Delete them
+              </button>
+            </div>
           </div>
         )}
         {clip && active === 'video' && (
@@ -646,6 +663,7 @@ export function Inspector() {
           </>
         )}
         {clip && active === 'text' && clip.text && <TextSection c={clip} />}
+        {clip && active === 'compound' && clip.kind === 'compound' && <CompoundSection key={clip.id} c={clip} />}
         {clip && active === 'template' && clip.textTemplate && <TemplateSection c={clip} />}
         {clip && active === 'captions' && clip.caption && <CaptionListSection c={clip} />}
         {clip && active === 'anim' && <AnimationSection key={clip.id} c={clip} />}

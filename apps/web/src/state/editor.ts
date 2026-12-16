@@ -1,6 +1,9 @@
 import {
   clipById,
+  clipEnd,
   clone,
+  compoundProject,
+  storeCompound,
   createProject,
   nextOnMain,
   projectDuration,
@@ -31,6 +34,8 @@ export interface EditorState {
   transitionSel: Id | null;
   /** The timeline marker being edited, if any. */
   markerSel: Id | null;
+  /** The compound clips open for editing, outermost first; empty while the whole project is shown. */
+  compoundPath: { id: Id; name: string }[];
 }
 
 export const editor = createStore<EditorState>({
@@ -48,6 +53,7 @@ export const editor = createStore<EditorState>({
   snapGuide: null,
   transitionSel: null,
   markerSel: null,
+  compoundPath: [],
 });
 
 export const useEditor = <T>(sel: (s: EditorState) => T): T => useStore(editor, sel);
@@ -109,11 +115,111 @@ function pruneCut(p: Project): Id | null {
 
 /** Loads a project into the editor, clearing history. */
 export function loadProject(p: Project): void {
+  levels = [];
   undoStack = [];
   redoStack = [];
   gestureBase = null;
-  editor.set({ project: p, selection: [], playing: false, canUndo: false, canRedo: false, snapGuide: null, transitionSel: null, markerSel: null });
+  editor.set({ project: p, selection: [], playing: false, canUndo: false, canRedo: false, snapGuide: null, transitionSel: null, markerSel: null, compoundPath: [] });
   setPlayhead(0);
+}
+
+// ---------- compound clips ----------
+
+/** One open compound clip: the timeline it sits in, and that timeline's history and place, to go back to. */
+interface Level {
+  parent: Project;
+  id: Id;
+  name: string;
+  undo: string[];
+  redo: string[];
+  playhead: number;
+}
+let levels: Level[] = [];
+
+/** Settings of the whole project that can be changed while a compound is open, carried back out. */
+const PROJECT_KEYS = ['name', 'ratio', 'width', 'height', 'fps', 'background', 'mainMagnet', 'luts'] as const;
+
+/** The parent timeline with the open compound's edits written back into it. */
+function merged(lv: Level, inner: Project): Project {
+  const out = clone(lv.parent);
+  for (const k of PROJECT_KEYS) {
+    if (inner[k] === undefined) delete (out as unknown as Record<string, unknown>)[k];
+    else (out as unknown as Record<string, unknown>)[k] = clone(inner[k]);
+  }
+  storeCompound(out, lv.id, inner);
+  return out;
+}
+
+function syncPath(): void {
+  editor.set({ compoundPath: levels.map((l) => ({ id: l.id, name: l.name })) });
+}
+
+/** Opens a compound clip's own timeline for editing in place of the one it sits in. */
+export function openCompound(id: Id): boolean {
+  if (gestureBase) endGesture();
+  const p = editor.get().project;
+  const c = clipById(p, id);
+  if (!c || c.kind !== 'compound') return false;
+  const ph = getPlayhead();
+  levels.push({ parent: p, id, name: c.name, undo: undoStack, redo: redoStack, playhead: ph });
+  undoStack = [];
+  redoStack = [];
+  const inner = compoundProject(p, c);
+  editor.set({ project: inner, selection: [], transitionSel: null, markerSel: null, snapGuide: null });
+  syncPath();
+  syncFlags();
+  // The playhead stays on the same frame when it was over the compound, and goes to its first shown frame otherwise.
+  setPlayhead(ph >= c.start && ph < clipEnd(c) ? c.inPoint + (ph - c.start) : c.inPoint);
+  return true;
+}
+
+/** Closes the innermost open compound: its edits go back into it as one undo step on the timeline around it. */
+export function closeCompound(): boolean {
+  const lv = levels[levels.length - 1];
+  if (!lv) return false;
+  if (gestureBase) endGesture();
+  const inner = editor.get().project;
+  const out = merged(lv, inner);
+  levels.pop();
+  undoStack = lv.undo;
+  redoStack = lv.redo;
+  const before = JSON.stringify(lv.parent);
+  const changed = before !== JSON.stringify(out);
+  if (changed) {
+    undoStack.push(before);
+    if (undoStack.length > LIMIT) undoStack.shift();
+    redoStack = [];
+    out.updatedAt = Date.now();
+  }
+  const c = clipById(out, lv.id);
+  const ti = getPlayhead();
+  editor.set({ project: out, selection: c ? [lv.id] : [], transitionSel: null, markerSel: null, snapGuide: null });
+  syncPath();
+  syncFlags();
+  setPlayhead(c ? Math.min(clipEnd(c) - 1 / out.fps, Math.max(c.start, c.start + ti - c.inPoint)) : lv.playhead);
+  if (changed) emitChange(out);
+  return true;
+}
+
+/** Closes every open compound, back to the whole project. */
+export function closeAllCompounds(): void {
+  while (closeCompound());
+}
+
+/** Goes back out to a level of the breadcrumb: 0 is the whole project. */
+export function closeCompoundsTo(depth: number): void {
+  while (levels.length > depth && closeCompound());
+}
+
+/** The whole project as it stands, with any open compound's edits written back: what is saved and exported. */
+export function rootProject(): Project {
+  let p = editor.get().project;
+  for (let i = levels.length - 1; i >= 0; i--) {
+    const out = merged(levels[i]!, p);
+    out.updatedAt = Math.max(out.updatedAt, p.updatedAt);
+    p = out;
+  }
+  return p;
 }
 
 /**

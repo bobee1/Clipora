@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { rgba, shortDuration } from '@clipora/core';
+import { useMemo, useState } from 'react';
+import { rgba, sceneClips, shortDuration } from '@clipora/core';
 import { editor, useEditor, type AssetTab } from '../state/editor';
 import { addColor, addMediaToTimeline, addText, importFiles, loadSampleProject, removeMedia } from '../state/actions';
 import { allMedia, type RuntimeMedia } from '../media/library';
@@ -106,8 +106,8 @@ function MediaCard({ m, used }: { m: RuntimeMedia; used: boolean }) {
 
 function MediaTab() {
   useEditor((s) => s.mediaVersion);
-  const clips = useEditor((s) => s.project.clips);
-  const used = new Set(clips.map((c) => c.mediaId));
+  const project = useEditor((s) => s.project);
+  const used = useMemo(() => new Set(sceneClips(project).map((x) => x.clip.mediaId)), [project]);
   const [nav, setNav] = useState<'import' | 'colors'>('import');
   const items = allMedia().filter((m) => m.asset.kind !== 'audio' && !m.asset.derived);
   return (
@@ -180,8 +180,8 @@ let audioNav: AudioNav = 'yours';
 
 function AudioTab() {
   useEditor((s) => s.mediaVersion);
-  const clips = useEditor((s) => s.project.clips);
-  const used = new Set(clips.map((c) => c.mediaId));
+  const project = useEditor((s) => s.project);
+  const used = useMemo(() => new Set(sceneClips(project).map((x) => x.clip.mediaId)), [project]);
   const items = allMedia().filter((m) => m.asset.kind === 'audio' && !m.asset.derived);
   const [nav, setNavState] = useState<AudioNav>(audioNav);
   const setNav = (n: AudioNav) => {

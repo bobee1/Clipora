@@ -16,6 +16,8 @@ import {
   sourceTime,
   retouchActive,
   FACE_POINT_NAMES,
+  COMPOUND_DEPTH,
+  innerScene,
   type Correction,
   type Clip,
   type Project,
@@ -171,8 +173,9 @@ function drawBackground(ctx: Ctx2D, p: Project, t: number, W: number, H: number,
 /** Draws one clip at timeline time t, with its transform and animation. */
 function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSource, k: number): void {
   if (isLayerKind(clip.kind)) return;
-  const raw = clip.kind === 'video' || clip.kind === 'image' ? src.picture(clip, t) : null;
-  if ((clip.kind === 'video' || clip.kind === 'image') && !raw) return;
+  const raw =
+    clip.kind === 'video' || clip.kind === 'image' ? src.picture(clip, t) : clip.kind === 'compound' ? compoundPicture(p, clip, t, src, k) : null;
+  if ((clip.kind === 'video' || clip.kind === 'image' || clip.kind === 'compound') && !raw) return;
   const box = clipBox(p, clip, t, raw);
   if (box.opacity <= 0 || box.w <= 0 || box.h <= 0 || box.wipe <= 0) return;
   const pic0 = raw && clip.crop ? cropped(clip, raw) : raw;
@@ -230,6 +233,29 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
     }
   }
   ctx.restore();
+}
+
+/** Compound clips being drawn inside each other right now; each level gets its own scratch canvases. */
+let depth = 0;
+/** Scratch canvases per level of compound clip. */
+const PER_DEPTH = 16;
+
+/**
+ * A compound clip's contents at time t, drawn as one full-frame picture at the frame's resolution. Where nothing
+ * inside covers the frame it stays clear, so a compound on an overlay track shows what is below it.
+ */
+function compoundPicture(p: Project, clip: Clip, t: number, src: FrameSource, k: number): Picture | null {
+  if (depth >= COMPOUND_DEPTH) return null;
+  const W = Math.max(1, Math.round(p.width * k));
+  const H = Math.max(1, Math.round(p.height * k));
+  const out = layer(PER_DEPTH - 1, W, H);
+  depth++;
+  try {
+    renderFrame(out.ctx, innerScene(p, clip), t, W, H, src, true);
+  } finally {
+    depth--;
+  }
+  return { el: out.canvas, w: p.width, h: p.height };
 }
 
 const NOSE = FACE_POINT_NAMES.indexOf('noseTip') * 2;
@@ -415,7 +441,8 @@ function drawMasked(ctx: Ctx2D, img: CanvasImageSource, filter: string | null, m
 type Layer = OffscreenCanvas | HTMLCanvasElement;
 const layers: Layer[] = [];
 /** Two full-frame scratch canvases for the sides of a transition, kept between frames. */
-function layer(i: number, W: number, H: number): { canvas: Layer; ctx: Ctx2D } {
+function layer(n: number, W: number, H: number): { canvas: Layer; ctx: Ctx2D } {
+  const i = depth * PER_DEPTH + n;
   let c = layers[i];
   if (!c) {
     c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : document.createElement('canvas');
@@ -436,7 +463,7 @@ function layer(i: number, W: number, H: number): { canvas: Layer; ctx: Ctx2D } {
  * Draws the project at timeline time t into a W x H context.
  * The same function renders the preview and every exported frame.
  */
-export function renderFrame(ctx: Ctx2D, p: Project, t: number, W: number, H: number, src: FrameSource): void {
+export function renderFrame(ctx: Ctx2D, p: Project, t: number, W: number, H: number, src: FrameSource, inner = false): void {
   const k = W / p.width;
   const stack = visualStackAt(p, t);
   const mainId = p.tracks.find((tr) => tr.kind === 'main')?.id;
@@ -455,7 +482,9 @@ export function renderFrame(ctx: Ctx2D, p: Project, t: number, W: number, H: num
     drawTransition(ctx, tr.id, la.canvas, lb.canvas, (t - tr.start) / tr.duration, W, H);
     ctx.restore();
   } else {
-    drawBackground(ctx, p, t, W, H, src, k, stack.find((c) => c.trackId === mainId));
+    const main = stack.find((c) => c.trackId === mainId);
+    // Inside a compound clip the background only goes behind its own main-track clips.
+    if (!inner || main) drawBackground(ctx, p, t, W, H, src, k, main);
   }
   for (const clip of stack) {
     if (tr && clip.trackId === mainId) continue;

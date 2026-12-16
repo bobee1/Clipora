@@ -1,4 +1,5 @@
 import { useProcessJob, useStabilizeJob } from '../state/motionActions';
+import { pausesOf, useSilences } from '../state/silenceActions';
 import { memo, useMemo } from 'react';
 import { ANIMATED_PROPS, animById, beatTimes, curveById, sourceTime, voiceById, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
 import { getMedia } from '../media/library';
@@ -7,9 +8,35 @@ import { player } from '../engine/player';
 import { duckAmountFor, duckGainAt, duckGains } from '../engine/ducking';
 import { stickerById } from '../stickers/library';
 import { StickerCanvas } from './StickersPanel';
-import { IconAdjust, IconEffects, IconFilter, IconFreeze, IconMute, IconReverse, IconSpeed, IconSticker, IconText } from './icons';
+import { IconAdjust, IconCompound, IconEffects, IconFilter, IconFreeze, IconMute, IconReverse, IconSpeed, IconSticker, IconText } from './icons';
 import { useReverseJob } from '../state/timelineActions';
 import { useCutoutJob } from '../state/cutoutActions';
+import { editCompound } from '../state/compoundActions';
+
+/**
+ * A compound clip's contents in small: a lane per track inside, with a bar for each clip in the part it shows,
+ * coloured by kind.
+ */
+function CompoundStrip({ clip, zoom }: { clip: Clip; zoom: number }) {
+  const inner = clip.compound;
+  if (!inner) return null;
+  const a = clip.inPoint;
+  const b = clip.inPoint + clip.duration;
+  const lanes = inner.tracks.filter((t) => inner.clips.some((x) => x.trackId === t.id));
+  return (
+    <div className="cmp-strip" data-testid="compound-strip" aria-hidden="true">
+      {lanes.map((t) => (
+        <div key={t.id} className="cmp-lane">
+          {inner.clips
+            .filter((x) => x.trackId === t.id && x.start < b && x.start + x.duration > a)
+            .map((x) => (
+              <span key={x.id} className={'cmp-bit ' + x.kind} style={{ left: (x.start - a) * zoom, width: Math.max(2, x.duration * zoom - 1) }} />
+            ))}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /** A speed as CapCut-style text: 2x, 0.5x, 1.25x. */
 export const speedLabel = (s: number) => `${s >= 10 ? Math.round(s) : +s.toFixed(2)}×`;
@@ -113,6 +140,23 @@ function Waveform({ clip, height, color }: { clip: Clip; height: string; color: 
       <path d={path} fill={color} />
       {duckLine && <path className="duck-line" data-testid="duck-line" d={duckLine} vectorEffect="non-scaling-stroke" />}
     </svg>
+  );
+}
+
+/** While its Remove silences panel is open, the pauses that would be cut, as striped bands on the clip. */
+function PauseMarks({ clip, zoom }: { clip: Clip; zoom: number }) {
+  const on = useSilences((s) => s.showing === clip.id);
+  const minPause = useSilences((s) => s.minPause);
+  const keep = useSilences((s) => s.keep);
+  if (!on || clip.muted) return null;
+  const pauses = pausesOf(clip, { minPause, keep, showing: null });
+  if (!pauses?.length) return null;
+  return (
+    <>
+      {pauses.map(([s, e], i) => (
+        <div key={i} className="pause-mark" data-testid="pause-mark" style={{ left: (s - clip.start) * zoom, width: Math.max(1, (e - s) * zoom) }} />
+      ))}
+    </>
   );
 }
 
@@ -263,8 +307,10 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
       style={{ left, top: y, width: w, height: h, opacity: p.track.hidden ? 0.45 : undefined }}
       data-clip={clip.id}
       onPointerDown={(e) => p.onPointerDown(e, clip, 'body')}
+      onDoubleClick={clip.kind === 'compound' ? () => editCompound(clip.id) : undefined}
       role="button"
       aria-label={`${clip.name}, ${shortDuration(clip.duration)}`}
+      title={clip.kind === 'compound' ? 'Compound clip: double-click to open it' : undefined}
       aria-pressed={p.selected}
     >
       {clip.kind === 'video' && <Filmstrip clip={clip} w={w} h={h} left={left} viewL={p.viewL} viewR={p.viewR} />}
@@ -273,18 +319,21 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
       )}
       {clip.kind === 'color' && <div className="clip-strip" style={{ background: clip.color, opacity: 0.85, margin: '18px 4px 4px', borderRadius: 4 }} />}
       {clip.kind === 'sticker' && <StickerStrip clip={clip} w={w} />}
+      {clip.kind === 'compound' && <CompoundStrip clip={clip} zoom={zoom} />}
       {showWave && (
         <Waveform clip={clip} height={clip.kind === 'video' ? '34%' : '78%'} color={clip.kind === 'video' ? 'rgba(170,220,255,.75)' : 'rgba(150,255,200,.8)'} />
       )}
       {(clip.kind === 'audio' || clip.kind === 'video') && <Fades clip={clip} zoom={zoom} />}
       {clip.kind !== 'audio' && <AnimMarks clip={clip} zoom={zoom} />}
       {!!clip.beats?.length && <BeatMarks clip={clip} zoom={zoom} />}
+      {(clip.kind === 'audio' || clip.kind === 'video') && <PauseMarks clip={clip} zoom={zoom} />}
       <div className="clip-label">
         {clip.kind === 'text' && <IconText size={12} />}
         {clip.kind === 'sticker' && <IconSticker size={12} />}
         {clip.kind === 'effect' && <IconEffects size={12} />}
         {clip.kind === 'filter' && <IconFilter size={12} />}
         {clip.kind === 'adjust' && <IconAdjust size={12} />}
+        {clip.kind === 'compound' && <IconCompound size={12} />}
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{clip.kind === 'text' ? clip.text?.content.split('\n')[0] : clip.name}</span>
         {clip.filter && clip.kind !== 'filter' && (
           <span className="clip-badge" title={`Filter: ${filterById(clip.filter.id)?.name ?? ''}`} aria-label="Has a filter">

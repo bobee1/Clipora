@@ -3,7 +3,11 @@ import { edit, useEditor } from '../state/editor';
 import { isSpeechSource } from '../engine/ducking';
 import { autoBeats, canSeparate, separateAudio, toggleBeatAtPlayhead } from '../state/audioActions';
 import { player } from '../engine/player';
-import { SliderField } from './controls';
+import { PlainSlider, SliderField } from './controls';
+import { pausesOf, removeSilences, setSilenceOptions, silenceState, useSilences } from '../state/silenceActions';
+import { KEEP_MAX, PAUSE_MAX, PAUSE_MIN } from '@clipora/core';
+import { useEffect } from 'react';
+import { getMedia } from '../media/library';
 import { withClip } from './kf';
 import { IconBeat, IconSeparate } from './icons';
 
@@ -72,6 +76,7 @@ export function SoundTools({ c, t }: { c: Clip; t: number }) {
         )}
       </div>
       <DuckSection c={c} />
+      <SilenceSection key={'sil' + c.id} c={c} />
       <div className="insp-section">
         <h4>
           <span className="h4-title">Voice changer</span>
@@ -162,6 +167,44 @@ export function SoundTools({ c, t }: { c: Clip; t: number }) {
 }
 
 /** Auto ducking: the clip goes quieter while other clips speak, then comes back up. */
+/** Remove silences: the pauses in this clip's own sound, marked on the timeline, cut out in one go. */
+function SilenceSection({ c }: { c: Clip }) {
+  const minPause = useSilences((s) => s.minPause);
+  const keep = useSilences((s) => s.keep);
+  useEditor((s) => s.project);
+  useEffect(() => {
+    silenceState.set({ showing: c.id });
+    return () => {
+      if (silenceState.get().showing === c.id) silenceState.set({ showing: null });
+    };
+  }, [c.id]);
+  const hasSound = c.kind === 'audio' || !!getMedia(c.mediaId)?.asset.hasAudio;
+  const pauses = hasSound && !c.muted ? pausesOf(c, { minPause, keep, showing: null }) : null;
+  const total = pauses?.reduce((n, [s, e]) => n + (e - s), 0) ?? 0;
+  const n = pauses?.length ?? 0;
+  return (
+    <div className="insp-section silence-section" data-testid="silence-section">
+      <h4>Remove silences</h4>
+      <PlainSlider label="Shortest pause" ariaLabel="Shortest pause" value={minPause} min={PAUSE_MIN} max={PAUSE_MAX} step={0.1} show={(v) => v.toFixed(1) + ' s'} set={(v) => setSilenceOptions({ minPause: v })} />
+      <PlainSlider label="Keep around speech" ariaLabel="Keep around speech" value={keep} min={0} max={KEEP_MAX} step={0.05} show={(v) => v.toFixed(2) + ' s'} set={(v) => setSilenceOptions({ keep: v })} />
+      <p className="kf-hint" data-testid="silence-hint">
+        {pauses === null
+          ? !hasSound
+            ? 'This clip has no sound of its own to read.'
+            : c.muted
+              ? "This clip's sound is off or on its own track. Remove silences on the sound clip instead."
+              : 'The sound is still loading.'
+          : n
+            ? `Found ${n} ${n === 1 ? 'pause' : 'pauses'}, ${total.toFixed(1)} s in all. They are marked on the clip in the timeline.`
+            : 'No pauses this long were found in this clip.'}
+      </p>
+      <button type="button" className="btn primary silence-go" disabled={!n} onClick={() => removeSilences(c.id)}>
+        {n ? `Remove ${n} ${n === 1 ? 'pause' : 'pauses'}` : 'Remove pauses'}
+      </button>
+    </div>
+  );
+}
+
 function DuckSection({ c }: { c: Clip }) {
   const project = useEditor((s) => s.project);
   const n = c.duck ? duckTriggers(project, c, isSpeechSource).length : 0;

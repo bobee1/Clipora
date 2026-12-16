@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { importFiles } from '../state/actions';
+import { closeAllCompounds } from '../state/editor';
 import { findShortcut, sheetStore, useSheetOpen } from './shortcuts';
 import { ShortcutSheet } from './ShortcutSheet';
 import { TopBar } from './TopBar';
@@ -24,6 +25,11 @@ function isTyping(t: EventTarget | null): boolean {
 
 export function Editor() {
   const [exporting, setExporting] = useState(false);
+  // Export always makes the whole video, so an open compound clip is closed first.
+  const startExport = () => {
+    closeAllCompounds();
+    setExporting(true);
+  };
   const sheet = useSheetOpen();
   const setSheet = (open: boolean) => sheetStore.set({ open });
   const [dropping, setDropping] = useState(false);
@@ -40,7 +46,7 @@ export function Editor() {
       if (isTyping(e.target)) return;
       const sc = findShortcut(e);
       if (!sc) return;
-      if (sc.id === 'export') setExporting(true);
+      if (sc.id === 'export') startExport();
       else if (sc.id === 'sheet') setSheet(true);
       else if (sc.run?.(e) === false) return;
       e.preventDefault();
@@ -111,7 +117,7 @@ export function Editor() {
 
   return (
     <div className="editor" ref={rootRef}>
-      <TopBar onExport={() => setExporting(true)} onShortcuts={() => setSheet(true)} />
+      <TopBar onExport={startExport} onShortcuts={() => setSheet(true)} />
       <div className="workspace" style={{ ['--tl-h' as string]: tlH + 'px' }}>
         <div className="upper">
           <AssetPanel />
