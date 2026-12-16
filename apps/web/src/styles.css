@@ -4099,3 +4099,114 @@ img.export-preview {
 
 /* ---------- auto ducking (step 32) ---------- */
 .clip-wave .duck-line { fill: none; stroke: #ffd36b; stroke-width: 1.5; opacity: 0.95; }
+
+/* ---- text to speech (step 24) ---- */
+.tts-voices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tts-voice {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+.tts-voice:hover {
+  border-color: var(--accent);
+}
+.tts-voice.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+.tts-voice b {
+  font-size: 12px;
+  font-weight: 600;
+}
+.tts-voice .tts-tone {
+  grid-column: 2;
+  font-size: 11px;
+  opacity: 0.7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tts-face {
+  grid-row: 1 / span 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+  color: #10131a;
+}
+.tts-face.female {
+  background: linear-gradient(135deg, #ffb4d0, #c9a8ff);
+}
+.tts-face.male {
+  background: linear-gradient(135deg, #8fe3d8, #8fb8ff);
+}
+.tts-voice.playing .tts-face {
+  animation: tts-pulse 0.9s ease-in-out infinite;
+}
+@keyframes tts-pulse {
+  50% {
+    transform: scale(1.12);
+  }
+}
+.tts-speed {
+  min-width: 44px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.tts-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin: 6px 0;
+  cursor: pointer;
+}
+.tts-go {
+  width: 100%;
+  margin: 8px 0 4px;
+}
+.tts-note {
+  opacity: 0.7;
+}
+/* progress of a long job (auto captions, text to speech) */
+.job-progress {
+  margin: 8px 0;
+}
+.job-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--panel-3);
+  overflow: hidden;
+}
+.job-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+.job-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-top: 6px;
+}

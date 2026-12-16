@@ -32,6 +32,8 @@ export interface MediaAsset {
   placeholder?: true;
   /** The sound effect this file was made from, for reusing it. */
   sfx?: string;
+  /** Speech made from text by Clipora. */
+  tts?: true;
   createdAt: number;
 }
 
@@ -167,6 +169,14 @@ export interface ClipTextTemplate {
   accent: string;
 }
 
+export interface ClipTts {
+  text: string;
+  voice: string;
+  speed: number;
+  /** The text clip it was made from, if it still exists. */
+  from?: Id;
+}
+
 export interface Clip {
   id: Id;
   trackId: Id;
@@ -199,6 +209,8 @@ export interface Clip {
   normalize?: boolean;
   /** Auto ducking: the clip is turned down by this many decibels while other clips speak. */
   duck?: { db: number };
+  /** Speech made from text: the words, the voice and speed, and the text clip it was made from. */
+  tts?: ClipTts;
   transform: Transform;
   volume: Animated;
   fadeIn: number;

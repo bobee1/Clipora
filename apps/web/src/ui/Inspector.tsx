@@ -22,6 +22,7 @@ import {
   textAppearance,
   type TextStyle,
 } from '@clipora/core';
+import { SpeechSource, TtsSection } from './TtsPanel';
 import { editor, edit, getPlayhead, onPlayhead, toast, useEditor } from '../state/editor';
 import { deleteSelection } from '../state/actions';
 import { keyCaps, openShortcutSheet, shortcutById } from './shortcuts';
@@ -562,12 +563,14 @@ function tabsFor(c: Clip): TabDef[] {
         return [
           { id: 'template', label: 'Template' },
           { id: 'anim', label: 'Animation' },
+          { id: 'tts', label: 'Text to speech' },
           { id: 'video', label: 'Basic' },
         ];
       return [
         { id: 'text', label: 'Text' },
         ...(c.caption ? [{ id: 'captions', label: 'Captions' }] : []),
         { id: 'anim', label: 'Animation' },
+        { id: 'tts', label: 'Text to speech' },
         { id: 'video', label: 'Basic' },
       ];
     case 'audio':
@@ -646,6 +649,7 @@ export function Inspector() {
         {clip && active === 'template' && clip.textTemplate && <TemplateSection c={clip} />}
         {clip && active === 'captions' && clip.caption && <CaptionListSection c={clip} />}
         {clip && active === 'anim' && <AnimationSection key={clip.id} c={clip} />}
+        {clip && active === 'tts' && clip.kind === 'text' && <TtsSection key={clip.id} c={clip} />}
         {clip && active === 'adjust' && <AdjustSection c={clip} t={t} />}
         {clip && active === 'effect' && <EffectSection c={clip} />}
         {clip && active === 'retouch' && <RetouchSection key={clip.id} c={clip} />}
@@ -657,6 +661,7 @@ export function Inspector() {
           </>
         )}
         {clip && (active === 'effect' || active === 'adjust') && isLayerKind(clip.kind) && <DurationSection c={clip} />}
+        {clip && active === 'audio' && <SpeechSource c={clip} />}
         {clip && active === 'audio' && <AudioSection c={clip} t={t} />}
         {clip && active === 'speed' && (
           <>

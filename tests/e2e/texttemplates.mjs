@@ -102,7 +102,7 @@ ok(tag && tag.textTemplate.texts.join('|') === 'Alex Rivera|Creative director' &
 let ed = await E();
 ok(ed.selection[0] === tag?.id && ed.tab === 'template', 'it is selected with its Template tab open');
 const tabs = await page.locator('.insp-tab').allTextContents();
-ok(tabs.join('|') === 'Template|Animation|Basic', `a template's tabs (${tabs.join(', ')})`);
+ok(tabs.join('|') === 'Template|Animation|Text to speech|Basic', `a template's tabs (${tabs.join(', ')})`);
 ok(await page.locator('.insp-body textarea[aria-label="Name"]').inputValue() === 'Alex Rivera' && await page.locator('.insp-body textarea[aria-label="Role"]').inputValue() === 'Creative director', 'one field for each of its words');
 
 // the box on the canvas fits the template

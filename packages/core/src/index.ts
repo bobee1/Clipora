@@ -11,6 +11,7 @@ export * from './hsl';
 export * from './tonecurve';
 export * from './lut';
 export * from './ducking';
+export * from './tts';
 export * from './effect';
 export * from './mask';
 export * from './chroma';

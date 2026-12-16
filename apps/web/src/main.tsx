@@ -11,6 +11,7 @@ import { warmDownloads } from './platform/downloads';
 import { editor, getPlayhead } from './state/editor';
 import { app } from './state/actions';
 import { captionJob, captionsFromWords, speechProbe } from './state/speechActions';
+import { ttsJob, ttsPrefs } from './state/ttsActions';
 import { allMedia, getMedia } from './media/library';
 import { player } from './engine/player';
 import { mixProjectAudio } from './export/encode';
@@ -29,6 +30,8 @@ warmDownloads();
 
 // A small handle for debugging in the browser console and for automated tests.
 (window as unknown as { __clipora: unknown }).__clipora = {
+  tts: ttsJob,
+  ttsPrefs,
   editor,
   app,
   getPlayhead,
