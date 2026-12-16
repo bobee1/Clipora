@@ -40,8 +40,10 @@ export function soundActivity(samples: Float32Array, sampleRate: number, hop = D
   const sorted = Float32Array.from(rms).sort();
   const floor = sorted[Math.floor(n * 0.1)] ?? 0;
   const peak = sorted[Math.floor(n * 0.98)] ?? 0;
-  // Over 4x the floor (12 dB), at least -40 dBFS, and within 30 dB of the loud parts.
-  const gate = Math.max(0.01, floor * 4, peak * 0.03);
+  // Over 4x the floor (12 dB), at least -40 dBFS, and within 30 dB of the loud parts. A sound with no quiet floor
+  // (steady music, a voice over loud room tone) would put that gate above everything, so the floor's share is
+  // capped at 14 dB under the loud parts.
+  const gate = Math.max(0.01, Math.min(floor * 4, peak * 0.2), peak * 0.03);
   const on = new Uint8Array(n);
   for (let i = 0; i < n; i++) on[i] = rms[i]! > gate ? 1 : 0;
   // Drop blips shorter than 60 ms.

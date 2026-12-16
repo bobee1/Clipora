@@ -98,6 +98,20 @@ export function CanvasOverlay({ width }: { width: number }) {
     ((sel.kind !== 'video' && sel.kind !== 'image') || picSize(sel));
   const box = showBox ? boxOf(project, sel, Math.min(t, sel.start + sel.duration - 1e-4)) : null;
   const locked = !!track?.locked;
+  // The rotate knob sits under the box, but the stage has only a thin margin, so a box that
+  // reaches the bottom of the frame would push it onto the player controls. Then it goes above
+  // the box, or just inside the box's lower edge when the box fills the frame.
+  let rotSpot: 'below' | 'above' | 'inside' = 'below';
+  if (box) {
+    const H = project.height * k;
+    const turn = (((box.rotation % 360) + 360) % 360);
+    const upright = turn < 45 || turn > 315;
+    const halfH = (Math.abs((box.w * k) / 2 * Math.sin((box.rotation * Math.PI) / 180)) + Math.abs((box.h * k) / 2 * Math.cos((box.rotation * Math.PI) / 180)));
+    const bottom = box.cy * k + halfH;
+    const top = box.cy * k - halfH;
+    const margin = 14;
+    if (upright && bottom + 34 > H + margin) rotSpot = top - 34 >= -margin ? 'above' : 'inside';
+  }
   const picking = !!sel && pickId === sel.id && inspectorTab === 'cutout';
   useEffect(() => {
     if (!picking) {
@@ -341,7 +355,7 @@ export function CanvasOverlay({ width }: { width: number }) {
               {handle('ne', (e) => startScale(e, sel), 'Resize')}
               {handle('sw', (e) => startScale(e, sel), 'Resize')}
               {handle('se', (e) => startScale(e, sel), 'Resize')}
-              <div className="cv-rotate" onPointerDown={(e) => startRotate(e, sel)} aria-label="Rotate" title="Rotate (hold Shift for 15° steps)">
+              <div className={'cv-rotate ' + rotSpot} data-spot={rotSpot} onPointerDown={(e) => startRotate(e, sel)} aria-label="Rotate" title="Rotate (hold Shift for 15° steps)">
                 <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                   <path d="M13 8a5 5 0 1 1-1.5-3.6" />
                   <path d="M12 1.8v2.8H9.2" />
@@ -349,7 +363,7 @@ export function CanvasOverlay({ width }: { width: number }) {
               </div>
             </>
           )}
-          {guides.angle !== null && <div className="cv-angle">{guides.angle}°</div>}
+          {guides.angle !== null && <div className={"cv-angle" + (rotSpot === "above" ? " low" : "")}>{guides.angle}°</div>}
         </div>
       )}
       {picking && sel && (

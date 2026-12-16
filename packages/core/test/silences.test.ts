@@ -74,3 +74,32 @@ describe('remove silences', () => {
     expect(removeRanges(p, solo.id, [[29, 33]])).toEqual({ kept: [solo.id], removed: 0, cuts: 0 });
   });
 });
+
+describe('steady sound', () => {
+  it('finds no pauses in music that never goes quiet', async () => {
+    const { soundActivity } = await import('../src/ducking');
+    const { findPauses } = await import('../src/silences');
+    const sr = 8000;
+    const x = new Float32Array(sr * 5);
+    for (let i = 0; i < x.length; i++) {
+      const t = i / sr;
+      x[i] = 0.3 * Math.sin(2 * Math.PI * 220 * t) * (0.6 + 0.4 * Math.exp(-(t % 2) * 0.6));
+    }
+    const a = soundActivity(x, sr);
+    expect(findPauses(a, 0, 5, { minPause: 0.6, keep: 0.15 })).toEqual([]);
+  });
+  it('still finds the gap in music that stops', async () => {
+    const { soundActivity } = await import('../src/ducking');
+    const { findPauses } = await import('../src/silences');
+    const sr = 8000;
+    const x = new Float32Array(sr * 5);
+    for (let i = 0; i < x.length; i++) {
+      const t = i / sr;
+      x[i] = t > 2 && t < 3 ? 0.0005 * Math.sin(i) : 0.3 * Math.sin(2 * Math.PI * 220 * t);
+    }
+    const p = findPauses(soundActivity(x, sr), 0, 5, { minPause: 0.6, keep: 0.15 });
+    expect(p.length).toBe(1);
+    expect(p[0]![0]).toBeCloseTo(2.15, 1);
+    expect(p[0]![1]).toBeCloseTo(2.85, 1);
+  });
+});

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { TabStrip } from './TabStrip';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { rgba, sceneClips, shortDuration } from '@clipora/core';
 import { editor, useEditor, type AssetTab } from '../state/editor';
 import { addColor, addMediaToTimeline, addText, importFiles, loadSampleProject, removeMedia } from '../state/actions';
@@ -305,7 +306,7 @@ function TextTab() {
               onClick={() => addText(s)}
               onKeyDown={(e) => e.key === 'Enter' && addText(s)}
             >
-              <span
+              <FitSpan
                 style={{
                   fontFamily: `"${s.font}", Inter`,
                   fontWeight: s.bold ? 700 : 400,
@@ -319,11 +320,11 @@ function TextTab() {
                   borderRadius: s.background ? Math.min(12, (s.bgRadius ?? 0.25) * 16) : 4,
                   whiteSpace: 'nowrap',
                   textShadow: s.glow ? `0 0 6px ${s.glowColor}, 0 0 10px ${s.glowColor}` : s.shadow === false ? 'none' : '0 1px 4px rgba(0,0,0,.6)',
-                  transform: s.curve ? `perspective(60px) rotateX(${s.curve > 0 ? 8 : -8}deg)` : undefined,
                 }}
+                curve={s.curve}
               >
                 {s.content}
-              </span>
+              </FitSpan>
             </div>
           );
         })}
@@ -355,7 +356,7 @@ export function AssetPanel() {
   const def = TABS.find((t) => t.id === tab)!;
   return (
     <section className="panel" aria-label="Assets">
-      <div className="asset-tabs" role="tablist">
+      <TabStrip className="asset-tabs" label="Asset tabs" active={tab}>
         {TABS.map((t) => {
           const Icon = t.icon;
           return (
@@ -363,6 +364,7 @@ export function AssetPanel() {
               key={t.id}
               role="tab"
               aria-selected={tab === t.id}
+              tabIndex={tab === t.id ? 0 : -1}
               className={'asset-tab' + (tab === t.id ? ' on' : '')}
               onClick={() => editor.set({ assetTab: t.id })}
             >
@@ -371,7 +373,7 @@ export function AssetPanel() {
             </button>
           );
         })}
-      </div>
+      </TabStrip>
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         {tab === 'media' && <MediaTab />}
         {tab === 'audio' && <AudioTab />}
@@ -385,5 +387,34 @@ export function AssetPanel() {
         {def.step && <Soon tab={def} />}
       </div>
     </section>
+  );
+}
+
+/** A text sample that shrinks to fit its tile, so a long or wide style is never cut off. */
+function FitSpan({ style, curve, children }: { style: CSSProperties; curve?: number; children: ReactNode }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [fit, setFit] = useState(1);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    if (!el || !box) return;
+    const measure = () => {
+      // a tilted (arched) sample looks wider than it measures, so it gets less room
+      const room = (box.clientWidth - 16) * (curve ? 0.86 : 1);
+      const w = el.offsetWidth;
+      setFit(w > room && w > 0 ? room / w : 1);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    ro.observe(el); // the words grow when their font arrives
+    void document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, [children, curve]);
+  const turn = curve ? ` perspective(60px) rotateX(${curve > 0 ? 8 : -8}deg)` : '';
+  return (
+    <span ref={ref} style={{ ...style, display: 'inline-block', transform: fit < 1 || turn ? `scale(${fit})${turn}` : undefined }}>
+      {children}
+    </span>
   );
 }

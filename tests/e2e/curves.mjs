@@ -26,7 +26,9 @@ const btn = page.locator('.kf-curve-btn').first();
 const editorBox = page.locator('[data-testid="curve-editor"]').first();
 const preset = (name) => editorBox.locator(`.curve-preset[title="${name}"]`);
 const openEd = async () => { if (!(await editorBox.count())) await btn.click(); await editorBox.waitFor({ timeout: 3000 }); };
-const posX = async () => Number(await page.locator('input[aria-label="Position X value"]').inputValue());
+const readX = async () => Number(await page.locator('input[aria-label="Position X value"]').inputValue());
+// the panel follows the playhead on the next tick, which can lag on a busy machine: wait for it to settle
+const posX = async () => { let a = await readX(); for (let i = 0; i < 20; i++) { await page.waitForTimeout(100); const b = await readX(); if (b === a) return b; a = b; } return a; };
 
 await page.goto(URL);
 await page.click('text=Open a sample project');

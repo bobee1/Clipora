@@ -419,3 +419,13 @@ export const IconUncompound = (p: P) => (
     <path d="M17 6h3v4M7 18H4v-4" />
   </I>
 );
+export const IconChevronLeft = (p: P) => (
+  <I {...p}>
+    <path d="M15 6l-6 6 6 6" />
+  </I>
+);
+export const IconChevronRight = (p: P) => (
+  <I {...p}>
+    <path d="M9 6l6 6-6 6" />
+  </I>
+);

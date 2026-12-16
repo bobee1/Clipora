@@ -816,8 +816,9 @@ input[type='range']::-moz-range-thumb {
   border-radius: 8px;
   border: 1px solid var(--line);
   background: #0e0e11;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
   padding: 6px;
   cursor: grab;
@@ -4330,4 +4331,76 @@ img.export-preview {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
+}
+
+/* ---------- polish: tab rows that scroll (P1) ---------- */
+.tabstrip {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+.tabstrip > [role='tablist'] {
+  scrollbar-width: none;
+  scroll-behavior: auto;
+}
+.tabstrip > [role='tablist']::-webkit-scrollbar {
+  display: none;
+}
+.ts-arrow {
+  position: absolute;
+  top: 0;
+  bottom: 1px;
+  width: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  color: var(--text);
+  z-index: 2;
+  cursor: pointer;
+}
+.ts-arrow.l {
+  left: 0;
+  background: linear-gradient(90deg, var(--panel) 55%, transparent);
+  justify-content: start;
+  padding-left: 3px;
+}
+.ts-arrow.r {
+  right: 0;
+  background: linear-gradient(270deg, var(--panel) 55%, transparent);
+  justify-content: end;
+  padding-right: 3px;
+}
+.ts-arrow:hover {
+  color: var(--accent);
+}
+.insp-tab:focus-visible,
+.asset-tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.cv-rotate.above {
+  bottom: auto;
+  top: -30px;
+}
+.cv-rotate.inside {
+  bottom: 10px;
+}
+.cv-angle.low {
+  top: auto;
+  bottom: -28px;
+}
+
+/* ---------- polish: a selected clip keeps its name clear of the trim handles (P1) ---------- */
+.clip.sel .clip-label {
+  left: 12px;
+  right: 12px;
+}
+.clip.sel.video .clip-label,
+.clip.sel.image .clip-label {
+  left: 0;
+  right: 0;
+  padding-left: 13px;
+  padding-right: 13px;
 }

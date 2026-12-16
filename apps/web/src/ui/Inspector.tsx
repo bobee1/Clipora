@@ -1,3 +1,4 @@
+import { TabStrip } from './TabStrip';
 import {
   RATIO_LIST,
   RATIOS,
@@ -614,13 +615,13 @@ export function Inspector() {
 
   return (
     <section className="panel inspector" aria-label="Properties">
-      <div className="insp-tabs" role="tablist">
+      <TabStrip className="insp-tabs" label="Property tabs" active={active}>
         {tabs.map((x) => (
-          <button key={x.id} role="tab" aria-selected={active === x.id} className={'insp-tab' + (active === x.id ? ' on' : '')} onClick={() => editor.set({ inspectorTab: x.id })}>
+          <button key={x.id} role="tab" aria-selected={active === x.id} tabIndex={active === x.id ? 0 : -1} className={'insp-tab' + (active === x.id ? ' on' : '')} onClick={() => editor.set({ inspectorTab: x.id })}>
             {x.label}
           </button>
         ))}
-      </div>
+      </TabStrip>
       <div className="insp-body">
         {!clip && selection.length === 0 && !cut && <ProjectPanel />}
         {!clip && selection.length === 0 && cut && <TransitionSection key={cut} aId={cut} />}
