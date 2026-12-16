@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RATIOS, type Ratio } from '@clipora/core';
 import * as db from '../storage/db';
-import { duplicateProject, loadSampleProject, newProject, openProject } from '../state/actions';
+import { app, duplicateProject, loadSampleProject, newProject, openProject } from '../state/actions';
 import { toast } from '../state/editor';
 import { Logo, IconMore, IconPlus, IconSparkle, IconUpload } from './icons';
 import { RatioShape, usePopup } from './controls';
@@ -38,7 +38,14 @@ export function Home() {
   useEffect(refresh, [refresh]);
 
   const startSample = async () => {
-    await newProject('16:9');
+    // show the wait at once: the new project is saved before the sample clips start
+    app.set({ busy: 'Making sample clips on this device' });
+    try {
+      await newProject('16:9');
+    } catch (e) {
+      app.set({ busy: null });
+      throw e;
+    }
     await loadSampleProject();
   };
 

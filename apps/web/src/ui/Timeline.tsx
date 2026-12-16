@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   addClip,
   addTrack,
@@ -205,6 +205,13 @@ export function Timeline() {
   const headsRef = useRef<HTMLDivElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ left: 0, top: 0, width: 800, height: 300 });
+  // Clips are drawn only within a screen's width either side of what is in view, in coarse steps, so a long
+  // timeline stays quick and scrolling redraws clips only when the band moves.
+  const BAND = 512;
+  const band = useMemo(
+    () => ({ l: Math.floor((view.left - view.width) / BAND) * BAND, r: Math.ceil((view.left + 2 * view.width) / BAND) * BAND }),
+    [view.left, view.width],
+  );
   const [dropTarget, setDropTarget] = useState<{ target: DropTarget; t: number } | null>(null);
   const drag = useRef<DragState | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -806,7 +813,7 @@ export function Timeline() {
               {dropTarget?.target.kind === 'new-audio' && <div className="track-row drop" style={{ top: height - 36, height: 26 }} />}
               {rows.map((r) =>
                 project.clips
-                  .filter((c) => c.trackId === r.track.id)
+                  .filter((c) => c.trackId === r.track.id && (selected.has(c.id) || draggingId === c.id || dropClip === c.id || (c.start * zoom < band.r && (c.start + c.duration) * zoom > band.l)))
                   .map((c) => (
                     <ClipView
                       key={c.id}
@@ -817,8 +824,8 @@ export function Timeline() {
                       h={r.h}
                       selected={selected.has(c.id) || dropClip === c.id}
                       dragging={draggingId === c.id}
-                      viewL={view.left}
-                      viewR={view.left + view.width}
+                      viewL={band.l}
+                      viewR={band.r}
                       onPointerDown={onClipPointerDown}
                     />
                   )),

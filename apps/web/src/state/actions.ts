@@ -42,30 +42,66 @@ export const useApp = <T>(sel: (s: { screen: 'home' | 'editor'; busy: string | n
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let lastSaved = '';
 
+function drawThumb(p: Project): HTMLCanvasElement {
+  const w = 320;
+  const h = Math.round((w * p.height) / p.width);
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  const t = Math.min(projectDuration(p) / 3, 1);
+  renderFrame(ctx, p, t, w, h, player.source);
+  return c;
+}
+
 export function thumbnail(p: Project): string {
   try {
-    const w = 320;
-    const h = Math.round((w * p.height) / p.width);
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext('2d')!;
-    const t = Math.min(projectDuration(p) / 3, 1);
-    renderFrame(ctx, p, t, w, h, player.source);
-    return c.toDataURL('image/jpeg', 0.7);
+    return drawThumb(p).toDataURL('image/jpeg', 0.7);
   } catch {
     return '';
   }
 }
 
-export async function saveNow(): Promise<void> {
+/** The same picture, with the JPEG made off the main thread so saving never stalls editing. */
+function thumbnailAsync(p: Project): Promise<string> {
+  return new Promise((resolve) => {
+    try {
+      drawThumb(p).toBlob(
+        (b) => {
+          if (!b) return resolve('');
+          const r = new FileReader();
+          r.onload = () => resolve(typeof r.result === 'string' ? r.result : '');
+          r.onerror = () => resolve('');
+          r.readAsDataURL(b);
+        },
+        'image/jpeg',
+        0.7,
+      );
+    } catch {
+      resolve('');
+    }
+  });
+}
+
+// The project's picture on the home screen is made at most every 15 s while editing, and again when the
+// project is closed, since drawing it costs a frame of the preview.
+const THUMB_EVERY = 15000;
+let thumb = { id: '', json: '', url: '', at: 0 };
+
+export async function saveNow(fresh = false): Promise<void> {
   clearTimeout(saveTimer);
   // With a compound clip open, the whole project is saved, its edits included.
   const p = rootProject();
   const json = JSON.stringify(p);
-  if (json === lastSaved) return;
+  const stale = thumb.id !== p.id || thumb.json !== json;
+  if (json === lastSaved && !(fresh && stale)) return;
+  if (stale && (fresh || thumb.id !== p.id || !thumb.url || Date.now() - thumb.at > THUMB_EVERY)) {
+    // an empty project has nothing to show, and a new one is saved before the editor opens, so skip drawing it
+    const url = p.clips.length ? await thumbnailAsync(p) : '';
+    thumb = { id: p.id, json, url, at: Date.now() };
+  }
   try {
-    await db.putProject({ id: p.id, project: p, thumb: thumbnail(p), updatedAt: p.updatedAt });
+    await db.putProject({ id: p.id, project: p, thumb: thumb.id === p.id ? thumb.url : '', updatedAt: p.updatedAt });
     lastSaved = json;
   } catch (e) {
     console.warn('Autosave failed', e);
@@ -132,7 +168,7 @@ export async function openBuiltProject(p: Project): Promise<void> {
 export async function closeProject(): Promise<void> {
   player.pause();
   closeAllCompounds();
-  await saveNow();
+  await saveNow(true);
   app.set({ screen: 'home' });
 }
 
@@ -235,7 +271,7 @@ export function addColor(color: string, at?: number): void {
 export async function loadSampleProject(): Promise<void> {
   app.set({ busy: 'Making sample clips on this device' });
   try {
-    const files = await makeSampleFiles();
+    const files = await makeSampleFiles((n) => app.set({ busy: `Making sample clips on this device (${Math.round(n * 100)}%)` }));
     const assets = await importFiles(files);
     const music = assets.find((a) => a.kind === 'audio');
     edit((p) => {

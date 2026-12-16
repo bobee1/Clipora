@@ -223,6 +223,25 @@ export function rootProject(): Project {
 }
 
 /**
+ * Gives the unchanged clips and tracks of `next` the very objects they had in `prev`, so the timeline, the
+ * preview's caches and anything else keyed on them can tell at once that nothing changed.
+ */
+function share(prev: Project, next: Project): void {
+  const pc = new Map(prev.clips.map((c) => [c.id, c]));
+  for (let i = 0; i < next.clips.length; i++) {
+    const c = next.clips[i]!;
+    const o = pc.get(c.id);
+    if (o && o !== c && JSON.stringify(o) === JSON.stringify(c)) next.clips[i] = o;
+  }
+  const pt = new Map(prev.tracks.map((t) => [t.id, t]));
+  for (let i = 0; i < next.tracks.length; i++) {
+    const t = next.tracks[i]!;
+    const o = pt.get(t.id);
+    if (o && o !== t && JSON.stringify(o) === JSON.stringify(t)) next.tracks[i] = o;
+  }
+}
+
+/**
  * Applies an edit. The function gets a copy of the project to change; returning false cancels the edit.
  * Each call is one undo step.
  */
@@ -241,6 +260,7 @@ export function edit(fn: (draft: Project) => boolean | void, selection?: Id[]): 
   if (undoStack.length > LIMIT) undoStack.shift();
   redoStack = [];
   draft.updatedAt = Date.now();
+  share(before, draft);
   const nextSel = pruneSelection(draft, selection ?? editor.get().selection);
   editor.set({ project: draft, selection: nextSel, transitionSel: nextSel.length ? null : pruneCut(draft) });
   syncFlags();
@@ -260,6 +280,7 @@ export function gestureUpdate(fn: (draft: Project) => boolean | void): void {
   const draft = clone(gestureBase!);
   if (fn(draft) === false) return;
   gestureChanged = true;
+  share(editor.get().project, draft);
   editor.set({ project: draft, selection: pruneSelection(draft, editor.get().selection), transitionSel: pruneCut(draft) });
 }
 
@@ -295,6 +316,7 @@ export function undo(): void {
   if (!prev) return;
   redoStack.push(JSON.stringify(editor.get().project));
   const p = JSON.parse(prev) as Project;
+  share(editor.get().project, p);
   editor.set({ project: p, selection: pruneSelection(p, editor.get().selection), transitionSel: pruneCut(p) });
   syncFlags();
   setPlayhead(getPlayhead());
@@ -306,6 +328,7 @@ export function redo(): void {
   if (!next) return;
   undoStack.push(JSON.stringify(editor.get().project));
   const p = JSON.parse(next) as Project;
+  share(editor.get().project, p);
   editor.set({ project: p, selection: pruneSelection(p, editor.get().selection), transitionSel: pruneCut(p) });
   syncFlags();
   setPlayhead(getPlayhead());

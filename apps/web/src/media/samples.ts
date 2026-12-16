@@ -121,8 +121,53 @@ export function sampleMusic(): File {
   return new File([wav(synth(16, 220))], 'Sample music.wav', { type: 'audio/wav' });
 }
 
-/** Three short 1280x720 clips (the first with sound) and a music bed. */
+// The sample clips take a few seconds to make, so the first set made is kept in the browser's cache and the
+// sample project opens at once after that. Bump the version when the scenes change.
+const SAMPLE_CACHE = 'clipora-samples-v1';
+const NAMES = [...SCENES.map((s) => s.name), 'Sample music'];
+
+async function cachedSamples(): Promise<File[] | null> {
+  try {
+    if (!('caches' in window)) return null;
+    const c = await caches.open(SAMPLE_CACHE);
+    const out: File[] = [];
+    for (const n of NAMES) {
+      const r = await c.match('/clipora-sample/' + encodeURIComponent(n));
+      if (!r) return null;
+      const b = await r.blob();
+      const type = r.headers.get('content-type') ?? b.type;
+      const ext = type.includes('mp4') ? '.mp4' : type.includes('png') ? '.png' : '.wav';
+      out.push(new File([b], n + ext, { type }));
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+async function keepSamples(files: File[]): Promise<void> {
+  try {
+    if (!('caches' in window)) return;
+    const c = await caches.open(SAMPLE_CACHE);
+    await Promise.all(
+      files.map((f) => c.put('/clipora-sample/' + encodeURIComponent(f.name.replace(/\.[^.]+$/, '')), new Response(f, { headers: { 'content-type': f.type } }))),
+    );
+  } catch {
+    // no cache here (private window, sandboxed page): the clips are just made again next time
+  }
+}
+
+/** Three short 1280x720 clips (the first with sound) and a music bed, from the cache when made before. */
 export async function makeSampleFiles(onProgress?: (n: number) => void): Promise<File[]> {
+  const kept = await cachedSamples();
+  if (kept) return kept;
+  const files = await makeFreshSamples(onProgress);
+  // only a full set of videos is worth keeping; stills are quick and the browser may gain video later
+  if (files.every((f) => f.type !== 'image/png')) await keepSamples(files);
+  return files;
+}
+
+async function makeFreshSamples(onProgress?: (n: number) => void): Promise<File[]> {
   await document.fonts?.ready;
   const files: File[] = [];
   for (let i = 0; i < SCENES.length; i++) {
