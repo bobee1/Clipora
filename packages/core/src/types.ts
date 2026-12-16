@@ -77,6 +77,11 @@ export interface HslAdjust {
   l: number;
 }
 
+/** The colour curves: luminance moves all three channels, then each channel has its own. */
+export type CurveChannel = 'master' | 'red' | 'green' | 'blue';
+/** A point on a colour curve: input and output, both 0..1. */
+export type CurvePoint = [number, number];
+
 export type AnimatedProp = 'x' | 'y' | 'scale' | 'rotation' | 'opacity' | 'volume' | 'filter' | AdjustKey | MaskKey;
 
 export interface Transform {
@@ -238,6 +243,8 @@ export interface Clip {
   adjust?: Partial<Record<AdjustKey, Animated>>;
   /** HSL: hue, saturation and lightness for each colour band that was changed. Video, pictures and adjustment layers. */
   hsl?: Partial<Record<HslColor, HslAdjust>>;
+  /** Colour curves that change something: luminance and each of red, green and blue. Video, pictures and adjustment layers. */
+  curves?: Partial<Record<CurveChannel, CurvePoint[]>>;
   /** The part of the source picture that is kept. Video and pictures. */
   crop?: ClipCrop;
   /** Mirrored left to right. */

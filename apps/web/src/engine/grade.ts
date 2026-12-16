@@ -10,6 +10,8 @@ export interface Grade {
   adjust: GradeParams;
   /** HSL: hue, saturation and lightness for the eight colour bands, 24 numbers, or none. */
   hsl?: number[] | null;
+  /** Colour curves as a 256-step RGBA table, or none. */
+  curves?: Uint8Array | null;
 }
 
 const VERT = `#version 300 es
@@ -47,6 +49,9 @@ uniform float u_keyBlur;
 // HSL per colour band
 uniform int u_hslOn;
 uniform vec3 u_hsl[8];
+// colour curves: a 256 x 1 table, red, green and blue after the luminance curve
+uniform int u_curveOn;
+uniform sampler2D u_curve;
 in vec2 v_uv;
 out vec4 outColor;
 
@@ -178,6 +183,10 @@ void main() {
   if (u_intensity > 0.0) c = mix(c, grade(c, u_f, v_uv), u_intensity);
   if (u_hslOn == 1) c = hslBands(c);
   c = grade(c, u_a, v_uv);
+  if (u_curveOn == 1) {
+    vec3 q = (clamp(c, 0.0, 1.0) * 255.0 + 0.5) / 256.0;
+    c = vec3(texture(u_curve, vec2(q.r, 0.5)).r, texture(u_curve, vec2(q.g, 0.5)).g, texture(u_curve, vec2(q.b, 0.5)).b);
+  }
   float a = src.a * ka;
   outColor = vec4(c * a, a + src.a * shade);
 }`;
@@ -187,6 +196,7 @@ interface GLState {
   canvas: GLCanvas;
   gl: WebGL2RenderingContext;
   tex: WebGLTexture;
+  curveTex: WebGLTexture;
   loc: Record<string, WebGLUniformLocation | null>;
 }
 
@@ -227,10 +237,20 @@ function init(): GLState | null {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     const loc: Record<string, WebGLUniformLocation | null> = {};
-    for (const n of ['u_tex', 'u_texel', 'u_intensity', 'u_seed', 'u_res', 'u_keyOn', 'u_kc', 'u_kl', 'u_kb', 'u_keyLuma', 'u_shadow', 'u_spill', 'u_keyBlur', 'u_hslOn', 'u_hsl']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['u_tex', 'u_texel', 'u_intensity', 'u_seed', 'u_res', 'u_keyOn', 'u_kc', 'u_kl', 'u_kb', 'u_keyLuma', 'u_shadow', 'u_spill', 'u_keyBlur', 'u_hslOn', 'u_hsl', 'u_curveOn', 'u_curve']) loc[n] = gl.getUniformLocation(prog, n);
     for (const g of ['u_f', 'u_a']) for (const k of FIELDS) loc[`${g}.${k}`] = gl.getUniformLocation(prog, `${g}.${k}`);
     gl.uniform1i(loc.u_tex!, 0);
-    return { canvas, gl, tex, loc };
+    const curveTex = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, curveTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(loc.u_curve!, 1);
+    return { canvas, gl, tex, curveTex, loc };
   } catch (e) {
     console.warn('Colour grading falls back to CSS filters:', e);
     return null;
@@ -315,6 +335,15 @@ export function gradePicture(
   const hsl = g?.hsl;
   gl.uniform1i(s.loc.u_hslOn!, hsl ? 1 : 0);
   if (hsl) gl.uniform3fv(s.loc.u_hsl!, new Float32Array(hsl));
+  const curves = g?.curves;
+  gl.uniform1i(s.loc.u_curveOn!, curves ? 1 : 0);
+  if (curves) {
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, s.curveTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 1, gl.RGBA, gl.UNSIGNED_BYTE, curves);
+    gl.activeTexture(gl.TEXTURE0);
+  }
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.drawArrays(gl.TRIANGLES, 0, 3);

@@ -6,6 +6,7 @@ import {
   filterById,
   resetAdjust,
   resetHsl,
+  resetCurves,
   setAdjust,
   setFilter,
   type AdjustKey,
@@ -100,6 +101,8 @@ export function adjustToAll(clipId: Id): void {
       else delete c.adjust;
       if (src.hsl) c.hsl = structuredClone(src.hsl);
       else delete c.hsl;
+      if (src.curves) c.curves = structuredClone(src.curves);
+      else delete c.curves;
       n++;
     }
   });
@@ -109,9 +112,10 @@ export function adjustToAll(clipId: Id): void {
 export function resetClipAdjust(clipId: Id): void {
   edit((d) => {
     const cc = clipById(d, clipId);
-    if (!cc || (!cc.adjust && !cc.hsl)) return false;
+    if (!cc || (!cc.adjust && !cc.hsl && !cc.curves)) return false;
     resetAdjust(cc);
     resetHsl(cc);
+    resetCurves(cc);
   });
 }
 

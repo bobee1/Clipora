@@ -11,6 +11,7 @@ import {
   fullGrade,
   hasAdjust,
   hasHsl,
+  hasCurves,
   type AdjustKey,
   type Clip,
   type FilterCategory,
@@ -39,6 +40,7 @@ import { SliderField } from './controls';
 import { kfControl, localT, withClip } from './kf';
 import { KeyCurveField } from './CurveEditor';
 import { HslSection } from './HslPanel';
+import { CurvesSection } from './ToneCurves';
 
 const TW = 160;
 const TH = 90;
@@ -375,10 +377,10 @@ export function AdjustSection({ c, t }: { c: Clip; t: number }) {
           ))}
           <KeyCurveField c={c} t={t} props={ADJUST_INFO.filter((a) => a.group === g.id).map((a) => a.key)} />
         </div>
-      )).flatMap((el, i) => (GROUPS[i]!.id === 'color' ? [el, <HslSection key="hsl" c={c} />] : [el]))}
+      )).flatMap((el, i) => (GROUPS[i]!.id === 'color' ? [el, <HslSection key="hsl" c={c} />, <CurvesSection key="curves" c={c} />] : [el]))}
       {showSliders && <div className="insp-section">
         <div className="tr-actions">
-          <button className="btn" disabled={!hasAdjust(c) && !hasHsl(c)} onClick={() => resetClipAdjust(c.id)}>
+          <button className="btn" disabled={!hasAdjust(c) && !hasHsl(c) && !hasCurves(c)} onClick={() => resetClipAdjust(c.id)}>
             Reset
           </button>
           {isClip && (
