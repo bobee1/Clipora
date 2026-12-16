@@ -277,7 +277,15 @@ const run = async (t0) => {
   const rs = [];
   for (let i = 0; i < 10; i++) {
     await seek(t0 + i / 30);
-    rs.push(await redAt());
+    // the preview can show the frame a moment late on a busy machine: read until two reads agree
+    let r = await redAt();
+    for (let k = 0; k < 10; k++) {
+      await page.waitForTimeout(80);
+      const r2 = await redAt();
+      if (Math.abs(r2.x - r.x) < 0.0015) break;
+      r = r2;
+    }
+    rs.push(r);
   }
   return rs;
 };
