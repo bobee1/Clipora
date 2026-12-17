@@ -23,6 +23,7 @@ import { faceJob } from './state/retouchActions';
 import { faceStats } from './engine/faces';
 import { processJob, stabilizeJob } from './state/motionActions';
 import { trackJob, trackUi } from './state/trackActions';
+import { sceneJob } from './state/sceneActions';
 import { stabilizeAt, stepCount } from './engine/stabilize';
 
 void loadFonts();
@@ -50,6 +51,8 @@ warmDownloads();
   /** Motion tracking: the job, and the drawn box and choices. */
   tracking: trackJob,
   trackUi,
+  /** Split scenes. */
+  scenes: sceneJob,
   stabilizeAt,
   stepCount,
   /** A media file's playable address, for tests that read a file's own frames. */

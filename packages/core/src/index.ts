@@ -29,5 +29,6 @@ export * from './retouch';
 export * from './flow';
 export * from './motion';
 export * from './track';
+export * from './scenes';
 export * from './captions';
 export * from './beatsync';
