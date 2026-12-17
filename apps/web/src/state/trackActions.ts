@@ -9,6 +9,7 @@ import {
   clipById,
   clipEnd,
   grayFromRgba,
+  hasArea,
   isLayerKind,
   simplifyPath,
   sourceTime,
@@ -16,6 +17,7 @@ import {
   startTrack,
   trackable,
   trackNext,
+  visualStackAt,
   valueAt,
   type Clip,
   type Gray,
@@ -23,7 +25,7 @@ import {
   type Project,
 } from '@clipora/core';
 import { createStore, useStore } from './createStore';
-import { edit, editor, getPlayhead, toast } from './editor';
+import { edit, editor, getPlayhead, setPlayhead, toast } from './editor';
 import { getMedia } from '../media/library';
 import { closeVideo, openVideo } from '../media/derive';
 import { seekExact } from '../export/encode';
@@ -82,10 +84,39 @@ export function followers(p: Project, c: Clip): Clip[] {
   const a = c.start, b = clipEnd(c);
   const out: Clip[] = [];
   for (const x of p.clips) {
-    if (x.id === c.id || x.trackId === c.trackId || !VISUAL.has(x.kind) || isLayerKind(x.kind)) continue;
+    if (x.id === c.id || x.trackId === c.trackId || ((!VISUAL.has(x.kind) || isLayerKind(x.kind)) && !hasArea(x))) continue;
     if (x.start < b - 1e-3 && clipEnd(x) > a + 1e-3) out.push(x);
   }
   return out;
+}
+
+/** The top video clip under an effect clip at time t (or at its nearest moment), on another track. */
+export function videoUnder(p: Project, fx: Clip, t: number): Clip | null {
+  const tt = Math.max(fx.start, Math.min(clipEnd(fx) - 1e-3, t));
+  const stack = visualStackAt(p, tt);
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const c = stack[i]!;
+    if (c.kind === 'video' && c.trackId !== fx.trackId && c.mediaId) return c;
+  }
+  return null;
+}
+
+/** Opens tracking on the video under an effect's area, with the area as the box to follow and the effect as the follower. */
+export function trackAreaUnder(effectId: string): void {
+  const p = editor.get().project;
+  const fx = clipById(p, effectId);
+  if (!fx?.effect?.area) return;
+  const t = Math.max(fx.start, Math.min(clipEnd(fx) - 1e-3, getPlayhead()));
+  const v = videoUnder(p, fx, t);
+  if (!v) return;
+  const fb = clipBox(p, fx, t, null);
+  const vb = clipBox(p, v, t, picSize(v));
+  if (vb.w <= 0 || vb.h <= 0) return;
+  if (Math.abs(getPlayhead() - t) > 1e-6) setPlayhead(t);
+  boxFor(v.id);
+  setBox({ u: (fb.cx - vb.cx) / vb.w, v: (fb.cy - vb.cy) / vb.h, w: fb.w / vb.w, h: fb.h / vb.h });
+  trackUi.set({ followerId: fx.id });
+  editor.set({ selection: [v.id], transitionSel: null, inspectorTab: 'track' });
 }
 
 /** Clips pinned to `c` by an earlier tracking. */

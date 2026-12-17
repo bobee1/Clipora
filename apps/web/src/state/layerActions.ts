@@ -1,5 +1,9 @@
 import {
   ADJUST_KEYS,
+  AREA_PRESETS,
+  defaultArea,
+  tidyArea,
+  type EffectArea,
   DEFAULT_EFFECT_SECONDS,
   DEFAULT_FILTER_INTENSITY,
   addClip,
@@ -30,6 +34,41 @@ export function addEffect(id: string, at?: number, trackId?: Id): Id | null {
   const def = effectById(id);
   if (!def) return null;
   return addLayer('effect', { name: def.name, effect: { id, intensity: 0.6, speed: 0.5 } }, at, trackId, 'effect');
+}
+
+/** Adds Mosaic or Blur area: an effect that shows only inside a box, which can be moved, sized and tracked. */
+export function addAreaEffect(presetId: string, at?: number, trackId?: Id): Id | null {
+  const pre = AREA_PRESETS.find((x) => x.id === presetId);
+  if (!pre) return null;
+  const { width, height } = editor.get().project;
+  return addLayer('effect', { name: pre.name, effect: { id: pre.effect, intensity: pre.intensity, speed: 0.5, area: defaultArea(width, height, pre.shape) } }, at, trackId, 'effect');
+}
+
+/** Limits an effect clip to an area, or (null) lets it cover the whole frame again. */
+export function setEffectArea(clipId: Id, area: Partial<EffectArea> | null): void {
+  edit((p) => {
+    const c = clipById(p, clipId);
+    if (!c?.effect) return false;
+    if (!area) {
+      if (!c.effect.area) return false;
+      delete c.effect.area;
+      return;
+    }
+    const base = c.effect.area ?? defaultArea(p.width, p.height, area.shape ?? 'rect');
+    const next = tidyArea({ ...base, ...area });
+    if (c.effect.area && JSON.stringify(next) === JSON.stringify(c.effect.area)) return false;
+    c.effect = { ...c.effect, area: next };
+  });
+}
+
+/** A slider's change to an effect's area, for use inside an edit. */
+export function areaDraft(clipId: Id, patch: Partial<EffectArea>): (p: Parameters<Parameters<typeof edit>[0]>[0]) => boolean {
+  return (p) => {
+    const c = clipById(p, clipId);
+    if (!c?.effect?.area) return false;
+    c.effect = { ...c.effect, area: tidyArea({ ...c.effect.area, ...patch }) };
+    return true;
+  };
 }
 
 export function addFilterLayer(id: string, at?: number, trackId?: Id): Id | null {

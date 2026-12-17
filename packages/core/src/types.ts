@@ -335,6 +335,18 @@ export interface ClipEffect {
   id: string;
   intensity: number;
   speed: number;
+  /** Set when the effect shows only inside an area (mosaic or blur over a face or plate). */
+  area?: EffectArea;
+}
+
+/** The area an effect is limited to. Its centre, size, turn and fade come from the clip's transform, so it can be keyframed and can follow tracking. */
+export interface EffectArea {
+  shape: 'rect' | 'ellipse';
+  /** Size at scale 1, in shares of the canvas width and height. */
+  w: number;
+  h: number;
+  /** Soft edge, 0 to 1, as a share of half the area's shorter side. */
+  feather: number;
 }
 
 export interface ClipFilter {

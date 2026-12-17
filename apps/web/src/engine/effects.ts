@@ -17,6 +17,8 @@ uniform int u_effect;
 uniform float u_i;
 uniform float u_speed;
 uniform float u_time;
+/** Where block grids start (pixelate), in texture coordinates, so an area's blocks line up with its box. */
+uniform vec2 u_origin;
 in vec2 v_uv;
 out vec4 outColor;
 
@@ -122,10 +124,15 @@ void main() {
       float s = 0.014 * I * (0.6 + 0.4 * sin(T * 5.0));
       c = vec3(tex(uv + vec2(s, 0.0)).r, base.g, tex(uv - vec2(s, 0.0)).b);
       break; }
-    case 15: { // pixelate: blocks up to a tenth of the frame height, so it looks the same at any size
+    case 15: { // pixelate: blocks up to a tenth of the frame height, so it looks the same at any size;
+      // each block is the average of 16 points across it, so small bright details melt into the block
+      // instead of showing as a whole block of their colour, and blocks don't flicker as things move
       float px = max(1.0, I * I * u_res.y / 10.0);
       vec2 cell = px / u_res;
-      c = tex((floor(uv / cell) + 0.5) * cell);
+      vec2 c0 = floor((uv - u_origin) / cell) * cell + u_origin;
+      vec3 sum = vec3(0.0);
+      for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) sum += tex(c0 + (vec2(float(i), float(j)) + 0.5) * 0.25 * cell);
+      c = sum / 16.0;
       break; }
     case 16: { // kaleidoscope: six mirrored wedges, turning slowly; strength zooms in
       vec2 p = (uv - 0.5) * aspect();
@@ -327,7 +334,7 @@ function init(): State | null {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     const loc: Record<string, WebGLUniformLocation | null> = {};
-    for (const n of ['u_tex', 'u_res', 'u_effect', 'u_i', 'u_speed', 'u_time']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['u_tex', 'u_res', 'u_effect', 'u_i', 'u_speed', 'u_time', 'u_origin']) loc[n] = gl.getUniformLocation(prog, n);
     gl.uniform1i(loc.u_tex!, 0);
     return { canvas, gl, tex, loc };
   } catch (e) {
@@ -337,7 +344,8 @@ function init(): State | null {
 }
 
 /** Runs effect `index` over a finished frame and returns the GL canvas holding the result, to be drawn at once. */
-export function effectPass(src: CanvasImageSource, W: number, H: number, index: number, intensity: number, speed: number, time: number): GLCanvas | null {
+/** `origin` is where block grids start, as shares of the frame from its top left (an area's corner). */
+export function effectPass(src: CanvasImageSource, W: number, H: number, index: number, intensity: number, speed: number, time: number, origin: [number, number] = [0, 0]): GLCanvas | null {
   if (state === undefined) state = init();
   if (!state || W < 1 || H < 1) return null;
   const { gl, canvas, loc } = state;
@@ -355,6 +363,7 @@ export function effectPass(src: CanvasImageSource, W: number, H: number, index: 
   gl.uniform1f(loc.u_i!, intensity);
   gl.uniform1f(loc.u_speed!, speed);
   gl.uniform1f(loc.u_time!, time);
+  gl.uniform2f(loc.u_origin!, origin[0], 1 - origin[1]);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   return canvas;
 }

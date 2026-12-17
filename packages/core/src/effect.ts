@@ -1,4 +1,4 @@
-import type { Clip } from './types';
+import type { Clip, EffectArea } from './types';
 
 export type EffectCategory = 'Basic' | 'Motion' | 'Lens' | 'Retro' | 'Light' | 'Split' | 'Particles';
 export const EFFECT_CATEGORIES: EffectCategory[] = ['Basic', 'Motion', 'Lens', 'Retro', 'Light', 'Split', 'Particles'];
@@ -67,3 +67,29 @@ export function effectAt(c: Clip, lt: number): { id: string; index: number; inte
   if (intensity <= 1e-4) return null;
   return { id: c.effect.id, index, intensity, speed: Math.max(0, Math.min(1, c.effect.speed)), time: lt };
 }
+
+/** True for an effect clip that shows only inside an area. */
+export const hasArea = (c: Clip | undefined): boolean => !!c && c.kind === 'effect' && !!c.effect?.area;
+
+/** A starting area: a square a third of the frame's short side, at the centre. */
+export function defaultArea(width: number, height: number, shape: EffectArea['shape'] = 'rect'): EffectArea {
+  const side = Math.min(width, height) / 3;
+  return { shape, w: side / width, h: side / height, feather: shape === 'ellipse' ? 0.3 : 0.1 };
+}
+
+/** The soft edge in pixels for an area drawn `w` by `h` pixels. */
+export function featherPixels(a: EffectArea, w: number, h: number): number {
+  return Math.max(0, Math.min(1, a.feather)) * 0.5 * Math.max(0, Math.min(w, h));
+}
+
+/** Limits an area's stored size so it stays usable: between 2% and 100% of the canvas each way. */
+export function tidyArea(a: EffectArea): EffectArea {
+  const k = (v: number) => Math.max(0.02, Math.min(1, Number.isFinite(v) ? v : 0.3));
+  return { shape: a.shape === 'ellipse' ? 'ellipse' : 'rect', w: k(a.w), h: k(a.h), feather: Math.max(0, Math.min(1, a.feather || 0)) };
+}
+
+/** What the two area presets add: the effect, its strength and its shape. */
+export const AREA_PRESETS = [
+  { id: 'mosaic', name: 'Mosaic', effect: 'pixelate', intensity: 0.6, shape: 'rect' as const },
+  { id: 'blur-area', name: 'Blur area', effect: 'blur', intensity: 0.7, shape: 'ellipse' as const },
+];

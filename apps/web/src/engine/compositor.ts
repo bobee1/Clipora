@@ -2,6 +2,7 @@ import {
   animAt,
   spokenRange,
   effectAt,
+  featherPixels,
   gradeAt,
   isLayerKind,
   maskAt,
@@ -91,6 +92,7 @@ export function baseSize(p: Project, clip: Clip, pic: { w: number; h: number } |
     const h = side / Math.sqrt(a);
     return { w: h * a, h };
   }
+  if (clip.kind === 'effect' && clip.effect?.area) return { w: clip.effect.area.w * p.width, h: clip.effect.area.h * p.height };
   if (clip.kind === 'color' || !pic || !pic.w || !pic.h) return { w: p.width, h: p.height };
   // A cropped clip fits the canvas by the shape of the part it keeps.
   const pw = pic.w * (clip.crop?.w ?? 1);
@@ -504,6 +506,39 @@ function putBack(ctx: Ctx2D, img: CanvasImageSource, W: number, H: number, filte
   ctx.restore();
 }
 
+/** Lays the effect's output over the frame inside the clip's area only, with its soft edge, turn and fade. */
+function areaPut(ctx: Ctx2D, img: CanvasImageSource, p: Project, clip: Clip, t: number, W: number, H: number): void {
+  const area = clip.effect!.area!;
+  const b = clipBox(p, clip, t, null);
+  const kx = W / p.width;
+  const ky = H / p.height;
+  const w = b.w * kx;
+  const h = b.h * ky;
+  if (w < 1 || h < 1 || b.opacity <= 0) return;
+  const f = featherPixels(area, w, h);
+  const m = layer(10, W, H);
+  m.ctx.globalCompositeOperation = 'copy';
+  m.ctx.drawImage(img, 0, 0, W, H);
+  m.ctx.globalCompositeOperation = 'destination-in';
+  m.ctx.filter = f >= 0.5 ? `blur(${(f / 2).toFixed(2)}px)` : 'none';
+  m.ctx.translate(b.cx * kx, b.cy * ky);
+  m.ctx.rotate((b.rotation * Math.PI) / 180);
+  m.ctx.fillStyle = '#fff';
+  m.ctx.beginPath();
+  if (area.shape === 'ellipse') m.ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);
+  else m.ctx.rect(-w / 2, -h / 2, w, h);
+  m.ctx.fill();
+  m.ctx.filter = 'none';
+  m.ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = b.opacity;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.filter = 'none';
+  ctx.drawImage(m.canvas as CanvasImageSource, 0, 0, W, H);
+  ctx.restore();
+}
+
 /**
  * An effect, filter or adjustment layer: a full-frame pass over everything drawn below it.
  * A layer clip's own opacity fades the pass in and out, so a layer can be keyframed like any clip.
@@ -514,8 +549,16 @@ function layerPass(ctx: Ctx2D, p: Project, clip: Clip, t: number, W: number, H: 
   if (clip.kind === 'effect') {
     const fx = effectAt(clip, lt);
     if (!fx) return;
-    const out = effectPass(frame, W, H, fx.index, fx.intensity, fx.speed, fx.time);
-    if (out) putBack(ctx, out, W, H);
+    // An area's blocks start at its own corner, so they stay whole and move with it instead of sliding past a fixed grid.
+    let origin: [number, number] = [0, 0];
+    if (clip.effect?.area) {
+      const b = clipBox(p, clip, t, null);
+      origin = [(b.cx - b.w / 2) / p.width, (b.cy - b.h / 2) / p.height];
+    }
+    const out = effectPass(frame, W, H, fx.index, fx.intensity, fx.speed, fx.time, origin);
+    if (!out) return;
+    if (clip.effect?.area) areaPut(ctx, out, p, clip, t, W, H);
+    else putBack(ctx, out, W, H);
     return;
   }
   const g = gradeAt(clip, lt, p);

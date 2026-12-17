@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { EFFECT_CATEGORIES, EFFECTS, clipById, effectById, type Clip, type EffectCategory } from '@clipora/core';
+import { AREA_PRESETS, EFFECT_CATEGORIES, EFFECTS, clipById, effectById, type Clip, type EffectCategory } from '@clipora/core';
+import { EffectAreaSection } from './EffectAreaPanel';
 import { editor, useEditor } from '../state/editor';
-import { changeEffect, pickEffect, setEffectValue } from '../state/layerActions';
+import { addAreaEffect, changeEffect, pickEffect, setEffectValue } from '../state/layerActions';
 import { deleteSelection } from '../state/actions';
 import { effectPass } from '../engine/effects';
 import { endDrag, startDrag } from './dnd';
@@ -21,6 +22,45 @@ function paint(canvas: HTMLCanvasElement, index: number, time: number) {
   const out = effectPass(src, canvas.width, canvas.height, index, 0.75, 0.5, time);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(out ?? src, 0, 0, canvas.width, canvas.height);
+}
+
+/** A tile for Mosaic or Blur area: the sample picture with the effect in an area in the middle. */
+function AreaTile({ id, name, effect, shape }: { id: string; name: string; effect: string; shape: 'rect' | 'ellipse' }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current;
+    const ctx = cv?.getContext('2d');
+    if (!cv || !ctx) return;
+    const src = samplePhoto();
+    const out = effectPass(src, cv.width, cv.height, EFFECTS.findIndex((x) => x.id === effect), 0.8, 0.5, 1);
+    ctx.drawImage(src, 0, 0, cv.width, cv.height);
+    if (!out) return;
+    ctx.save();
+    ctx.beginPath();
+    const w = cv.height * 0.55, h = cv.height * 0.55;
+    if (shape === 'ellipse') ctx.ellipse(cv.width / 2, cv.height / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    else ctx.rect(cv.width / 2 - w / 2, cv.height / 2 - h / 2, w, h);
+    ctx.clip();
+    ctx.drawImage(out, 0, 0, cv.width, cv.height);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.setLineDash([6, 5]);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }, [effect, shape]);
+  return (
+    <button
+      type="button"
+      className="tr-tile look-tile"
+      aria-label={`Area effect: ${name}`}
+      title={`${name}: hides part of the picture. Click to add at the playhead, then move and size the box on the preview`}
+      data-area-effect={id}
+      onClick={() => addAreaEffect(id)}
+    >
+      <canvas ref={ref} width={TW * 2} height={TH * 2} />
+      <span className="tr-name">{name}</span>
+    </button>
+  );
 }
 
 function EffectTile({ id, name, index, on }: { id: string; name: string; index: number; on: boolean }) {
@@ -81,6 +121,13 @@ export function EffectsTab() {
           ? 'Click an effect to swap the selected one. Drag one onto the timeline to add another.'
           : 'Click an effect to add it at the playhead, or drag it onto the timeline. It changes everything below it while it plays. Hover to preview.'}
       </p>
+      <h4 className="fx-group-title">Hide part of the picture</h4>
+      <div className="tr-grid" data-testid="area-effects">
+        {AREA_PRESETS.map((a) => (
+          <AreaTile key={a.id} id={a.id} name={a.name} effect={a.effect} shape={a.shape} />
+        ))}
+      </div>
+      <h4 className="fx-group-title">All effects</h4>
       <div className="chips" role="tablist" aria-label="Effect groups">
         {(['All', ...EFFECT_CATEGORIES] as const).map((c) => (
           <button key={c} type="button" role="tab" aria-selected={cat === c} className={'chip' + (cat === c ? ' on' : '')} onClick={() => setCat(c)}>
@@ -105,7 +152,11 @@ export function EffectSection({ c }: { c: Clip }) {
     <div className="insp-section">
       <h4>Effect</h4>
       <p className="grade-name">{def.name}</p>
-      <p className="kf-hint layer-hint">Changes everything below it on the timeline while it plays. Trim the clip to set when.</p>
+      <p className="kf-hint layer-hint">
+        {c.effect.area
+          ? 'Changes what is below it, inside its area, while it plays. Move and size the area on the preview, and trim the clip to set when.'
+          : 'Changes everything below it on the timeline while it plays. Trim the clip to set when.'}
+      </p>
       <SliderField
         label="Strength"
         value={c.effect.intensity}
@@ -143,6 +194,7 @@ export function EffectSection({ c }: { c: Clip }) {
           ))}
         </select>
       </label>
+      <EffectAreaSection c={c} />
       <div className="tr-actions">
         <button className="btn" onClick={() => editor.set({ assetTab: 'effects' })}>
           Browse effects
