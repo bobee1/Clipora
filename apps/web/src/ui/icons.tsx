@@ -219,6 +219,18 @@ export const IconFullscreen = (p: P) => (
     <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
   </I>
 );
+export const IconGrid = (p: P) => (
+  <I {...p}>
+    <rect x="4" y="4" width="16" height="16" rx="2" />
+    <path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" />
+  </I>
+);
+export const IconCamera = (p: P) => (
+  <I {...p}>
+    <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
+    <circle cx="12" cy="12.8" r="3.4" />
+  </I>
+);
 export const IconChevronDown = (p: P) => (
   <I {...p}>
     <path d="M6 9l6 6 6-6" />

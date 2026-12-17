@@ -8,6 +8,7 @@ import { CanvasOverlay } from './CanvasOverlay';
 import { VoiceoverOverlay } from './Voiceover';
 import { TemplateBar } from './Templates';
 import { ProxyMenu } from './ProxyMenu';
+import { GuidesMenu, GuidesOverlay, SaveFrameButton } from './Guides';
 
 export function Player() {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -63,6 +64,7 @@ export function Player() {
       <div className="player-stage" ref={stageRef}>
         <div className="player-frame" style={{ width: box.w, height: box.h }}>
           <canvas ref={canvasRef} aria-label="Video preview" />
+          {!empty && <GuidesOverlay />}
           {!empty && box.w > 10 && <CanvasOverlay width={box.w} />}
           <VoiceoverOverlay />
           {empty && (
@@ -99,6 +101,8 @@ export function Player() {
         </div>
         <div className="player-right">
           <ProxyMenu />
+          <GuidesMenu />
+          <SaveFrameButton />
           <div style={{ position: 'relative' }}>
             <button className="ratio-btn" onClick={() => setRatioOpen((o) => !o)} aria-haspopup="menu" aria-expanded={ratioOpen}>
               <RatioShape w={width} h={height} size={12} /> {ratio} <IconChevronDown size={14} />
