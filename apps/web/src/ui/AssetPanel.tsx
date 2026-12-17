@@ -1,4 +1,5 @@
 import { TabStrip } from './TabStrip';
+import { RecordPanel } from './RecordPanel';
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { rgba, sceneClips, shortDuration } from '@clipora/core';
 import { editor, useEditor, type AssetTab } from '../state/editor';
@@ -109,7 +110,7 @@ function MediaTab() {
   useEditor((s) => s.mediaVersion);
   const project = useEditor((s) => s.project);
   const used = useMemo(() => new Set(sceneClips(project).map((x) => x.clip.mediaId)), [project]);
-  const [nav, setNav] = useState<'import' | 'colors'>('import');
+  const [nav, setNav] = useState<'import' | 'colors' | 'record'>('import');
   const items = allMedia().filter((m) => m.asset.kind !== 'audio' && !m.asset.derived);
   return (
     <div className="asset-body">
@@ -120,9 +121,14 @@ function MediaTab() {
         <button className={nav === 'colors' ? 'on' : ''} onClick={() => setNav('colors')}>
           Solid color
         </button>
+        <button className={nav === 'record' ? 'on' : ''} onClick={() => setNav('record')}>
+          Record
+        </button>
       </nav>
       <div className="asset-content">
-        {nav === 'import' ? (
+        {nav === 'record' ? (
+          <RecordPanel />
+        ) : nav === 'import' ? (
           <>
             <ImportBox accept="video/*,image/*" label="Import" hint="Video and photos. You can also drop files here." />
             {items.length === 0 ? (

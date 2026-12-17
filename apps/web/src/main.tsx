@@ -24,6 +24,7 @@ import { faceStats } from './engine/faces';
 import { processJob, stabilizeJob } from './state/motionActions';
 import { trackJob, trackUi } from './state/trackActions';
 import { sceneJob } from './state/sceneActions';
+import { recorder } from './state/recordActions';
 import { stabilizeAt, stepCount } from './engine/stabilize';
 
 void loadFonts();
@@ -53,6 +54,8 @@ warmDownloads();
   trackUi,
   /** Split scenes. */
   scenes: sceneJob,
+  /** Recording the screen or camera. */
+  recorder,
   stabilizeAt,
   stepCount,
   /** A media file's playable address, for tests that read a file's own frames. */

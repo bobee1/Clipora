@@ -3,6 +3,7 @@ import { importFiles } from '../state/actions';
 import { closeAllCompounds } from '../state/editor';
 import { findShortcut, sheetStore, useSheetOpen } from './shortcuts';
 import { ShortcutSheet } from './ShortcutSheet';
+import { RecordWindow } from './RecordPanel';
 import { TopBar } from './TopBar';
 import { AssetPanel } from './AssetPanel';
 import { Player } from './Player';
@@ -138,6 +139,7 @@ export function Editor() {
       <CropHost />
       <ReplaceHost />
       {sheet && <ShortcutSheet onClose={() => setSheet(false)} />}
+      <RecordWindow />
       {dropping && <div className="drop-overlay">Drop to add to your project</div>}
     </div>
   );

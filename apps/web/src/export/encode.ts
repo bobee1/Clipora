@@ -546,3 +546,98 @@ export function exportSize(p: Project, shortSide: number): [number, number] {
   }
   return [w, h];
 }
+
+// ---------- live recording ----------
+
+export interface LiveEncoder {
+  /** Encodes what the canvas shows now, stamped at `t` seconds from the start. */
+  frame(canvas: HTMLCanvasElement | OffscreenCanvas, t: number): void;
+  /** Encodes a piece of stereo sound at SAMPLE_RATE that follows the last one. */
+  sound(left: Float32Array, right: Float32Array): void;
+  /** True when the sound could be encoded. */
+  readonly hasSound: boolean;
+  finish(): Promise<Blob>;
+  abort(): void;
+}
+
+/** An MP4 written while it is being recorded: frames and sound go to the encoders as they arrive, so the file can be seeked at once. */
+export async function startLiveEncoder(width: number, height: number, fps: number, withSound: boolean): Promise<LiveEncoder> {
+  const vc = await pickVideo(width, height, fps);
+  if (!vc) throw new Error('This browser cannot encode video. Use a recent Chrome or Edge.');
+  const ac = withSound ? await pickAudio('mp4') : null;
+  const { muxer, buffer } = makeMuxer('mp4', { mux: vc.mux, width, height, fps }, ac);
+  let failure: Error | null = null;
+  const guard = (add: () => void) => {
+    if (failure) return;
+    try {
+      add();
+    } catch (e) {
+      failure = e as Error;
+    }
+  };
+  const venc = new VideoEncoder({ output: (c, m) => guard(() => muxer.addVideoChunk(c, m)), error: (e) => (failure = e as Error) });
+  venc.configure({ ...vc.config, latencyMode: 'realtime' });
+  let aenc: AudioEncoder | null = null;
+  if (ac) {
+    aenc = new AudioEncoder({ output: (c, m) => guard(() => muxer.addAudioChunk(c, m)), error: (e) => (failure = e as Error) });
+    aenc.configure(ac.config);
+  }
+  const frameDur = Math.round(1e6 / fps);
+  let frames = 0;
+  let lastT = -1;
+  let samples = 0;
+  let done = false;
+  const keyEvery = Math.round(fps * 2);
+  const close = () => {
+    try {
+      if (venc.state !== 'closed') venc.close();
+      if (aenc && aenc.state !== 'closed') aenc.close();
+    } catch {
+      /* closed already */
+    }
+  };
+  return {
+    hasSound: !!ac,
+    frame(canvas, t) {
+      if (done || failure) return;
+      // Stamps must rise; a frame that comes too soon after the last is skipped, and the encoder queue is kept short.
+      const ts = Math.round(t * 1e6);
+      if (ts <= lastT || venc.encodeQueueSize > 8) return;
+      const f = new VideoFrame(canvas, { timestamp: ts, duration: frameDur });
+      venc.encode(f, { keyFrame: frames % keyEvery === 0 });
+      f.close();
+      frames++;
+      lastT = ts;
+    },
+    sound(left, right) {
+      if (done || failure || !aenc) return;
+      const n = left.length;
+      const data = new Float32Array(n * 2);
+      data.set(left, 0);
+      data.set(right, n);
+      const ad = new AudioData({ format: 'f32-planar', sampleRate: SAMPLE_RATE, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((samples / SAMPLE_RATE) * 1e6), data });
+      aenc.encode(ad);
+      ad.close();
+      samples += n;
+    },
+    async finish() {
+      done = true;
+      try {
+        await venc.flush();
+        if (aenc) await aenc.flush();
+        if (failure) throw failure;
+        if (!frames) throw new Error('Nothing was recorded.');
+        close();
+        muxer.finalize();
+        return new Blob([buffer()], { type: 'video/mp4' });
+      } catch (e) {
+        close();
+        throw e;
+      }
+    },
+    abort() {
+      done = true;
+      close();
+    },
+  };
+}

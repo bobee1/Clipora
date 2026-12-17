@@ -30,5 +30,6 @@ export * from './flow';
 export * from './motion';
 export * from './track';
 export * from './scenes';
+export * from './record';
 export * from './captions';
 export * from './beatsync';
