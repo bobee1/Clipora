@@ -1,6 +1,22 @@
-import { STROKE_COLORS, newCutout, type Clip } from '@clipora/core';
+import { useEffect } from 'react';
+import { STROKE_COLORS, newCutout, timecode, timelineAt, type Clip } from '@clipora/core';
 import { edit, useEditor } from '../state/editor';
-import { cutoutLoading, cutoutMissing, processCutout, setCutoutSetting, setCutoutStroke, stopCutout, toggleCutout, useCutoutJob } from '../state/cutoutActions';
+import { player } from '../engine/player';
+import {
+  clearCutoutClicks,
+  cutoutLoading,
+  cutoutMissing,
+  cutoutUi,
+  processCutout,
+  setCutoutSetting,
+  setCutoutStroke,
+  setCutoutTarget,
+  stopCutout,
+  toggleCutout,
+  undoCutoutClick,
+  useCutoutJob,
+  useCutoutUi,
+} from '../state/cutoutActions';
 import { SliderField } from './controls';
 import { withClip } from './kf';
 
@@ -8,8 +24,17 @@ import { withClip } from './kf';
 export function CutoutSection({ c }: { c: Clip }) {
   useEditor((s) => s.mediaVersion);
   const job = useCutoutJob((s) => (s.clipId === c.id ? Math.round(s.progress * 100) : -1));
+  const jobLabel = useCutoutJob((s) => s.label);
+  const keepMode = useCutoutUi((s) => s.keep);
+  const fps = useEditor((s) => s.project.fps);
   const cut = c.cutout;
+  const target = cut?.target;
   const missing = cut && job < 0 && !cutoutLoading(c) ? (cutoutMissing(c)?.length ?? 0) : 0;
+  // An object's matte is worked out as soon as its clicks need one (after a click, undo or redo).
+  const objectMissing = !!target?.points.length && missing > 0;
+  useEffect(() => {
+    if (objectMissing) void processCutout(c.id);
+  }, [objectMissing, cut, c.id]);
   const pct = { toDisplay: (v: number) => v * 100, fromDisplay: (v: number) => v / 100, step: 0.01 };
   return (
     <>
@@ -27,14 +52,56 @@ export function CutoutSection({ c }: { c: Clip }) {
             <span />
           </button>
         </h4>
-        {!cut && <p className="kf-hint">Keeps the people in the picture and takes the rest away, on this device. Works best with people.</p>}
+        {!cut && <p className="kf-hint">Keeps the people in the picture, or an object you click, and takes the rest away, on this device.</p>}
+        {cut && (
+          <div className="seg cutout-keep" role="radiogroup" aria-label="What to keep">
+            <button type="button" role="radio" aria-checked={!target} className={!target ? 'on' : ''} data-testid="cutout-people" onClick={() => target && setCutoutTarget(c.id, 'people')}>
+              People
+            </button>
+            <button type="button" role="radio" aria-checked={!!target} className={target ? 'on' : ''} data-testid="cutout-object" onClick={() => !target && setCutoutTarget(c.id, 'object')}>
+              An object
+            </button>
+          </div>
+        )}
+        {target && (
+          <div className="cutout-object" data-testid="cutout-object-tools">
+            <p className="kf-hint">
+              {target.points.length
+                ? c.kind === 'video'
+                  ? `Picked on the frame at ${timecode(Math.max(0, timelineAt(c, target.at)), fps)}; Clipora follows it through the rest of the clip. Click again to add to it, or take a part away.`
+                  : 'Click again to add to it, or take a part away.'
+                : 'Click the object you want to keep on the preview.'}
+            </p>
+            <div className="cutout-object-row">
+              <div className="seg" role="radiogroup" aria-label="Clicks">
+                <button type="button" role="radio" aria-checked={keepMode} className={keepMode ? 'on' : ''} data-testid="cutout-add" onClick={() => cutoutUi.set({ keep: true })}>
+                  Add
+                </button>
+                <button type="button" role="radio" aria-checked={!keepMode} className={!keepMode ? 'on' : ''} data-testid="cutout-takeaway" disabled={!target.points.length} onClick={() => cutoutUi.set({ keep: false })}>
+                  Take away
+                </button>
+              </div>
+              <button type="button" className="btn small" disabled={!target.points.length} onClick={() => undoCutoutClick(c.id)}>
+                Undo click
+              </button>
+              <button type="button" className="btn small" disabled={!target.points.length} onClick={() => clearCutoutClicks(c.id)}>
+                Clear
+              </button>
+            </div>
+            {c.kind === 'video' && target.points.length > 0 && (
+              <button type="button" className="link-btn" onClick={() => player.seek(timelineAt(c, target.at) + 1e-3)}>
+                Go to the picked frame
+              </button>
+            )}
+          </div>
+        )}
         {job >= 0 && (
           <div className="cutout-work" data-testid="cutout-progress">
-            <div className="cutout-bar" role="progressbar" aria-label="Removing background" aria-valuemin={0} aria-valuemax={100} aria-valuenow={job}>
+            <div className="cutout-bar" role="progressbar" aria-label={target ? 'Cutting out the object' : 'Removing background'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={job}>
               <span style={{ width: job + '%' }} />
             </div>
             <div className="cutout-work-row">
-              <span>Removing background {job}%</span>
+              <span>{target ? `${jobLabel ?? 'Finding the object'} ${job}%` : `Removing background ${job}%`}</span>
               <button type="button" className="btn small" onClick={stopCutout}>
                 Stop
               </button>
@@ -43,7 +110,7 @@ export function CutoutSection({ c }: { c: Clip }) {
         )}
         {cut && missing > 0 && (
           <div className="cutout-work">
-            <p className="kf-hint">{c.kind === 'image' ? 'The background is not removed yet.' : 'Part of this clip is not cut out yet.'}</p>
+            <p className="kf-hint">{c.kind === 'image' ? (target ? 'The object is not cut out yet.' : 'The background is not removed yet.') : 'Part of this clip is not cut out yet.'}</p>
             <button type="button" className="btn small" onClick={() => void processCutout(c.id)}>
               {c.kind === 'image' ? 'Remove now' : 'Finish cut-out'}
             </button>

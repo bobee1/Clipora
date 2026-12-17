@@ -15,6 +15,7 @@ import {
   visualStackAt,
   backgroundFor,
   matteIndex,
+  matteKey,
   sourceTime,
   retouchActive,
   FACE_POINT_NAMES,
@@ -363,7 +364,9 @@ function lightMask(clip: Clip, t: number): GradeLightIn['mask'] {
  */
 function cutOut(p: Project, clip: Clip, t: number, img: CanvasImageSource, css: string | null, w: number, h: number, k: number): Layer | null {
   const cut = clip.cutout!;
-  const f = matteAt(clip.mediaId, matteIndex(sourceTime(clip, t), clip.kind === 'video'));
+  // Smart cutout with no object picked yet shows the whole picture, ready for the first click.
+  if (cut.target && !cut.target.points.length) return null;
+  const f = matteAt(clip.mediaId && matteKey(clip.mediaId, cut), matteIndex(sourceTime(clip, t), clip.kind === 'video'));
   if (!f) return null;
   const s = Math.min(1, MASK_MAX / Math.max(w, h));
   const W = Math.max(1, Math.round(w * s));

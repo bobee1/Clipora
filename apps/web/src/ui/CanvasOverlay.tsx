@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { baseSize, clipBox } from '../engine/compositor';
-import { clipById, hasArea, isLayerKind, maskAt, maskById, visualStackAt, type Clip, type MaskKey, type Project } from '@clipora/core';
+import { clipById, hasArea, isLayerKind, maskAt, maskById, matteIndex, sourceTime, visualStackAt, type Clip, type MaskKey, type Project } from '@clipora/core';
 import { maskPath } from '../engine/mask';
 import { beginGesture, editor, endGesture, gestureUpdate, getPlayhead, onPlayhead, select, useEditor } from '../state/editor';
 import { setPropAt } from '../state/keys';
@@ -8,6 +8,7 @@ import { getMedia } from '../media/library';
 import { player } from '../engine/player';
 import { sampleClipColor, setKeyColor, stopPicking, usePicker } from '../state/chromaActions';
 import { boxFor, setBox, trackUi, useTrackJob, useTrackUi, type DrawnBox } from '../state/trackActions';
+import { clickCutout, useCutoutJob, useCutoutUi } from '../state/cutoutActions';
 
 /** Natural picture size used for on-canvas boxes (the stored size of the media file). */
 function picSize(c: Clip): { w: number; h: number } | null {
@@ -130,6 +131,7 @@ export function CanvasOverlay({ width }: { width: number }) {
   }, [picking]);
   const mask = box && sel && inspectorTab === 'mask' ? maskAt(sel, Math.min(Math.max(0, t - sel.start), sel.duration)) : null;
   const tracking = !!box && sel?.kind === 'video' && inspectorTab === 'track';
+  const objectPicking = !!box && !!sel?.cutout?.target && inspectorTab === 'cutout' && !locked;
 
   const toProject = (clientX: number, clientY: number) => {
     const r = ref.current!.getBoundingClientRect();
@@ -346,7 +348,7 @@ export function CanvasOverlay({ width }: { width: number }) {
           }}
           onPointerDown={(e) => {
             if (e.button !== 0 || locked) return;
-            if (tracking) {
+            if (tracking || objectPicking) {
               e.stopPropagation();
               return;
             }
@@ -356,7 +358,8 @@ export function CanvasOverlay({ width }: { width: number }) {
           onDoubleClick={openTextEditor}
         >
           {tracking && <TrackBoxView clipId={sel.id} k={k} w={box.w} h={box.h} rotation={box.rotation} />}
-          {!locked && !mask && !tracking && (
+          {objectPicking && <ObjectPickView c={sel} t={t} k={k} w={box.w} h={box.h} rotation={box.rotation} />}
+          {!locked && !mask && !tracking && !objectPicking && (
             <>
               {handle('nw', (e) => startScale(e, sel), 'Resize')}
               {handle('ne', (e) => startScale(e, sel), 'Resize')}
@@ -561,3 +564,64 @@ function TrackBoxView({ clipId, k, w, h, rotation }: { clipId: string; k: number
     </div>
   );
 }
+
+/**
+ * Smart cutout: clicks on the clip's picture mark the object to keep (or, with Take away or Alt held, a part to
+ * leave out). The clicks show as dots on the frame they were made on.
+ */
+function ObjectPickView({ c, t, k, w, h, rotation }: { c: Clip; t: number; k: number; w: number; h: number; rotation: number }) {
+  const keepMode = useCutoutUi((s) => s.keep);
+  const busy = useCutoutJob((s) => s.clipId === c.id && s.phase === 'working');
+  const crop = c.crop ?? { x: 0, y: 0, w: 1, h: 1 };
+  const target = c.cutout!.target!;
+  const onFrame = c.kind !== 'video' || matteIndex(sourceTime(c, t), true) === matteIndex(target.at, true);
+  /** A point in shares of the whole source, from shares of the box (0 to 1 across what's shown). */
+  const toSource = (u: number, v: number) => {
+    if (c.flipH) u = 1 - u;
+    if (c.flipV) v = 1 - v;
+    return { x: crop.x + u * crop.w, y: crop.y + v * crop.h };
+  };
+  const toBox = (x: number, y: number) => {
+    let u = (x - crop.x) / Math.max(1e-6, crop.w);
+    let v = (y - crop.y) / Math.max(1e-6, crop.h);
+    if (c.flipH) u = 1 - u;
+    if (c.flipV) v = 1 - v;
+    return { u, v };
+  };
+  return (
+    <div
+      className={'cv-objpick' + (busy ? ' busy' : '')}
+      data-testid="object-pick"
+      aria-label={keepMode ? 'Click the object to keep' : 'Click a part to leave out'}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const el = e.currentTarget.parentElement!.getBoundingClientRect();
+        // The box is turned, so measure from its centre and turn the pointer back.
+        const cx = el.left + el.width / 2;
+        const cy = el.top + el.height / 2;
+        const r = (-rotation * Math.PI) / 180;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        const lx = dx * Math.cos(r) - dy * Math.sin(r);
+        const ly = dx * Math.sin(r) + dy * Math.cos(r);
+        const u = lx / Math.max(1, w * k) + 0.5;
+        const v = ly / Math.max(1, h * k) + 0.5;
+        if (u < 0 || u > 1 || v < 0 || v > 1) return;
+        player.pause();
+        const pt = toSource(u, v);
+        clickCutout(c.id, pt.x, pt.y, keepMode && !e.altKey, getPlayhead());
+      }}
+    >
+      {onFrame &&
+        target.points.map((p, i) => {
+          const b = toBox(p.x, p.y);
+          if (b.u < 0 || b.u > 1 || b.v < 0 || b.v > 1) return null;
+          return <span key={i} className={'cv-objdot' + (p.keep ? '' : ' off')} style={{ left: b.u * 100 + '%', top: b.v * 100 + '%' }} aria-hidden="true" />;
+        })}
+      <div className="cv-picker-tip">{target.points.length ? (keepMode ? 'Click to add to the object' : 'Click a part to leave out') : 'Click the object to keep'}</div>
+    </div>
+  );
+}
+

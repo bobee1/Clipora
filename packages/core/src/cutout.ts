@@ -11,7 +11,27 @@ export interface ClipCutout {
   edge: number;
   /** An outline around the cut-out: colour as #rrggbb and thickness in project pixels (short side 1080); 0 is off. */
   stroke: { color: string; width: number };
+  /** Smart cutout: keep the object picked by these clicks instead of the people. Absent means people. */
+  target?: CutoutTarget;
 }
+
+/** A click on the picture: where (shares of the whole source picture) and whether it marks a part to keep. */
+export interface CutoutPoint {
+  x: number;
+  y: number;
+  keep: boolean;
+}
+
+/** The object to keep: the clicks, all on the source frame at `at` seconds, which the rest of a video follows from. */
+export interface CutoutTarget {
+  points: CutoutPoint[];
+  at: number;
+}
+
+/** Clicks kept on one object; older ones drop off. */
+export const CUTOUT_POINTS_MAX = 12;
+/** An object's matte is worked out on every third matte frame (ten a second) and the nearest is used between. */
+export const OBJECT_STEP = 3;
 
 export const STROKE_COLORS = ['#ffffff', '#000000', '#ff4f73', '#ffd36e', '#3ccf91', '#3d8bff', '#b388ff'] as const;
 
@@ -76,3 +96,147 @@ export function matteCurve(edge: number): Uint8Array {
   }
   return out;
 }
+
+/** What the clip keeps: the people, or an object picked by clicks. */
+export function setCutoutKeep(c: Clip, what: 'people' | 'object'): boolean {
+  if (!c.cutout) return false;
+  if (what === 'people') {
+    if (!c.cutout.target) return false;
+    delete c.cutout.target;
+    return true;
+  }
+  if (c.cutout.target) return false;
+  c.cutout.target = { points: [], at: 0 };
+  return true;
+}
+
+/**
+ * Adds a click on the frame at source time `at`. Clicks belong to one frame, so a click on another frame starts the
+ * object again from there.
+ */
+export function addCutoutPoint(c: Clip, x: number, y: number, keep: boolean, at: number): boolean {
+  if (!c.cutout || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) return false;
+  const frame = c.kind === 'video' ? matteIndex(at, true) : 0;
+  const t = c.cutout.target;
+  const pt = { x: Math.round(x * 1e4) / 1e4, y: Math.round(y * 1e4) / 1e4, keep };
+  if (!t || !t.points.length || (c.kind === 'video' && matteIndex(t.at, true) !== frame)) {
+    if (!keep) return false; // The first click has to say what to keep.
+    c.cutout.target = { points: [pt], at: c.kind === 'video' ? frame / MATTE_FPS : 0 };
+    return true;
+  }
+  t.points.push(pt);
+  // The first click always marks what to keep, so the oldest of the others drops off.
+  while (t.points.length > CUTOUT_POINTS_MAX) t.points.splice(1, 1);
+  return true;
+}
+
+/** Takes the last click back; with none left the object is unpicked. */
+export function undoCutoutPoint(c: Clip): boolean {
+  const t = c.cutout?.target;
+  if (!t?.points.length) return false;
+  t.points.pop();
+  if (t.points.length && !t.points.some((p) => p.keep)) t.points.length = 0;
+  return true;
+}
+
+export function clearCutoutPoints(c: Clip): boolean {
+  const t = c.cutout?.target;
+  if (!t?.points.length) return false;
+  t.points = [];
+  return true;
+}
+
+/** Whether the clip keeps an object that has been picked. */
+export function hasObjectTarget(c: Clip): boolean {
+  return !!c.cutout?.target?.points.length;
+}
+
+/**
+ * The name a clip's matte is kept under: the media's own id for people (shared by every clip of the file), and the
+ * id with a short fingerprint of the clicks for an object, so each object has its own and the same clicks find it again.
+ */
+export function matteKey(mediaId: string, cut: ClipCutout | undefined): string {
+  const t = cut?.target;
+  if (!t || !t.points.length) return mediaId;
+  const text = Math.round(t.at * MATTE_FPS) + ':' + t.points.map((p) => `${Math.round(p.x * 1e4)},${Math.round(p.y * 1e4)},${p.keep ? 1 : 0}`).join(';');
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `${mediaId}~o${h.toString(36)}`;
+}
+
+/**
+ * The matte frames an object needs, in the order they're worked out: the clicked frame first, then on to the end of
+ * the part the clip uses, then back to its start, every OBJECT_STEP frames, so each frame starts from its neighbour.
+ */
+export function objectFrameOrder(anchor: number, from: number, to: number): { forward: number[]; back: number[] } {
+  const a = Math.min(Math.max(anchor, from), to);
+  const forward: number[] = [];
+  for (let i = a; i <= to; i += OBJECT_STEP) forward.push(i);
+  if (forward[forward.length - 1]! < to) forward.push(to);
+  const back: number[] = [];
+  for (let i = a - OBJECT_STEP; i >= from; i -= OBJECT_STEP) back.push(i);
+  if (a > from && (back.length ? back[back.length - 1]! : a) > from) back.push(from);
+  return { forward, back };
+}
+
+/** Where a matte keeps something: its box and centre (shares of the matte), and how much of it, or null if empty. */
+export interface MatteSpot {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  cx: number;
+  cy: number;
+  area: number;
+}
+
+export function matteSpot(data: Uint8Array, w: number, h: number): MatteSpot | null {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1, sx = 0, sy = 0, n = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[y * w + x]! < 128) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      sx += x;
+      sy += y;
+      n++;
+    }
+  }
+  if (!n) return null;
+  return { x0: x0 / w, y0: y0 / h, x1: (x1 + 1) / w, y1: (y1 + 1) / h, cx: (sx / n + 0.5) / w, cy: (sy / n + 0.5) / h, area: n / (w * h) };
+}
+
+/**
+ * What to tell the model on the next frame of a video, from the last frame's matte: the object's box, grown a little
+ * so it can move, and its centre as a click to keep. The centre is moved inside the box's middle when it falls on a
+ * gap (a ring-shaped object), so it lands on the object.
+ */
+export function followPrompt(spot: MatteSpot, data: Uint8Array, w: number, h: number): { box: [number, number, number, number]; point: [number, number] } {
+  const gw = (spot.x1 - spot.x0) * 0.12 + 0.02;
+  const gh = (spot.y1 - spot.y0) * 0.12 + 0.02;
+  const box: [number, number, number, number] = [clamp(spot.x0 - gw, 0, 1), clamp(spot.y0 - gh, 0, 1), clamp(spot.x1 + gw, 0, 1), clamp(spot.y1 + gh, 0, 1)];
+  const at = (x: number, y: number) => data[Math.min(h - 1, Math.floor(y * h)) * w + Math.min(w - 1, Math.floor(x * w))]! >= 128;
+  let point: [number, number] = [spot.cx, spot.cy];
+  if (!at(spot.cx, spot.cy)) {
+    // The kept pixel nearest the centre.
+    let best = Infinity;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (data[y * w + x]! < 128) continue;
+        const u = (x + 0.5) / w, v = (y + 0.5) / h;
+        const d = (u - spot.cx) ** 2 + (v - spot.cy) ** 2;
+        if (d < best) {
+          best = d;
+          point = [u, v];
+        }
+      }
+    }
+  }
+  return { box, point };
+}
+

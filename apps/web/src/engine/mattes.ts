@@ -28,9 +28,19 @@ export function hasMatte(mediaId: string): boolean {
   return !!mattes.get(mediaId)?.frames.size;
 }
 
-/** The matte for a frame index, or the nearest one close enough. */
+/** Object mattes asked for once already, so a missing one isn't looked up in storage on every frame. */
+const asked = new Set<string>();
+
+/**
+ * The matte for a frame index, or the nearest one close enough. `mediaId` is a matte's name: the media's id for its
+ * people, or that id with a fingerprint for an object (see matteKey).
+ */
 export function matteAt(mediaId: string | undefined, index: number): MatteFrame | null {
   const m = mediaId ? mattes.get(mediaId) : undefined;
+  if (!m && mediaId?.includes('~') && !asked.has(mediaId)) {
+    asked.add(mediaId);
+    void loadMatte(mediaId);
+  }
   if (!m || !m.frames.size) return null;
   if (!m.video) {
     const d = m.frames.values().next().value;
@@ -43,13 +53,29 @@ export function matteAt(mediaId: string | undefined, index: number): MatteFrame 
   return null;
 }
 
-/** Frame indexes from..to (inclusive) that have no matte yet. */
-export function missingFrames(mediaId: string, from: number, to: number, video: boolean): number[] {
+/** Frame indexes from..to (inclusive) that have no matte yet; with `step`, only every step-th frame is needed. */
+export function missingFrames(mediaId: string, from: number, to: number, video: boolean, step = 1): number[] {
   const m = mattes.get(mediaId);
   if (!video) return m?.frames.size ? [] : [0];
   const out: number[] = [];
-  for (let i = from; i <= to; i++) if (!m?.frames.has(i)) out.push(i);
+  for (let i = from; i <= to; i++) {
+    if (m?.frames.has(i)) continue;
+    // A sparse matte counts a frame as done when a worked-out frame is within half a step.
+    if (step > 1 && m) {
+      let near = false;
+      for (let d = 1; d <= Math.floor(step / 2) && !near; d++) near = m.frames.has(i - d) || m.frames.has(i + d);
+      if (near) continue;
+    }
+    out.push(i);
+  }
   return out;
+}
+
+/** The worked-out frame of a matte, exactly at `index`, or null. */
+export function matteFrame(key: string, index: number): MatteFrame | null {
+  const m = mattes.get(key);
+  const d = m?.frames.get(index);
+  return m && d ? { w: m.w, h: m.h, data: d } : null;
 }
 
 export function putMatteFrame(mediaId: string, index: number, f: MatteFrame, video: boolean): void {

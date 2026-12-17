@@ -98,7 +98,7 @@ await page.screenshot({ path: out + 'c0-before.png', clip: await page.locator('.
 // ---- turn it on ----
 await select(photo.id);
 ok(await page.locator('.insp-body button[aria-label="Remove background"]').count() === 1, 'the Cutout tab has a Remove background switch');
-ok((await page.locator('.insp-body').textContent()).includes('Works best with people'), 'a hint says it works best with people');
+ok((await page.locator('.insp-body').textContent()).includes('Keeps the people in the picture, or an object you click'), 'a hint says what it keeps');
 ok(await page.locator('.insp-body button[aria-label="Chroma key"]').count() === 1, 'the chroma key stays in the same tab, below it');
 const t0 = Date.now();
 await page.click('.insp-body button[aria-label="Remove background"]');

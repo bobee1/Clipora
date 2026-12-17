@@ -57,7 +57,7 @@ export function findPauses(a: Activity, from: number, to: number, o: PauseOption
 }
 
 /** Timeline time at which a clip shows source time `src` (the inverse of sourceTime). */
-function timelineAt(c: Clip, src: number): number {
+export function timelineAt(c: Clip, src: number): number {
   if (c.speedCurve && c.duration > 0) return c.start + c.duration * curveInverse(c.speedCurve, (src - c.inPoint) / c.duration);
   return c.start + (src - c.inPoint) / (c.speed || 1);
 }

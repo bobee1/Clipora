@@ -23,14 +23,14 @@ The files are shipped unchanged.
 ## Transformers.js
 
 - Package: `@huggingface/transformers`
-- Used for: auto captions, translation and text to speech, running the speech, translation and voice models on the user's device
+- Used for: auto captions, translation, text to speech and smart cutout, running the speech, translation, voice and object models on the user's device
 - Copyright Hugging Face, Inc.
 - Licence: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
 
 ## ONNX Runtime Web
 
 - Package: `onnxruntime-web` (script and WebAssembly files), brought in by Transformers.js
-- Used for: running the speech model, and the vocal separation model
+- Used for: running the speech model, the vocal separation model and the smart cutout model
 - Copyright Microsoft Corporation
 - Licence: MIT License, https://github.com/microsoft/onnxruntime/blob/main/LICENSE
 
@@ -56,6 +56,13 @@ The files are shipped unchanged.
 - Used for: vocal isolation; the two files are fetched from huggingface.co the first time vocal isolation runs, and kept in the browser's cache
 - Copyright Deezer (Spleeter); export by the sherpa-onnx project (k2-fsa)
 - Licence: Spleeter is under the MIT License, https://github.com/deezer/spleeter/blob/master/LICENSE; sherpa-onnx is under the Apache License 2.0, https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE
+
+## SlimSAM object model (downloaded when used, not shipped)
+
+- Model: `Xenova/slimsam-77-uniform`, an ONNX export of SlimSAM (a pruned Segment Anything model) for Transformers.js
+- Used for: smart cutout, finding the object under a click; the files are fetched from huggingface.co the first time smart cutout runs, and kept in the browser's cache
+- Copyright Zigeng Chen, Gongfan Fang, Xinyin Ma and Xinchao Wang (SlimSAM), built on Meta's Segment Anything; ONNX export by Xenova (Hugging Face)
+- Licence: Apache License 2.0, as given on the model's page (https://huggingface.co/Xenova/slimsam-77-uniform) and for SlimSAM (https://github.com/czg1225/SlimSAM) and Segment Anything (https://github.com/facebookresearch/segment-anything)
 
 ## Supertonic voice model (downloaded when used, not shipped)
 

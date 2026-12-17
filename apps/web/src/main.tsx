@@ -28,6 +28,7 @@ import { recorder } from './state/recordActions';
 import { autoColor } from './state/autoColorActions';
 import { loadMyFonts, myFonts } from './state/fontActions';
 import { translateCaptions, translator } from './state/translateActions';
+import { clickCutout, cutoutUi, objectModel } from './state/cutoutActions';
 import { forgetVocalParts, isolate, separator, splitVoice, stopVocals, vocalsJob } from './state/vocalsActions';
 import { stabilizeAt, stepCount } from './engine/stabilize';
 
@@ -74,6 +75,10 @@ warmDownloads();
   stopVocals,
   vocalsJob,
   forgetVocalParts,
+  /** Smart cutout; `objectModel.run` can be swapped for a stand-in. */
+  objectModel,
+  clickCutout,
+  cutoutUi,
   stabilizeAt,
   stepCount,
   /** A media file's playable address, for tests that read a file's own frames. */
