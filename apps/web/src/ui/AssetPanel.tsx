@@ -28,6 +28,7 @@ import { EffectsTab } from './EffectsPanel';
 import { StickersTab } from './StickersPanel';
 import { LayoutTab } from './LayoutPanel';
 import { CaptionsAsset } from './CaptionsPanel';
+import { TranscriptAsset } from './TranscriptPanel';
 import { TextTemplates } from './TextTemplatesPanel';
 import { SoundEffects } from './SfxPanel';
 
@@ -265,11 +266,12 @@ function AudioTab() {
   );
 }
 
-type TextNav = 'text' | 'templates' | 'captions';
+type TextNav = 'text' | 'templates' | 'captions' | 'transcript';
 const TEXT_NAV: { id: TextNav; label: string }[] = [
   { id: 'text', label: 'Add text' },
   { id: 'templates', label: 'Templates' },
   { id: 'captions', label: 'Captions' },
+  { id: 'transcript', label: 'Transcript' },
 ];
 /** The Text panel's section, kept while other panels are open. */
 let textNav: TextNav = 'text';
@@ -339,6 +341,7 @@ function TextTab() {
         )}
         {nav === 'templates' && <TextTemplates />}
         {nav === 'captions' && <CaptionsAsset />}
+        {nav === 'transcript' && <TranscriptAsset onCaptions={() => setNav('captions')} />}
       </div>
     </div>
   );

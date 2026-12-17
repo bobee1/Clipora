@@ -40,7 +40,7 @@ const nClips = p.clips.length;
 // the Text panel's sections
 await page.click('.asset-tab:has-text("Text")');
 const sections = await page.locator('nav[aria-label="Text sections"] button').allTextContents();
-ok(sections.join('|') === 'Add text|Templates|Captions', `the Text panel has three sections (${sections.join(', ')})`);
+ok(sections.join('|') === 'Add text|Templates|Captions|Transcript', `the Text panel has its four sections (${sections.join(', ')})`);
 ok(await page.locator('.text-preset').count() > 0, 'it opens on Add text with the text styles');
 await page.click('nav[aria-label="Text sections"] button:has-text("Templates")');
 await page.waitForSelector('[data-testid="text-templates"] .tt-tile');
