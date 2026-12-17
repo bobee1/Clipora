@@ -214,6 +214,8 @@ export interface Clip {
   voice?: ClipVoice;
   /** Noise reduction strength, 0 to 1; absent is off. */
   denoise?: number;
+  /** Vocal isolation: the clip plays only its voice or only the rest, from copies of its sound made once. */
+  vocals?: ClipVocals;
   /** Brings the clip's sound to a standard loudness. */
   normalize?: boolean;
   /** Auto ducking: the clip is turned down by this many decibels while other clips speak. */
@@ -437,3 +439,11 @@ export interface Marker {
   /** A short note shown on hover and in the marker editor. */
   label?: string;
 }
+
+/** Vocal isolation on a clip: which part it keeps, and the media holding each part of its sound. */
+export interface ClipVocals {
+  keep: 'voice' | 'music';
+  voice: Id;
+  music: Id;
+}
+

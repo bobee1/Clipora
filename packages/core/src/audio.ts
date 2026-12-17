@@ -107,6 +107,52 @@ export function extractAudio(p: Project, id: Id): Clip | null {
   return a;
 }
 
+/**
+ * Vocal isolation on a clip: it plays only its voice (`keep` voice) or only the rest (`keep` music), from the two
+ * parts of its sound. Null turns it off. False when the clip has no sound to split.
+ */
+export function setVocals(p: Project, id: Id, keep: 'voice' | 'music' | null, parts?: { voice: Id; music: Id }): boolean {
+  const c = clipById(p, id);
+  if (!c || (c.kind !== 'audio' && c.kind !== 'video')) return false;
+  if (!keep) {
+    if (!c.vocals) return false;
+    delete c.vocals;
+    return true;
+  }
+  const have = parts ?? c.vocals;
+  if (!have) return false;
+  c.vocals = { keep, voice: have.voice, music: have.music };
+  return true;
+}
+
+/**
+ * Splits a clip's sound into two clips on their own audio tracks, one playing the voice and one the rest, lined up
+ * with the clip. A video clip keeps its picture and goes quiet, as with Separate audio. Returns [voice, music].
+ */
+export function splitVoiceAndMusic(p: Project, id: Id, parts: { voice: Id; music: Id }): [Clip, Clip] | null {
+  const c = clipById(p, id);
+  if (!c || (c.kind !== 'audio' && c.kind !== 'video') || c.muted) return null;
+  const base = c.name.replace(/ \((audio|voice|music)\)$/, '');
+  const voice = c.kind === 'video' ? extractAudio(p, id) : c;
+  if (!voice) return null;
+  voice.vocals = { keep: 'voice', voice: parts.voice, music: parts.music };
+  voice.name = `${base} (voice)`;
+  const music: Clip = JSON.parse(JSON.stringify(voice));
+  music.id = uid('c');
+  music.name = `${base} (music)`;
+  music.vocals = { keep: 'music', voice: parts.voice, music: parts.music };
+  const vt = trackById(p, voice.trackId)!;
+  const below = p.tracks.slice(p.tracks.indexOf(vt) + 1).find((t) => t.kind === 'audio' && !t.locked && fits(p, t.id, music.start, clipEnd(music)));
+  music.trackId = (below ?? addTrack(p, 'audio', vt.id)).id;
+  if (!below) {
+    const t = trackById(p, music.trackId)!;
+    p.tracks.splice(p.tracks.indexOf(t), 1);
+    p.tracks.splice(p.tracks.indexOf(vt) + 1, 0, t);
+  }
+  p.clips.push(music);
+  return [voice, music];
+}
+
 export function setMuted(p: Project, id: Id, muted: boolean): boolean {
   const c = clipById(p, id);
   if (!c || !hasSound(c) || !!c.muted === muted) return false;

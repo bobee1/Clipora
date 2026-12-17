@@ -2,7 +2,7 @@ import { useProcessJob, useStabilizeJob } from '../state/motionActions';
 import { pausesOf, useSilences } from '../state/silenceActions';
 import { memo, useMemo } from 'react';
 import { ANIMATED_PROPS, animById, beatTimes, curveById, sourceTime, voiceById, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
-import { getMedia } from '../media/library';
+import { getMedia, soundMediaId } from '../media/library';
 import { beginGesture, editor, endGesture, gestureUpdate, useEditor } from '../state/editor';
 import { player } from '../engine/player';
 import { duckAmountFor, duckGainAt, duckGains } from '../engine/ducking';
@@ -101,7 +101,7 @@ function useDuck(clip: Clip): Float32Array | null {
 }
 
 function Waveform({ clip, height, color }: { clip: Clip; height: string; color: string }) {
-  const m = getMedia(clip.mediaId);
+  const m = getMedia(soundMediaId(clip));
   const peaks = m?.peaks;
   const duck = useDuck(clip);
   const duckLine = useMemo(() => {

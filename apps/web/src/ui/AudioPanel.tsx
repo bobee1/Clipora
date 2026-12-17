@@ -9,6 +9,7 @@ import { KEEP_MAX, PAUSE_MAX, PAUSE_MIN } from '@clipora/core';
 import { useEffect } from 'react';
 import { getMedia } from '../media/library';
 import { withClip } from './kf';
+import { canIsolate, isolate, splitVoice, stopVocals, useVocalsJob } from '../state/vocalsActions';
 import { IconBeat, IconSeparate } from './icons';
 
 function Switch({ label, on, set, hideLabel }: { label: string; on: boolean; set: (on: boolean) => void; hideLabel?: boolean }) {
@@ -75,6 +76,7 @@ export function SoundTools({ c, t }: { c: Clip; t: number }) {
           <p className="kf-hint">Turns down steady background sound such as hum, hiss, wind or a fan.</p>
         )}
       </div>
+      <VocalsSection c={c} />
       <DuckSection c={c} />
       <SilenceSection key={'sil' + c.id} c={c} />
       <div className="insp-section">
@@ -230,6 +232,71 @@ function DuckSection({ c }: { c: Clip }) {
             ? `Listening to ${n} other ${n === 1 ? 'clip' : 'clips'} with sound under this one.`
             : 'No other clip with sound plays under this one yet, so nothing is turned down.'}
       </p>
+    </div>
+  );
+}
+
+/** Vocal isolation: keep only the voice, take it out, or split voice and music onto their own tracks. */
+function VocalsSection({ c }: { c: Clip }) {
+  const job = useVocalsJob((s) => s);
+  const busy = job.phase === 'working';
+  const mine = busy && job.clipId === c.id;
+  const ok = canIsolate(c);
+  const keep = c.vocals?.keep;
+  return (
+    <div className="insp-section vocals-section" data-testid="vocals">
+      <h4>
+        <span className="h4-title">Vocal isolation</span>
+        {keep && (
+          <button className="reset" onClick={() => void isolate(c.id, null)}>
+            Off
+          </button>
+        )}
+      </h4>
+      <div className="seg vocals-seg" role="radiogroup" aria-label="Vocal isolation">
+        {(
+          [
+            ['', 'Whole sound'],
+            ['voice', 'Keep voice'],
+            ['music', 'Remove voice'],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k || 'off'}
+            type="button"
+            role="radio"
+            aria-checked={(keep ?? '') === k}
+            className={(keep ?? '') === k ? 'on' : ''}
+            disabled={!ok || busy}
+            data-testid={'vocals-' + (k || 'off')}
+            onClick={() => void isolate(c.id, k || null)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="btn vocals-split" data-testid="vocals-split" disabled={!ok || busy || !!c.muted} onClick={() => void splitVoice(c.id)}>
+        Split voice and music
+      </button>
+      {mine ? (
+        <div className="job-progress" data-testid="vocals-progress" role="status">
+          <div className="job-bar">
+            <span style={{ width: `${Math.round(job.progress * 100)}%` }} />
+          </div>
+          <div className="job-row">
+            <span>{job.label}</span>
+            <button className="btn small" onClick={stopVocals}>
+              Stop
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p className="kf-hint">
+          {ok
+            ? 'Finds the singing or speech in this clip, so you can keep it alone, take it out for karaoke, or put each part on its own track.'
+            : 'This clip has no sound to split.'}
+        </p>
+      )}
     </div>
   );
 }

@@ -28,6 +28,7 @@ import { recorder } from './state/recordActions';
 import { autoColor } from './state/autoColorActions';
 import { loadMyFonts, myFonts } from './state/fontActions';
 import { translateCaptions, translator } from './state/translateActions';
+import { forgetVocalParts, isolate, separator, splitVoice, stopVocals, vocalsJob } from './state/vocalsActions';
 import { stabilizeAt, stepCount } from './engine/stabilize';
 
 void loadFonts();
@@ -66,6 +67,13 @@ warmDownloads();
   /** Translate captions; `translator.run` can be swapped for a stand-in. */
   translator,
   translateCaptions,
+  /** Vocal isolation; `separator.run` can be swapped for a stand-in. */
+  separator,
+  isolate,
+  splitVoice,
+  stopVocals,
+  vocalsJob,
+  forgetVocalParts,
   stabilizeAt,
   stepCount,
   /** A media file's playable address, for tests that read a file's own frames. */

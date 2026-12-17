@@ -3,7 +3,7 @@
  * turns a ducking clip down while the others speak. Sound effects from the library don't count as speech.
  */
 import { DUCK_HOP, duckAmount, duckGains, soundActivity, type Activity, type Clip, type Project } from '@clipora/core';
-import { getMedia } from '../media/library';
+import { clipSound, getMedia } from '../media/library';
 import { denoised } from './cleanup';
 
 const cache = new WeakMap<AudioBuffer, Activity>();
@@ -41,7 +41,7 @@ export function duckAmountFor(
   c: Clip,
   from: number,
   span: number,
-  bufferFor: (c: Clip) => AudioBuffer | undefined = (x) => getMedia(x.mediaId)?.audio,
+  bufferFor: (c: Clip) => AudioBuffer | undefined = clipSound,
 ): Float32Array | null {
   if (!c.duck) return null;
   const amt = duckAmount(p, c, (t) => clipActivity(t, bufferFor), from, span, DUCK_HOP, isSpeechSource);

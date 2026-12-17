@@ -30,7 +30,7 @@ The files are shipped unchanged.
 ## ONNX Runtime Web
 
 - Package: `onnxruntime-web` (script and WebAssembly files), brought in by Transformers.js
-- Used for: running the speech model
+- Used for: running the speech model, and the vocal separation model
 - Copyright Microsoft Corporation
 - Licence: MIT License, https://github.com/microsoft/onnxruntime/blob/main/LICENSE
 
@@ -49,6 +49,13 @@ The files are shipped unchanged.
 - Used for: translating captions; the files for a pair are fetched from huggingface.co the first time that pair is used
 - Copyright Language Technology Research Group at the University of Helsinki (Jörg Tiedemann and the OPUS-MT project)
 - Licence: CC-BY 4.0 or Apache License 2.0, depending on the pair, as given on each model's page under https://huggingface.co/Helsinki-NLP
+
+## Spleeter two-stem model (downloaded when used, not shipped)
+
+- Model: `csukuangfj/sherpa-onnx-spleeter-2stems-int8`, an int8 ONNX export of Deezer's Spleeter 2-stems model (voice and accompaniment), made for the sherpa-onnx project
+- Used for: vocal isolation; the two files are fetched from huggingface.co the first time vocal isolation runs, and kept in the browser's cache
+- Copyright Deezer (Spleeter); export by the sherpa-onnx project (k2-fsa)
+- Licence: Spleeter is under the MIT License, https://github.com/deezer/spleeter/blob/master/LICENSE; sherpa-onnx is under the Apache License 2.0, https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE
 
 ## Supertonic voice model (downloaded when used, not shipped)
 

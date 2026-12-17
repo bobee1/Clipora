@@ -4,7 +4,7 @@ import { projectDuration, recommendedBitrate, sceneClips, sceneVisibleAt, source
 import { GifWriter } from './gif';
 import { renderFrame, type FrameSource, type Picture } from '../engine/compositor';
 import { scheduleAudio } from '../engine/audio';
-import { getMedia, SAMPLE_RATE } from '../media/library';
+import { clipSound, getMedia, SAMPLE_RATE } from '../media/library';
 
 export type VideoCodecId = 'h264' | 'hevc' | 'vp9' | 'av1';
 export type Container = 'mp4' | 'webm';
@@ -347,8 +347,8 @@ export async function encodeAudioFile(buf: AudioBuffer, format: 'aac' | 'opus', 
 export async function mixProjectAudio(p: Project, from = 0, to = projectDuration(p)): Promise<AudioBuffer | null> {
   const len = Math.max(1, Math.ceil((to - from) * SAMPLE_RATE));
   const octx = new OfflineAudioContext(2, len, SAMPLE_RATE);
-  const s = scheduleAudio(octx, octx.destination, p, from, 0, (c) => getMedia(c.mediaId)?.audio);
-  const any = sceneClips(p).some(({ clip: c }) => (c.kind === 'audio' || c.kind === 'video') && getMedia(c.mediaId)?.audio);
+  const s = scheduleAudio(octx, octx.destination, p, from, 0, clipSound);
+  const any = sceneClips(p).some(({ clip: c }) => (c.kind === 'audio' || c.kind === 'video') && clipSound(c));
   if (!any) {
     s.stop();
     return null;

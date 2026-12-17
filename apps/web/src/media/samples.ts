@@ -88,8 +88,10 @@ function synth(secs: number, base: number): AudioBuffer {
   return b;
 }
 
+/** A 16-bit stereo WAV file of a buffer, at the buffer's own sample rate. */
 export function wav(b: AudioBuffer): ArrayBuffer {
   const n = b.length;
+  const rate = b.sampleRate;
   const buf = new ArrayBuffer(44 + n * 4);
   const d = new DataView(buf);
   const w = (o: number, s: string) => [...s].forEach((ch, i) => d.setUint8(o + i, ch.charCodeAt(0)));
@@ -100,14 +102,14 @@ export function wav(b: AudioBuffer): ArrayBuffer {
   d.setUint32(16, 16, true);
   d.setUint16(20, 1, true);
   d.setUint16(22, 2, true);
-  d.setUint32(24, SAMPLE_RATE, true);
-  d.setUint32(28, SAMPLE_RATE * 4, true);
+  d.setUint32(24, rate, true);
+  d.setUint32(28, rate * 4, true);
   d.setUint16(32, 4, true);
   d.setUint16(34, 16, true);
   w(36, 'data');
   d.setUint32(40, n * 4, true);
   const L = b.getChannelData(0);
-  const R = b.getChannelData(1);
+  const R = b.numberOfChannels > 1 ? b.getChannelData(1) : L;
   let o = 44;
   for (let i = 0; i < n; i++) {
     d.setInt16(o, Math.max(-1, Math.min(1, L[i]!)) * 32767, true);

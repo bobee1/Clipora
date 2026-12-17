@@ -4772,3 +4772,12 @@ img.export-preview {
   font-size: 11px;
   color: var(--text-3);
 }
+
+/* ---------- vocal isolation ---------- */
+.vocals-seg {
+  margin-bottom: 8px;
+}
+.vocals-split {
+  width: 100%;
+  margin-bottom: 8px;
+}

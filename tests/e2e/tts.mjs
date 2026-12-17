@@ -92,6 +92,8 @@ const s1 = sc[0];
 ok(s1?.tts.voice === 'M1' && Math.abs(s1.tts.speed - 1.1) < 1e-6 && s1.tts.from === textId, 'it remembers the voice, the speed and its text');
 ok(s1 && Math.abs(s1.start - 1) < 1e-6, `it starts with the text (${s1?.start})`);
 ok(s1 && s1.duration > 1.5 && s1.duration < 8, `it is as long as the words take (${s1?.duration.toFixed(2)} s)`);
+const hdrRate = s1 ? await page.evaluate(async (id) => new DataView(await (await fetch(window.__clipora.mediaUrl(id))).arrayBuffer()).getUint32(24, true), s1.mediaId) : 0;
+ok(hdrRate === 44100, `the speech file is saved at the voice model's own rate, so it plays at the right speed (${hdrRate} Hz)`);
 const trackKind = (await P()).tracks.find((t) => t.id === s1?.trackId)?.kind;
 ok(trackKind === 'audio', 'it sits on an audio track');
 const lv = s1 ? await level(s1.id, s1.start, s1.start + s1.duration) : 0;

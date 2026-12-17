@@ -2,7 +2,7 @@
 import { DEFAULT_KEEP, DEFAULT_PAUSE, KEEP_MAX, PAUSE_MAX, PAUSE_MIN, clipById, clipPauses, removeRanges, type Clip } from '@clipora/core';
 import { createStore, useStore } from './createStore';
 import { edit, editor, toast } from './editor';
-import { getMedia } from '../media/library';
+import { clipSound } from '../media/library';
 import { bufferActivity } from '../engine/ducking';
 import { denoised } from '../engine/cleanup';
 
@@ -39,7 +39,7 @@ export function setSilenceOptions(o: Partial<Pick<SilenceState, 'minPause' | 'ke
 
 /** The clip's own sound as it is heard (after noise reduction), or undefined when it has none loaded. */
 function soundOf(c: Clip): AudioBuffer | undefined {
-  const raw = getMedia(c.mediaId)?.audio;
+  const raw = clipSound(c);
   if (!raw) return undefined;
   return c.denoise ? denoised(raw, c.denoise) : raw;
 }

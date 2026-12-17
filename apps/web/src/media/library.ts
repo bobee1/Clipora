@@ -1,4 +1,4 @@
-import { uid, type MediaAsset, type MediaKind } from '@clipora/core';
+import { uid, type Clip, type MediaAsset, type MediaKind } from '@clipora/core';
 import { bumpMedia } from '../state/editor';
 import { dropMatte, loadMatte } from '../engine/mattes';
 import { dropFaces, loadFaces } from '../engine/faces';
@@ -27,6 +27,16 @@ const lib = new Map<string, RuntimeMedia>();
 
 export function getMedia(id: string | undefined): RuntimeMedia | undefined {
   return id ? lib.get(id) : undefined;
+}
+
+/** The media a clip's sound comes from: its own, or the voice or music part when vocal isolation is on. */
+export function soundMediaId(c: Clip): string | undefined {
+  return c.vocals ? (c.vocals.keep === 'voice' ? c.vocals.voice : c.vocals.music) : c.mediaId;
+}
+
+/** A clip's decoded sound, as it should be heard before its own effects. */
+export function clipSound(c: Clip): AudioBuffer | undefined {
+  return getMedia(soundMediaId(c))?.audio;
 }
 
 export function allMedia(): RuntimeMedia[] {

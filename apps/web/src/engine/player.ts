@@ -1,7 +1,7 @@
 import { FRAME_NUDGE } from '../export/encode';
 import { projectDuration, sceneClips, sceneSoon, sceneVisibleAt, sourceTime, speedAt, type Clip, type Project } from '@clipora/core';
 import { editor, getPlayhead, onPlayhead, setPlayhead } from '../state/editor';
-import { getMedia } from '../media/library';
+import { clipSound, getMedia } from '../media/library';
 import { renderFrame, type FrameSource, type Picture } from './compositor';
 import { scheduleAudio, type Scheduled } from './audio';
 
@@ -149,7 +149,7 @@ class Player {
     const now = this.clock();
     this.startT = now;
     this.t0 = this.audio.currentTime + 0.04;
-    this.scheduled = scheduleAudio(this.audio, this.master, editor.get().project, now, this.t0, (c) => getMedia(c.mediaId)?.audio);
+    this.scheduled = scheduleAudio(this.audio, this.master, editor.get().project, now, this.t0, clipSound);
   }
 
   private clock(): number {
