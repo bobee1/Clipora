@@ -51,6 +51,7 @@ import { ReframeSection } from './ReframePanel';
 import { MotionBlurSection, SmoothSection, StabilizeSection } from './MotionPanel';
 import { TrackedNote, TrackSection } from './TrackPanel';
 import { ScenesSection } from './ScenePanel';
+import { QualitySection } from './QualityPanel';
 import { RetouchSection } from './RetouchPanel';
 import { CaptionListSection } from './CaptionsPanel';
 import { TemplateSection } from './TextTemplatesPanel';
@@ -655,6 +656,7 @@ export function Inspector() {
             {clip.kind === 'video' && <ScenesSection key={'sc' + clip.id} c={clip} />}
             {clip.kind === 'video' && <StabilizeSection key={'st' + clip.id} c={clip} />}
             {clip.kind === 'video' && <MotionBlurSection key={'mb' + clip.id} c={clip} />}
+            {clip.kind === 'video' && <QualitySection key={'q' + clip.id} c={clip} />}
             {(clip.kind === 'video' || clip.kind === 'image') && <ReframeSection key={clip.id} c={clip} />}
             {(clip.kind === 'image' || clip.kind === 'color' || clip.kind === 'text') && <DurationSection c={clip} />}
             <BackgroundSection c={clip} />

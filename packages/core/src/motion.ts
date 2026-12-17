@@ -1,6 +1,7 @@
 import type { Clip, Id } from './types';
 import { curveSpeedAt } from './speed';
 import type { Similarity } from './flow';
+import { qualityOn, sameQuality, type ClipQuality } from './quality';
 
 // ---------------- stabilize ----------------
 
@@ -180,6 +181,8 @@ export interface ClipProcessed {
   /** Frame rate of the copy. */
   fps: number;
   blur?: ClipMotionBlur;
+  /** Noise reduction, flicker removal and enhance in the copy. */
+  quality?: ClipQuality;
 }
 
 /** The slowest speed a clip plays at anywhere. */
@@ -208,10 +211,10 @@ export function sameBlur(a: ClipMotionBlur | undefined, b: ClipMotionBlur | unde
 /** True when the clip's processed copy matches what it asks for (no copy needed counts as matching). */
 export function processedUpToDate(c: Clip): boolean {
   const smooth = c.smooth && canSmooth(c) ? c.smooth : undefined;
-  if (!smooth && !c.motionBlur) return !c.processed;
+  if (!smooth && !c.motionBlur && !qualityOn(c.quality)) return !c.processed;
   const p = c.processed;
   if (!p) return false;
-  return p.smooth === smooth && sameBlur(p.blur, c.motionBlur);
+  return p.smooth === smooth && sameBlur(p.blur, c.motionBlur) && sameQuality(p.quality, c.quality);
 }
 
 /** Where frames sit between two source frames: frame index k and the share f of the way to k+1. */

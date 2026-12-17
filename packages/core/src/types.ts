@@ -9,6 +9,7 @@ import type { ClipCutout } from './cutout';
 import type { ClipReframe } from './reframe';
 import type { ClipRetouch } from './retouch';
 import type { ClipMotionBlur, ClipProcessed, SmoothMode, StabilizeLevel } from './motion';
+import type { ClipQuality } from './quality';
 
 export type Id = string;
 
@@ -257,6 +258,8 @@ export interface Clip {
   smooth?: SmoothMode;
   /** Motion blur on moving things. Video. */
   motionBlur?: ClipMotionBlur;
+  /** Video quality: noise reduction, flicker removal and enhance, made into the processed copy. Video. */
+  quality?: ClipQuality;
   /** For a compound clip: the clips inside it. Its in point is a time on this inner timeline. */
   compound?: ClipCompound;
   /** Set while the clip plays a processed copy (smooth slow motion, motion blur): where it came from. */

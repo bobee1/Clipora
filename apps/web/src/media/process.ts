@@ -3,8 +3,8 @@
  * file that the clip then plays like any other. The copy covers the same stretch of time as the original part, so
  * the clip's timing, sound, keyframes and everything else stay as they were.
  */
-import { blockFlow, framePair, grayFromRgba, type ClipMotionBlur, type FlowField, type Gray, type SmoothMode } from '@clipora/core';
-import { canExport, encodeMp4, seekExact } from '../export/encode';
+import { applyGain, blockFlow, deflickerGains, denoiseFrame, enhanceFrame, frameLuma, framePair, grayFromRgba, qualityOn, type ClipMotionBlur, type ClipQuality, type FlowField, type Gray, type SmoothMode } from '@clipora/core';
+import { canExport, Cancelled, encodeMp4, seekExact } from '../export/encode';
 import { getMedia, SAMPLE_RATE } from './library';
 import { closeVideo, openVideo } from './derive';
 import { blurFrame, motionOnGpu, tweenFrames } from '../engine/flowGl';
@@ -138,6 +138,7 @@ export interface ProcessOptions {
   /** Frame rate of the copy when smoothing. */
   fps?: number;
   blur?: ClipMotionBlur;
+  quality?: ClipQuality;
 }
 
 export interface ProcessResult {
@@ -174,16 +175,55 @@ export async function processVideo(
     const rd = new FrameReader(v, srcFps, w, h);
     const audio = sound && sound.sampleRate === SAMPLE_RATE ? sliceSound(sound, from, to) : null;
     const blur = o.blur;
+    const q = qualityOn(o.quality) ? o.quality : null;
+    // Flicker removal: the brightness of every source frame in the part, measured small, then a gain for each.
+    const kFrom = Math.max(0, Math.floor(from * srcFps) - 1);
+    const kTo = Math.min(rd.last, Math.ceil(to * srcFps) + 1);
+    let gains: Map<number, number> | null = null;
+    if (q?.deflicker) {
+      const small = new OffscreenCanvas(64, 36).getContext('2d', { willReadFrequently: true })!;
+      const lumas: number[] = [];
+      for (let k = kFrom; k <= kTo; k++) {
+        if (isCancelled?.()) throw new Cancelled();
+        await seekExact(v, Math.min((k + 0.5) / srcFps, Math.max(0, v.duration - 0.001)));
+        small.drawImage(v, 0, 0, 64, 36);
+        lumas.push(frameLuma(small.getImageData(0, 0, 64, 36).data));
+        if ((k - kFrom) % 10 === 0) onProgress?.(((k - kFrom) / Math.max(1, kTo - kFrom)) * 0.15);
+      }
+      const g = deflickerGains(lumas, srcFps);
+      gains = new Map(g.map((x, i) => [kFrom + i, x]));
+    }
+    const pre = gains ? 0.15 : 0;
+    // A source frame with the quality work done, made once and kept while nearby frames need it.
+    const cleaned = new Map<number, OffscreenCanvas>();
+    const pixels = async (k: number) => (await rd.frame(k)).pic.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h).data;
+    const clean = async (k: number): Promise<OffscreenCanvas> => {
+      const f = await rd.frame(k);
+      if (!q) return f.pic;
+      const have = cleaned.get(k);
+      if (have) return have;
+      const cur = await pixels(k);
+      const img = new ImageData(w, h);
+      if (q.denoise > 0) denoiseFrame(await pixels(Math.max(0, k - 1)), cur, await pixels(Math.min(rd.last, k + 1)), w, h, q.denoise, img.data);
+      else img.data.set(cur);
+      if (gains) applyGain(img.data, gains.get(k) ?? 1);
+      if (q.enhance) enhanceFrame(img.data, w, h);
+      const c = new OffscreenCanvas(w, h);
+      c.getContext('2d')!.putImageData(img, 0, 0);
+      cleaned.set(k, c);
+      for (const key of cleaned.keys()) if (key < k - 1) cleaned.delete(key);
+      return c;
+    };
     // Blur a source frame once, even when the copy shows it several times between in-between frames.
     const blurred = new Map<number, OffscreenCanvas>();
     const sharpOrBlurred = async (k: number): Promise<CanvasImageSource> => {
-      const f = await rd.frame(k);
-      if (!blur) return f.pic;
+      const pic = await clean(k);
+      if (!blur) return pic;
       const have = blurred.get(k);
       if (have) return have;
-      const out = blurFrame(f.pic, await rd.flow(k, k + 1), await rd.flow(k, k - 1), (blur.amount / 100) * 4, blur.blend / 100, blur.direction, w, h);
+      const out = blurFrame(pic, await rd.flow(k, k + 1), await rd.flow(k, k - 1), (blur.amount / 100) * 4, blur.blend / 100, blur.direction, w, h);
       const c = new OffscreenCanvas(w, h);
-      c.getContext('2d')!.drawImage(out ?? f.pic, 0, 0);
+      c.getContext('2d')!.drawImage(out ?? pic, 0, 0);
       blurred.set(k, c);
       for (const key of blurred.keys()) if (key < k - 1) blurred.delete(key);
       return c;
@@ -194,7 +234,7 @@ export async function processVideo(
       fps,
       frameCount: Math.max(1, Math.round(len * fps)),
       audio,
-      onProgress,
+      onProgress: onProgress && ((f) => onProgress(pre + f * (1 - pre))),
       isCancelled,
       draw: async (ctx, i) => {
         const { k, f } = framePair(from + i / fps, srcFps);
