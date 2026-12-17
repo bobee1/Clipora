@@ -19,6 +19,10 @@ export interface ClipCaption {
   source: 'auto' | 'file';
   /** The words with their times, relative to the clip's start (auto captions only). */
   words?: CaptionWord[];
+  /** The language of the line, when known (a code such as en or es). */
+  lang?: string;
+  /** For a translated set: the set it was translated from. */
+  from?: string;
 }
 
 /** A caption line before it becomes a clip. */

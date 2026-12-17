@@ -36,5 +36,6 @@ export * from './quality';
 export * from './fontfile';
 export * from './transcript';
 export * from './lyrics';
+export * from './translate';
 export * from './captions';
 export * from './beatsync';

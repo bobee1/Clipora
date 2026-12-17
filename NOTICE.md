@@ -23,7 +23,7 @@ The files are shipped unchanged.
 ## Transformers.js
 
 - Package: `@huggingface/transformers`
-- Used for: auto captions and text to speech, running the speech and voice models on the user's device
+- Used for: auto captions, translation and text to speech, running the speech, translation and voice models on the user's device
 - Copyright Hugging Face, Inc.
 - Licence: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
 
@@ -42,6 +42,13 @@ The files are shipped unchanged.
 - Used for: turning speech into timed words for auto captions; the files are fetched from huggingface.co the first time auto captions run
 - Copyright OpenAI
 - Licence: MIT License, https://github.com/openai/whisper/blob/main/LICENSE
+
+## Opus-MT translation models (downloaded when used, not shipped)
+
+- Models: `Xenova/opus-mt-<from>-<to>`, ONNX exports of the Helsinki-NLP Opus-MT models, one for each pair of languages
+- Used for: translating captions; the files for a pair are fetched from huggingface.co the first time that pair is used
+- Copyright Language Technology Research Group at the University of Helsinki (Jörg Tiedemann and the OPUS-MT project)
+- Licence: CC-BY 4.0 or Apache License 2.0, depending on the pair, as given on each model's page under https://huggingface.co/Helsinki-NLP
 
 ## Supertonic voice model (downloaded when used, not shipped)
 

@@ -27,6 +27,7 @@ import { sceneJob } from './state/sceneActions';
 import { recorder } from './state/recordActions';
 import { autoColor } from './state/autoColorActions';
 import { loadMyFonts, myFonts } from './state/fontActions';
+import { translateCaptions, translator } from './state/translateActions';
 import { stabilizeAt, stepCount } from './engine/stabilize';
 
 void loadFonts();
@@ -62,6 +63,9 @@ warmDownloads();
   autoColor,
   /** Fonts added from the person's own files. */
   fonts: myFonts,
+  /** Translate captions; `translator.run` can be swapped for a stand-in. */
+  translator,
+  translateCaptions,
   stabilizeAt,
   stepCount,
   /** A media file's playable address, for tests that read a file's own frames. */

@@ -18,7 +18,8 @@ import { pickFiles } from './AssetPanel';
 import { ColorField } from './controls';
 import { IconUpload } from './icons';
 import { autoLyrics, setLyricsText, startTapping, useLyrics } from '../state/lyricsActions';
-import { lyricLines } from '@clipora/core';
+import { captionLanguage, lyricLines, TRANSLATE_LANGUAGES, translationRoute } from '@clipora/core';
+import { stopTranslating, translateCaptions, useTranslateJob, type TranslateMode } from '../state/translateActions';
 
 function Progress({ pct, label, onStop }: { pct: number; label: string; onStop: () => void }) {
   return (
@@ -158,6 +159,7 @@ export function CaptionListSection({ c }: { c: Clip }) {
           </>
         )}
       </div>
+      <TranslateSection group={group} />
       <div className="insp-section">
         <h4>Timing</h4>
         <div className="tr-actions caption-shift" role="group" aria-label="Move all captions">
@@ -275,3 +277,72 @@ function LyricsSection({ lang, working }: { lang: string; working: boolean }) {
   );
 }
 
+/** Translate a caption set into another language, as a new set in its place or as a second line under it. */
+function TranslateSection({ group }: { group: string }) {
+  const project = useEditor((s) => s.project);
+  const guessed = useMemo(() => captionLanguage(project, group), [project, group]);
+  const [from, setFrom] = useState<string | null>(null);
+  const src = from ?? guessed;
+  const [to, setTo] = useState(() => localStorage.getItem('clipora.translateTo') ?? (guessed === 'en' ? 'es' : 'en'));
+  const job = useTranslateJob((s) => s);
+  const working = job.phase !== 'idle';
+  const route = translationRoute(src, to);
+  const go = (mode: TranslateMode) => {
+    localStorage.setItem('clipora.translateTo', to);
+    void translateCaptions(group, src, to, mode);
+  };
+  return (
+    <div className="insp-section translate-section" data-testid="translate">
+      <h4>Translate</h4>
+      <label className="field">
+        <span>From</span>
+        <select className="input" aria-label="Translate from" value={src} onChange={(e) => setFrom(e.target.value)} disabled={working}>
+          {TRANSLATE_LANGUAGES.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        <span>To</span>
+        <select className="input" aria-label="Translate to" value={to} onChange={(e) => setTo(e.target.value)} disabled={working}>
+          {TRANSLATE_LANGUAGES.map((l) => (
+            <option key={l.id} value={l.id} disabled={!translationRoute(src, l.id)?.length}>
+              {l.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {working ? (
+        <div className="job-progress" data-testid="translate-progress">
+          <div className="job-bar">
+            <span style={{ width: `${Math.round(job.progress * 100)}%` }} />
+          </div>
+          <div className="job-row">
+            <span>{job.label}</span>
+            <button className="btn small" onClick={stopTranslating}>
+              Stop
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="tr-actions">
+          <button className="btn small primary" disabled={!route?.length} onClick={() => go('replace')} data-testid="translate-replace" title="A new caption set in the other language takes the place of these captions">
+            Translate
+          </button>
+          <button className="btn small" disabled={!route?.length} onClick={() => go('bilingual')} data-testid="translate-bilingual" title="Both languages show, the translation under the original">
+            Bilingual
+          </button>
+        </div>
+      )}
+      <p className="kf-hint">
+        {!route
+          ? `Clipora can't translate ${TRANSLATE_LANGUAGES.find((l) => l.id === src)?.label} to ${TRANSLATE_LANGUAGES.find((l) => l.id === to)?.label} yet.`
+          : !route.length
+            ? 'Pick another language to translate to.'
+            : 'The translation model runs on this device. Translate hides these captions and puts the new language in their place; Bilingual shows both.'}
+      </p>
+    </div>
+  );
+}
