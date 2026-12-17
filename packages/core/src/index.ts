@@ -33,5 +33,6 @@ export * from './scenes';
 export * from './record';
 export * from './autocolor';
 export * from './quality';
+export * from './fontfile';
 export * from './captions';
 export * from './beatsync';

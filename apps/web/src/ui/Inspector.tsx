@@ -34,7 +34,7 @@ import { getMedia, mediaDuration } from '../media/library';
 import { SpeedSection } from './SpeedPanel';
 import { SoundSwitch, SoundTools } from './AudioPanel';
 import { StickerSection } from './StickersPanel';
-import { TEXT_FONTS } from '../fonts';
+import { FontField } from './FontPanel';
 import { ColorField, Field, KeyButton, RatioShape, SliderField, type KeyframeControl } from './controls';
 import { player } from '../engine/player';
 import { keyTime } from '../state/keys';
@@ -419,15 +419,7 @@ function TextSection({ c }: { c: Clip }) {
       </div>
       <div className="insp-section">
         <h4>Basic</h4>
-        <Field label="Font">
-          <select className="input" value={s.font} onChange={(e) => setStyle({ font: e.target.value })} style={{ fontFamily: `"${s.font}"` }}>
-            {TEXT_FONTS.map((f) => (
-              <option key={f} value={f} style={{ fontFamily: `"${f}"` }}>
-                {f}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <FontField value={s.font} onChange={(font) => setStyle({ font })} />
         <SliderField label="Size" value={s.size} min={12} max={400} step={1} apply={tf('size')} />
         <div className="field">
           <span>Style</span>

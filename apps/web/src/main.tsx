@@ -26,6 +26,7 @@ import { trackJob, trackUi } from './state/trackActions';
 import { sceneJob } from './state/sceneActions';
 import { recorder } from './state/recordActions';
 import { autoColor } from './state/autoColorActions';
+import { loadMyFonts, myFonts } from './state/fontActions';
 import { stabilizeAt, stepCount } from './engine/stabilize';
 
 void loadFonts();
@@ -59,6 +60,8 @@ warmDownloads();
   recorder,
   /** Auto adjust and colour match. */
   autoColor,
+  /** Fonts added from the person's own files. */
+  fonts: myFonts,
   stabilizeAt,
   stepCount,
   /** A media file's playable address, for tests that read a file's own frames. */
@@ -155,6 +158,8 @@ warmDownloads();
     return mixProjectAudio(only ? { ...p, clips: p.clips.filter((c) => only.includes(c.id)) } : p, from, to);
   },
 };
+
+void loadMyFonts();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

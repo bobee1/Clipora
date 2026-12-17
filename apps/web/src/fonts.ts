@@ -55,6 +55,9 @@ const FACES: [string, number, string][] = [
   ['JetBrains Mono', 500, jetbrains_mono_500],
 ];
 
+/** Every family Clipora loads itself, so a person's own font never takes one of these names. */
+export const BUNDLED_FAMILIES = [...new Set(FACES.map((f) => f[0]))];
+
 /** Fonts offered for text. The UI itself uses Inter. */
 export const TEXT_FONTS = ['Inter', 'Montserrat', 'Poppins', 'Oswald', 'Playfair Display', 'Bebas Neue', 'Anton', 'Archivo Black', 'Pacifico', 'Permanent Marker', 'Dancing Script', 'Caveat'];
 

@@ -3,7 +3,7 @@ import type { MediaAsset, Project } from '@clipora/core';
 /** Local storage for projects and their media, in the browser's IndexedDB. */
 
 const DB_NAME = 'clipora';
-const VERSION = 5;
+const VERSION = 6;
 
 export interface ProjectRecord {
   id: string;
@@ -76,6 +76,7 @@ function open(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('mattes')) db.createObjectStore('mattes', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('faces')) db.createObjectStore('faces', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('motion')) db.createObjectStore('motion', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('fonts')) db.createObjectStore('fonts', { keyPath: 'id' });
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -99,7 +100,7 @@ function wrap<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-async function store(name: 'projects' | 'media' | 'templates' | 'mattes' | 'faces' | 'motion', mode: IDBTransactionMode): Promise<IDBObjectStore> {
+async function store(name: 'projects' | 'media' | 'templates' | 'mattes' | 'faces' | 'motion' | 'fonts', mode: IDBTransactionMode): Promise<IDBObjectStore> {
   const db = await open();
   return db.transaction(name, mode).objectStore(name);
 }
@@ -245,4 +246,31 @@ export async function putMotionRecord(rec: MotionRecord): Promise<void> {
 
 export async function deleteMotionRecord(id: string): Promise<void> {
   await wrap((await store('motion', 'readwrite')).delete(id));
+}
+
+/** A font the person added: kept in this browser and offered for text in every project. */
+export interface FontRecord {
+  /** A hash of the file, so the same file is kept once. */
+  id: string;
+  family: string;
+  style: string;
+  weight: number;
+  italic: boolean;
+  /** The file's own name. */
+  fileName: string;
+  blob: Blob;
+  addedAt: number;
+}
+
+export async function listFonts(): Promise<FontRecord[]> {
+  const all = await wrap((await store('fonts', 'readonly')).getAll() as IDBRequest<FontRecord[]>);
+  return all.sort((a, b) => a.addedAt - b.addedAt);
+}
+
+export async function putFont(rec: FontRecord): Promise<void> {
+  await wrap((await store('fonts', 'readwrite')).put(rec));
+}
+
+export async function deleteFont(id: string): Promise<void> {
+  await wrap((await store('fonts', 'readwrite')).delete(id));
 }
