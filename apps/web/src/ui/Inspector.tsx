@@ -53,6 +53,7 @@ import { TrackedNote, TrackSection } from './TrackPanel';
 import { ScenesSection } from './ScenePanel';
 import { QualitySection } from './QualityPanel';
 import { RetouchSection } from './RetouchPanel';
+import { RelightSection } from './RelightPanel';
 import { CaptionListSection } from './CaptionsPanel';
 import { TemplateSection } from './TextTemplatesPanel';
 import { styleTargets } from '../state/captionActions';
@@ -672,6 +673,7 @@ export function Inspector() {
         {clip && active === 'adjust' && <AdjustSection c={clip} t={t} />}
         {clip && active === 'effect' && <EffectSection c={clip} />}
         {clip && active === 'retouch' && <RetouchSection key={clip.id} c={clip} />}
+        {clip && active === 'retouch' && (clip.kind === 'video' || clip.kind === 'image') && <RelightSection key={'rl' + clip.id} c={clip} />}
         {clip && active === 'mask' && <MaskSection c={clip} t={t} />}
         {clip && active === 'track' && clip.kind === 'video' && <TrackSection key={clip.id} c={clip} />}
         {clip && active === 'cutout' && (

@@ -28,7 +28,7 @@ import { patternById } from './backgrounds';
 import { getMedia } from '../media/library';
 import { layoutText, drawText } from './text';
 import { drawTransition } from './transitions';
-import { cssGrade, gradePicture } from './grade';
+import { cssGrade, gradePicture, type Grade, type GradeLightIn } from './grade';
 import { keyOnCpu } from './chroma';
 import { effectPass } from './effects';
 import { featherPx, maskPath, paintMask } from './mask';
@@ -215,7 +215,8 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
   } else if (pic0) {
     // Retouch first, on the picture itself, so grading, keys and cut-outs see the touched-up face.
     const pic = (retouchActive(clip.retouch) && retouched(clip, t, pic0, w, h)) || pic0;
-    const g = gradeAt(clip, t - clip.start, p);
+    const g: Grade | null = gradeAt(clip, t - clip.start, p);
+    if (g?.light?.person) g.light = { ...g.light, mask: lightMask(clip, t) };
     const key = chromaAt(clip);
     const graded = g || key ? gradePicture(pic.el, pic.w, pic.h, w, h, g, t, key) : null;
     // Without WebGL2: the key on the CPU, and the grade as a CSS filter.
@@ -346,6 +347,14 @@ function steadied(src: CanvasImageSource, fix: Correction, clip: Clip, w: number
 
 /** Outline directions: unit steps around a circle, drawn at full and half reach so thick outlines stay solid. */
 const RING = Array.from({ length: 16 }, (_, i) => [Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8)] as const);
+
+/** The person matte under a clip's light, in the part of the source the clip shows, or null without one. */
+function lightMask(clip: Clip, t: number): GradeLightIn['mask'] {
+  const frame = matteAt(clip.mediaId, matteIndex(sourceTime(clip, t), clip.kind === 'video'));
+  if (!frame) return null;
+  const c = clip.crop;
+  return { frame, crop: [c?.x ?? 0, c?.y ?? 0, c?.w ?? 1, c?.h ?? 1] };
+}
 
 /**
  * A clip's picture with its background taken away, w by h pixels (capped), or null while the clip's matte isn't

@@ -1,3 +1,4 @@
+import { relightOf, type GradeLight } from './relight';
 import type { AdjustKey, Animated, Clip, Project } from './types';
 import { valueAt } from './keyframes';
 import { hslArray } from './hsl';
@@ -137,7 +138,7 @@ export function gradeAt(
   c: Clip,
   lt: number,
   p?: Project,
-): { filter: GradeParams | null; intensity: number; adjust: GradeParams; hsl: number[] | null; curves: Uint8Array | null; lut: GradeLut | null } | null {
+): { filter: GradeParams | null; intensity: number; adjust: GradeParams; hsl: number[] | null; curves: Uint8Array | null; lut: GradeLut | null; light: GradeLight | null } | null {
   if (!canGrade(c) && c.kind !== 'filter' && c.kind !== 'adjust') return null;
   const def = filterById(c.filter?.id);
   const intensity = def && c.filter ? Math.max(0, Math.min(1, valueAt(c.filter.intensity, lt))) : 0;
@@ -151,8 +152,9 @@ export function gradeAt(
   const hsl = c.kind === 'filter' ? null : hslArray(c);
   const curves = c.kind === 'filter' ? null : curvesLut(c);
   const lut = c.kind === 'filter' ? null : gradeLut(c, p);
-  if (!any && intensity <= 1e-4 && !hsl && !curves && !lut) return null;
-  return { filter: def && intensity > 1e-4 ? fullGrade(def.grade) : null, intensity, adjust, hsl, curves, lut };
+  const light = canGrade(c) ? relightOf(c) : null;
+  if (!any && intensity <= 1e-4 && !hsl && !curves && !lut && !light) return null;
+  return { filter: def && intensity > 1e-4 ? fullGrade(def.grade) : null, intensity, adjust, hsl, curves, lut, light };
 }
 
 function gradeLut(c: Clip, p?: Project): GradeLut | null {

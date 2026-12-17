@@ -256,6 +256,8 @@ export interface Clip {
   reframe?: ClipReframe;
   /** Retouch: face and body touch-ups, each 0 to 100. */
   retouch?: ClipRetouch;
+  /** Relight: a light source added to the picture. */
+  relight?: ClipRelight;
   /** Stabilize: takes the camera's shake out, at this level. Video. */
   stabilize?: StabilizeLevel;
   /** Smooth slow motion: draws in-between frames when the clip is slowed. Video. */
@@ -447,3 +449,16 @@ export interface ClipVocals {
   music: Id;
 }
 
+/** A light added to a clip's picture: its place (shares of the picture), colour, brightness, size and how much the
+ * rest darkens. `person` makes it fall mainly on the person when the clip has a person matte. */
+export interface ClipRelight {
+  /** The set-up it came from, or 'custom' once changed. */
+  preset: string;
+  x: number;
+  y: number;
+  color: string;
+  strength: number;
+  size: number;
+  ambient: number;
+  person?: boolean;
+}

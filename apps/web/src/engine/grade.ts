@@ -2,7 +2,11 @@
  * The colour grading pass for filters and Adjust, on WebGL2. One small GL canvas is shared: each graded picture is
  * drawn into it and copied straight out by the caller. Without WebGL2, a CSS filter gives a rough stand-in.
  */
-import { ADJUST_KEYS, cbcr, hexToRgb, keyBands, type ClipChroma, type GradeLut, type GradeParams } from '@clipora/core';
+import { ADJUST_KEYS, cbcr, hexToRgb, keyBands, type ClipChroma, type GradeLight, type GradeLut, type GradeParams } from '@clipora/core';
+import type { MatteFrame } from './segment';
+
+/** A clip's light, with the person matte (and the part of it the picture shows) when it should fall on the person. */
+export type GradeLightIn = GradeLight & { mask?: { frame: MatteFrame; crop: [number, number, number, number] } | null };
 
 export interface Grade {
   filter: GradeParams | null;
@@ -14,6 +18,8 @@ export interface Grade {
   curves?: Uint8Array | null;
   /** An imported 3D LUT and how strongly it shows, or none. */
   lut?: GradeLut | null;
+  /** Relight: a light source on the picture, or none. */
+  light?: GradeLightIn | null;
 }
 
 const VERT = `#version 300 es
@@ -59,6 +65,16 @@ uniform int u_lutOn;
 uniform highp sampler3D u_lut;
 uniform float u_lutMix;
 uniform vec2 u_lutSo;
+// relight: place (picture shares), colour, brightness, size, darkening of the rest; the person matte when it lights the person
+uniform int u_lightOn;
+uniform vec2 u_lightPos;
+uniform vec3 u_lightColor;
+uniform float u_lightStr;
+uniform float u_lightSize;
+uniform float u_ambient;
+uniform int u_lightMaskOn;
+uniform sampler2D u_lightMask;
+uniform vec4 u_lightCrop;
 in vec2 v_uv;
 out vec4 outColor;
 
@@ -190,6 +206,16 @@ void main() {
   if (u_intensity > 0.0) c = mix(c, grade(c, u_f, v_uv), u_intensity);
   if (u_hslOn == 1) c = hslBands(c);
   c = grade(c, u_a, v_uv);
+  if (u_lightOn == 1) {
+    // The same sum as lightPixel in the core package, so tests can check it.
+    vec2 dd = (v_uv - u_lightPos) * vec2(u_res.x / u_res.y, 1.0);
+    float fall = exp(-dot(dd, dd) / (u_lightSize * u_lightSize));
+    float reach = fall;
+    if (u_lightMaskOn == 1) reach *= 0.3 + 0.7 * texture(u_lightMask, u_lightCrop.xy + v_uv * u_lightCrop.zw).r;
+    vec3 L = u_lightColor * u_lightStr;
+    c *= 1.0 - u_ambient * (1.0 - reach) * 0.75;
+    c = clamp(c + c * L * reach * 1.4 + L * reach * 0.06, 0.0, 1.0);
+  }
   if (u_lutOn == 1) {
     vec3 l = texture(u_lut, clamp(c, 0.0, 1.0) * u_lutSo.x + u_lutSo.y).rgb;
     c = mix(c, l, u_lutMix);
@@ -211,6 +237,9 @@ interface GLState {
   lutTex: WebGLTexture;
   /** Which table is in lutTex now, so a table goes up to the GPU once, not every frame. */
   lutKey: string;
+  maskTex: WebGLTexture;
+  /** The matte now in maskTex, so the same frame isn't uploaded again. */
+  maskData: Uint8Array | null;
   loc: Record<string, WebGLUniformLocation | null>;
 }
 
@@ -251,7 +280,7 @@ function init(): GLState | null {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     const loc: Record<string, WebGLUniformLocation | null> = {};
-    for (const n of ['u_tex', 'u_texel', 'u_intensity', 'u_seed', 'u_res', 'u_keyOn', 'u_kc', 'u_kl', 'u_kb', 'u_keyLuma', 'u_shadow', 'u_spill', 'u_keyBlur', 'u_hslOn', 'u_hsl', 'u_curveOn', 'u_curve', 'u_lutOn', 'u_lut', 'u_lutMix', 'u_lutSo']) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['u_tex', 'u_texel', 'u_intensity', 'u_seed', 'u_res', 'u_keyOn', 'u_kc', 'u_kl', 'u_kb', 'u_keyLuma', 'u_shadow', 'u_spill', 'u_keyBlur', 'u_hslOn', 'u_hsl', 'u_curveOn', 'u_curve', 'u_lutOn', 'u_lut', 'u_lutMix', 'u_lutSo', 'u_lightOn', 'u_lightPos', 'u_lightColor', 'u_lightStr', 'u_lightSize', 'u_ambient', 'u_lightMaskOn', 'u_lightMask', 'u_lightCrop']) loc[n] = gl.getUniformLocation(prog, n);
     for (const g of ['u_f', 'u_a']) for (const k of FIELDS) loc[`${g}.${k}`] = gl.getUniformLocation(prog, `${g}.${k}`);
     gl.uniform1i(loc.u_tex!, 0);
     const curveTex = gl.createTexture()!;
@@ -271,8 +300,17 @@ function init(): GLState | null {
     for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, w, gl.CLAMP_TO_EDGE);
     gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGB8, 2, 2, 2, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
     gl.uniform1i(loc.u_lut!, 2);
+    const maskTex = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, maskTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([255]));
+    gl.uniform1i(loc.u_lightMask!, 3);
     gl.activeTexture(gl.TEXTURE0);
-    return { canvas, gl, tex, curveTex, lutTex, lutKey: '', loc };
+    return { canvas, gl, tex, curveTex, lutTex, lutKey: '', maskTex, maskData: null, loc };
   } catch (e) {
     console.warn('Colour grading falls back to CSS filters:', e);
     return null;
@@ -379,6 +417,28 @@ export function gradePicture(
     }
     gl.uniform1f(s.loc.u_lutMix!, lut.intensity);
     gl.uniform2f(s.loc.u_lutSo!, (lut.size - 1) / lut.size, 0.5 / lut.size);
+  }
+  const light = g?.light;
+  gl.uniform1i(s.loc.u_lightOn!, light ? 1 : 0);
+  if (light) {
+    gl.uniform2f(s.loc.u_lightPos!, light.x, light.y);
+    gl.uniform3f(s.loc.u_lightColor!, light.color[0], light.color[1], light.color[2]);
+    gl.uniform1f(s.loc.u_lightStr!, light.strength);
+    gl.uniform1f(s.loc.u_lightSize!, light.size);
+    gl.uniform1f(s.loc.u_ambient!, light.ambient);
+    const m = light.person ? light.mask : null;
+    gl.uniform1i(s.loc.u_lightMaskOn!, m ? 1 : 0);
+    if (m) {
+      if (s.maskData !== m.frame.data) {
+        gl.activeTexture(gl.TEXTURE3);
+        gl.bindTexture(gl.TEXTURE_2D, s.maskTex);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, m.frame.w, m.frame.h, 0, gl.RED, gl.UNSIGNED_BYTE, m.frame.data);
+        gl.activeTexture(gl.TEXTURE0);
+        s.maskData = m.frame.data;
+      }
+      gl.uniform4f(s.loc.u_lightCrop!, m.crop[0], m.crop[1], m.crop[2], m.crop[3]);
+    }
   }
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
