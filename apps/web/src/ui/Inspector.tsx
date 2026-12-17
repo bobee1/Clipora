@@ -49,6 +49,7 @@ import { ChromaSection } from './ChromaPanel';
 import { CutoutSection } from './CutoutPanel';
 import { ReframeSection } from './ReframePanel';
 import { MotionBlurSection, SmoothSection, StabilizeSection } from './MotionPanel';
+import { TrackedNote, TrackSection } from './TrackPanel';
 import { RetouchSection } from './RetouchPanel';
 import { CaptionListSection } from './CaptionsPanel';
 import { TemplateSection } from './TextTemplatesPanel';
@@ -539,6 +540,7 @@ function tabsFor(c: Clip): TabDef[] {
         { id: 'adjust', label: 'Adjust' },
         { id: 'retouch', label: 'Retouch' },
         { id: 'mask', label: 'Mask' },
+        { id: 'track', label: 'Tracking' },
         { id: 'cutout', label: 'Cutout' },
         { id: 'audio', label: 'Audio' },
         { id: 'speed', label: 'Speed' },
@@ -646,6 +648,7 @@ export function Inspector() {
                 <ColorField label="Fill" value={clip.color ?? '#000000'} apply={(d, v) => withClip(clip.id, (cc) => (cc.color = v))(d)} />
               </div>
             )}
+            <TrackedNote c={clip} />
             <TransformSection c={clip} t={t} />
             {(clip.kind === 'video' || clip.kind === 'image') && <FrameSection c={clip} />}
             {clip.kind === 'video' && <StabilizeSection key={'st' + clip.id} c={clip} />}
@@ -658,6 +661,7 @@ export function Inspector() {
         {clip && active === 'sticker' && (
           <>
             <StickerSection c={clip} />
+            <TrackedNote c={clip} />
             <TransformSection c={clip} t={t} />
             <FrameSection c={clip} />
             <DurationSection c={clip} />
@@ -673,6 +677,7 @@ export function Inspector() {
         {clip && active === 'effect' && <EffectSection c={clip} />}
         {clip && active === 'retouch' && <RetouchSection key={clip.id} c={clip} />}
         {clip && active === 'mask' && <MaskSection c={clip} t={t} />}
+        {clip && active === 'track' && clip.kind === 'video' && <TrackSection key={clip.id} c={clip} />}
         {clip && active === 'cutout' && (
           <>
             <CutoutSection c={clip} />

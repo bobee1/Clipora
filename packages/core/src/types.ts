@@ -283,10 +283,23 @@ export interface Clip {
   layout?: ClipLayout;
   /** Set when the clip was placed with a picture-in-picture preset. */
   pip?: { spot: string; size: string; shape: string };
+  /** Motion tracking: this clip's position (and size, with follow size) was keyed to follow something in another clip. */
+  track?: ClipTrack;
   /** In a template: the clip's slot number, from 1, for the user's own media. */
   slot?: number;
   /** Set once the user has put their own media in the slot. */
   slotFilled?: true;
+}
+
+/** What a tracked clip follows: the video clip it was tracked on and whether its size follows too. */
+export interface ClipTrack {
+  /** The video clip whose picture was tracked. */
+  to: Id;
+  /** Size follows as well as position. */
+  scale: boolean;
+  /** Timeline seconds the tracking covered. */
+  from: number;
+  until: number;
 }
 
 export interface ClipBorder {

@@ -7,6 +7,7 @@ import { setPropAt } from '../state/keys';
 import { getMedia } from '../media/library';
 import { player } from '../engine/player';
 import { sampleClipColor, setKeyColor, stopPicking, usePicker } from '../state/chromaActions';
+import { boxFor, setBox, trackUi, useTrackJob, useTrackUi, type DrawnBox } from '../state/trackActions';
 
 /** Natural picture size used for on-canvas boxes (the stored size of the media file). */
 function picSize(c: Clip): { w: number; h: number } | null {
@@ -128,6 +129,7 @@ export function CanvasOverlay({ width }: { width: number }) {
     return () => window.removeEventListener('keydown', key, true);
   }, [picking]);
   const mask = box && sel && inspectorTab === 'mask' ? maskAt(sel, Math.min(Math.max(0, t - sel.start), sel.duration)) : null;
+  const tracking = !!box && sel?.kind === 'video' && inspectorTab === 'track';
 
   const toProject = (clientX: number, clientY: number) => {
     const r = ref.current!.getBoundingClientRect();
@@ -344,12 +346,17 @@ export function CanvasOverlay({ width }: { width: number }) {
           }}
           onPointerDown={(e) => {
             if (e.button !== 0 || locked) return;
+            if (tracking) {
+              e.stopPropagation();
+              return;
+            }
             if (mask) startMaskMove(e, sel);
             else startMove(e, sel);
           }}
           onDoubleClick={openTextEditor}
         >
-          {!locked && !mask && (
+          {tracking && <TrackBoxView clipId={sel.id} k={k} w={box.w} h={box.h} rotation={box.rotation} />}
+          {!locked && !mask && !tracking && (
             <>
               {handle('nw', (e) => startScale(e, sel), 'Resize')}
               {handle('ne', (e) => startScale(e, sel), 'Resize')}
@@ -498,5 +505,59 @@ function MaskOutline({
         </svg>
       ))}
     </>
+  );
+}
+
+/** The motion tracking box, drawn inside the clip's own box: drag it to move, drag a corner to size it. */
+function TrackBoxView({ clipId, k, w, h, rotation }: { clipId: string; k: number; w: number; h: number; rotation: number }) {
+  const mine = useTrackUi((s) => s.clipId === clipId);
+  const b = useTrackUi((s) => s.box);
+  const busy = useTrackJob((s) => s.phase === 'working');
+  useEffect(() => {
+    if (!mine) boxFor(clipId);
+  }, [mine, clipId]);
+  if (!mine) return null;
+  /** Pointer moves turned into shares of the clip's box. */
+  const run = (e: React.PointerEvent, apply: (du: number, dv: number, start: DrawnBox) => DrawnBox) => {
+    if (e.button !== 0 || busy) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const start = { ...trackUi.get().box };
+    const x0 = e.clientX, y0 = e.clientY;
+    const r = (-rotation * Math.PI) / 180;
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      const lx = dx * Math.cos(r) - dy * Math.sin(r);
+      const ly = dx * Math.sin(r) + dy * Math.cos(r);
+      setBox(apply(lx / Math.max(1, w * k), ly / Math.max(1, h * k), start));
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  const corner = (sx: 1 | -1, sy: 1 | -1) => (e: React.PointerEvent) =>
+    run(e, (du, dv, s) => {
+      // The opposite corner stays where it is.
+      const nw = Math.max(0.03, s.w + sx * du);
+      const nh = Math.max(0.03, s.h + sy * dv);
+      return { w: nw, h: nh, u: s.u + (sx * (nw - s.w)) / 2, v: s.v + (sy * (nh - s.h)) / 2 };
+    });
+  return (
+    <div
+      className={'cv-track' + (busy ? ' busy' : '')}
+      data-testid="track-box"
+      style={{ left: `${(0.5 + b.u - b.w / 2) * 100}%`, top: `${(0.5 + b.v - b.h / 2) * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }}
+      onPointerDown={(e) => run(e, (du, dv, s) => ({ ...s, u: s.u + du, v: s.v + dv }))}
+      aria-label="Tracking box: drag to move"
+      title="Drag to move; drag a corner to size it"
+    >
+      <span className="cv-track-cross" aria-hidden="true" />
+      {(['nw', 'ne', 'sw', 'se'] as const).map((c) => (
+        <div key={c} className={'cv-handle ' + c} aria-label="Size the tracking box" onPointerDown={corner(c.includes('e') ? 1 : -1, c.includes('s') ? 1 : -1)} />
+      ))}
+    </div>
   );
 }

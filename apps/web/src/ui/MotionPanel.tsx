@@ -27,7 +27,7 @@ import {
 } from '../state/motionActions';
 import { SliderField } from './controls';
 
-function Progress({ pct, label, testid, onStop }: { pct: number; label: string; testid: string; onStop: () => void }) {
+export function Progress({ pct, label, testid, onStop }: { pct: number; label: string; testid: string; onStop: () => void }) {
   return (
     <div className="cutout-work" data-testid={testid}>
       <div className="cutout-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
@@ -45,7 +45,7 @@ function Progress({ pct, label, testid, onStop }: { pct: number; label: string; 
   );
 }
 
-function Switch({ on, label, onClick, disabled }: { on: boolean; label: string; onClick: () => void; disabled?: boolean }) {
+export function Switch({ on, label, onClick, disabled }: { on: boolean; label: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} className={'switch' + (on ? ' on' : '')} onClick={onClick} disabled={disabled}>
       <span />
