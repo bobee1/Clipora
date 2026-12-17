@@ -1,6 +1,7 @@
 import {
   animAt,
   spokenRange,
+  karaokeAt,
   effectAt,
   featherPixels,
   gradeAt,
@@ -210,7 +211,7 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
   } else if (clip.kind === 'text' && clip.text) {
     const scale = box.w / Math.max(1, baseSize(p, clip, null).w);
     ctx.scale(scale, scale);
-    drawText(ctx, clip.text, k, undefined, box.reveal, clip.text.highlight ? spokenRange(clip, t - clip.start) : null);
+    drawText(ctx, clip.text, k, undefined, box.reveal, !clip.text.highlight ? null : clip.text.karaoke ? karaokeAt(clip, t - clip.start) : spokenRange(clip, t - clip.start));
   } else if (pic0) {
     // Retouch first, on the picture itself, so grading, keys and cut-outs see the touched-up face.
     const pic = (retouchActive(clip.retouch) && retouched(clip, t, pic0, w, h)) || pic0;

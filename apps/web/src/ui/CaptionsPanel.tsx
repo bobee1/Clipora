@@ -17,6 +17,8 @@ import { autoCaptions, CAPTION_LANGUAGES, CAPTION_SOURCES, stopCaptions, useCapt
 import { pickFiles } from './AssetPanel';
 import { ColorField } from './controls';
 import { IconUpload } from './icons';
+import { autoLyrics, setLyricsText, startTapping, useLyrics } from '../state/lyricsActions';
+import { lyricLines } from '@clipora/core';
 
 function Progress({ pct, label, onStop }: { pct: number; label: string; onStop: () => void }) {
   return (
@@ -82,6 +84,7 @@ export function CaptionsAsset() {
           Generate captions
         </button>
       )}
+      <LyricsSection lang={lang} working={working} />
       <div className="subhead">Caption file</div>
       <button
         className="btn"
@@ -137,6 +140,21 @@ export function CaptionListSection({ c }: { c: Clip }) {
               </button>
             </h4>
             {hl && <ColorField label="Highlight colour" value={hl} apply={(d, v) => styleGroupIn(d, c.id, { highlight: v })} />}
+            {hl && (
+              <h4 className="toggle-head">
+                <span className="h4-title">Fill words as they're sung</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={!!c.text?.karaoke}
+                  aria-label="Fill words as they're sung"
+                  className={'switch' + (c.text?.karaoke ? ' on' : '')}
+                  onClick={() => styleCaptionGroup(c.id, { karaoke: !c.text?.karaoke })}
+                >
+                  <span />
+                </button>
+              </h4>
+            )}
           </>
         )}
       </div>
@@ -228,3 +246,32 @@ function CaptionRow({ c, last, selected, playing }: { c: Clip; last: boolean; se
     </div>
   );
 }
+
+/** Lyrics: paste a song's words and tap along to time them, or let the speech model hear them. */
+function LyricsSection({ lang, working }: { lang: string; working: boolean }) {
+  const text = useLyrics((s) => s.text);
+  const n = lyricLines(text).length;
+  return (
+    <div className="lyrics-section" data-testid="lyrics">
+      <div className="subhead">Lyrics</div>
+      <p className="kf-hint" style={{ marginTop: 0 }}>
+        Paste the words of the song, one sung line per line, then tap along as it plays to time each line. The words fill with colour as they're sung.
+      </p>
+      <textarea
+        className="input"
+        aria-label="Lyrics"
+        rows={5}
+        placeholder={'First line of the song\nSecond line…'}
+        value={text}
+        onChange={(e) => setLyricsText(e.target.value)}
+      />
+      <button className="btn primary" style={{ width: '100%' }} disabled={!n || working} onClick={() => startTapping()} data-testid="lyrics-tap">
+        Tap along{n ? ` (${n} ${n === 1 ? 'line' : 'lines'})` : ''}
+      </button>
+      <button className="btn" style={{ width: '100%' }} disabled={working} onClick={() => void autoLyrics(lang)} title="The speech model listens to the songs on the audio tracks">
+        Hear the lyrics from the song
+      </button>
+    </div>
+  );
+}
+

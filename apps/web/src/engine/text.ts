@@ -128,8 +128,11 @@ export function drawText(
   k: number,
   L: TextLayout = layoutText(ctx, s, k),
   reveal = 1,
-  /** Part of the text, [start, end) in the typed content, to draw again in the highlight colour. */
-  mark: [number, number] | null = null,
+  /**
+   * Part of the text, [start, end) in the typed content, to draw again in the highlight colour; or a karaoke fill:
+   * every letter before `from` and the share `frac` of the letters from `from` to `to`.
+   */
+  mark: [number, number] | { from: number; to: number; frac: number } | null = null,
 ): void {
   const total = L.glyphs ? L.glyphs.length : L.lines.reduce((n, l) => n + [...l].length, 0);
   const shown = reveal >= 1 ? total : Math.floor(total * Math.max(0, reveal) + 1e-9);
@@ -234,7 +237,11 @@ export function drawText(
   pass('fill');
   ctx.restore();
 
-  if (mark && s.highlight && reveal >= 1) {
+  if (mark && !Array.isArray(mark) && s.highlight && reveal >= 1) {
+    karaokeFill(ctx, s, L, mark, spacing, left, right, top);
+    mark = null;
+  }
+  if (mark && Array.isArray(mark) && s.highlight && reveal >= 1) {
     ctx.save();
     ctx.fillStyle = s.highlight;
     // Glyph and line positions count letters without the line breaks; the mark counts them.
@@ -300,4 +307,71 @@ export function drawText(
     });
   }
   setSpacing(ctx, 0);
+}
+
+/** Draws the karaoke fill: the letters already sung in the highlight colour, and the word being sung filled to `frac`. */
+function karaokeFill(
+  ctx: Ctx2D,
+  s: TextStyle,
+  L: TextLayout,
+  m: { from: number; to: number; frac: number },
+  spacing: number,
+  left: number,
+  right: number,
+  top: number,
+): void {
+  if (m.to <= 0 && m.frac <= 0) return;
+  ctx.save();
+  ctx.fillStyle = s.highlight!;
+  let off = 0;
+  if (L.glyphs) {
+    // Curved text: whole letters, the sung word letter by letter.
+    ctx.textAlign = 'center';
+    setSpacing(ctx, 0);
+    let g = 0;
+    const n = Math.max(1, m.to - m.from);
+    L.lines.forEach((line, i) => {
+      const chars = [...line];
+      chars.forEach((_, j) => {
+        const at = off + j;
+        const gl = L.glyphs![g++];
+        const on = at < m.from || (at < m.to && (at - m.from + 0.5) / n <= m.frac);
+        if (gl && on) {
+          ctx.save();
+          ctx.translate(gl.x, gl.y);
+          ctx.rotate(gl.rot);
+          ctx.fillText(gl.ch, 0, 0);
+          ctx.restore();
+        }
+      });
+      off += chars.length + (i < L.lines.length - 1 ? 1 : 0);
+    });
+  } else {
+    ctx.textAlign = 'left';
+    setSpacing(ctx, spacing);
+    L.lines.forEach((line, i) => {
+      const chars = [...line];
+      const ink = L.widths[i]! - spacing;
+      const x0 = s.align === 'left' ? left : s.align === 'right' ? right - ink : -ink / 2;
+      const y = top + i * L.lineHeight;
+      // Letters of this line already sung.
+      const sung = Math.min(Math.max(m.from - off, 0), chars.length);
+      if (sung > 0) ctx.fillText(chars.slice(0, sung).join(''), x0, y);
+      // The word being sung, clipped to how far it has got.
+      const a = Math.max(m.from - off, 0);
+      const b = Math.min(m.to - off, chars.length);
+      if (b > a && m.frac > 0) {
+        const before = a > 0 ? ctx.measureText(chars.slice(0, a).join('')).width : 0;
+        const word = ctx.measureText(chars.slice(a, b).join('')).width - spacing;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x0 + before - 2, y - L.lineHeight, word * m.frac + 2, L.lineHeight * 2);
+        ctx.clip();
+        ctx.fillText(chars.slice(a, b).join(''), x0 + before, y);
+        ctx.restore();
+      }
+      off += chars.length + 1;
+    });
+  }
+  ctx.restore();
 }

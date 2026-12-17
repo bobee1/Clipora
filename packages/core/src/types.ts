@@ -141,6 +141,8 @@ export interface TextStyle {
   curve: number;
   /** Captions: the word being spoken is drawn in this colour; null is off. */
   highlight: string | null;
+  /** Captions with a highlight: the colour fills each word as it's sung, and stays on the words already sung. */
+  karaoke?: boolean;
 }
 
 export type TextCase = 'none' | 'upper' | 'lower' | 'title';

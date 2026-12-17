@@ -4,6 +4,7 @@ import { closeAllCompounds } from '../state/editor';
 import { findShortcut, sheetStore, useSheetOpen } from './shortcuts';
 import { ShortcutSheet } from './ShortcutSheet';
 import { RecordWindow } from './RecordPanel';
+import { LyricsTapper } from './LyricsTapper';
 import { TopBar } from './TopBar';
 import { AssetPanel } from './AssetPanel';
 import { Player } from './Player';
@@ -140,6 +141,7 @@ export function Editor() {
       <ReplaceHost />
       {sheet && <ShortcutSheet onClose={() => setSheet(false)} />}
       <RecordWindow />
+      <LyricsTapper />
       {dropping && <div className="drop-overlay">Drop to add to your project</div>}
     </div>
   );
