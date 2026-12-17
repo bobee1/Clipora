@@ -31,5 +31,6 @@ export * from './motion';
 export * from './track';
 export * from './scenes';
 export * from './record';
+export * from './autocolor';
 export * from './captions';
 export * from './beatsync';

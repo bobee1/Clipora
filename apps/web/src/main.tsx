@@ -25,6 +25,7 @@ import { processJob, stabilizeJob } from './state/motionActions';
 import { trackJob, trackUi } from './state/trackActions';
 import { sceneJob } from './state/sceneActions';
 import { recorder } from './state/recordActions';
+import { autoColor } from './state/autoColorActions';
 import { stabilizeAt, stepCount } from './engine/stabilize';
 
 void loadFonts();
@@ -56,6 +57,8 @@ warmDownloads();
   scenes: sceneJob,
   /** Recording the screen or camera. */
   recorder,
+  /** Auto adjust and colour match. */
+  autoColor,
   stabilizeAt,
   stepCount,
   /** A media file's playable address, for tests that read a file's own frames. */

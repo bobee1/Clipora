@@ -42,6 +42,7 @@ import { KeyCurveField } from './CurveEditor';
 import { HslSection } from './HslPanel';
 import { CurvesSection } from './ToneCurves';
 import { LutSection } from './LutPanel';
+import { AutoColorSection } from './AutoColorPanel';
 
 const TW = 160;
 const TH = 90;
@@ -318,6 +319,7 @@ export function AdjustSection({ c, t }: { c: Clip; t: number }) {
           This {c.kind === 'filter' ? 'filter' : 'adjustment'} layer changes everything below it on the timeline while it plays. Trim it to set when.
         </p>
       )}
+      {isClip && <AutoColorSection key={'ac' + c.id} c={c} />}
       {showFilter && <div className="insp-section grade-section">
         <h4>Filter</h4>
         {def && c.filter ? (
