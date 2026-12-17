@@ -4873,3 +4873,76 @@ img.export-preview {
 .cv-objdot.off {
   background: #ff4f73;
 }
+
+/* ---------- proxy media ---------- */
+.player-right {
+  gap: 6px;
+}
+.proxy-btn.on {
+  color: var(--text);
+}
+.proxy-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-2);
+}
+.proxy-dot.working {
+  background: #f2b84b;
+}
+.proxy-dot.ready {
+  background: #3ccf91;
+}
+.proxy-menu {
+  position: absolute;
+  bottom: 32px;
+  right: 0;
+  width: 260px;
+  padding: 10px 12px;
+}
+.proxy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+.proxy-hint,
+.proxy-status {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-3);
+}
+.proxy-status {
+  color: var(--text-2);
+}
+.proxy-bar {
+  margin-top: 8px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.proxy-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.proxy-menu button.danger {
+  margin-top: 8px;
+}
+.media-card .proxy-badge {
+  position: absolute;
+  right: 5px;
+  top: 24px;
+  font-size: 10px;
+  background: rgba(0, 0, 0, 0.65);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: #3ccf91;
+}
+.media-card .proxy-badge.busy {
+  color: #f2b84b;
+}

@@ -39,5 +39,6 @@ export * from './lyrics';
 export * from './translate';
 export * from './separation';
 export * from './relight';
+export * from './proxy';
 export * from './captions';
 export * from './beatsync';

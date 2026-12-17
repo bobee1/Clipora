@@ -19,6 +19,8 @@ export interface RuntimeMedia {
   /** Small poster for the asset panel. */
   poster?: string;
   audioState: 'none' | 'loading' | 'ready' | 'failed';
+  /** A small copy of a heavy video for smooth playback in the editor (proxy media); export uses `url`. */
+  proxy?: { url: string; w: number; h: number };
 }
 
 export const SAMPLE_RATE = 48000;
@@ -51,6 +53,7 @@ export function clearLibrary(): void {
   for (const m of lib.values()) {
     URL.revokeObjectURL(m.url);
     if (m.strip) URL.revokeObjectURL(m.strip.url);
+    if (m.proxy) URL.revokeObjectURL(m.proxy.url);
     m.image?.close();
     dropMatte(m.asset.id);
     dropFaces(m.asset.id);
@@ -65,6 +68,7 @@ export function removeFromLibrary(id: string): void {
   if (!m) return;
   URL.revokeObjectURL(m.url);
   if (m.strip) URL.revokeObjectURL(m.strip.url);
+  if (m.proxy) URL.revokeObjectURL(m.proxy.url);
   m.image?.close();
   dropMatte(id);
   dropFaces(id);

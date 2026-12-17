@@ -115,6 +115,8 @@ export interface EncodeJob {
   draw: (ctx: OffscreenCanvasRenderingContext2D, i: number, t: number) => Promise<void> | void;
   audio?: AudioBuffer | null;
   bitrate?: number;
+  /** A keyframe every this many frames (two seconds' worth when not given). */
+  keyEvery?: number;
   /** A codec to use instead of the automatic pick. */
   codec?: VideoCodecId;
   container?: Container;
@@ -236,7 +238,7 @@ export async function encodeVideo(job: EncodeJob): Promise<EncodeResult> {
     }
   };
   try {
-    const keyEvery = Math.round(fps * 2);
+    const keyEvery = job.keyEvery ?? Math.round(fps * 2);
     for (let i = 0; i < frameCount; i++) {
       if (job.isCancelled?.()) throw new Cancelled();
       if (failure) throw failure;

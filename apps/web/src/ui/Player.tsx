@@ -7,6 +7,7 @@ import { RatioShape, usePopup } from './controls';
 import { CanvasOverlay } from './CanvasOverlay';
 import { VoiceoverOverlay } from './Voiceover';
 import { TemplateBar } from './Templates';
+import { ProxyMenu } from './ProxyMenu';
 
 export function Player() {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -97,6 +98,7 @@ export function Player() {
           </button>
         </div>
         <div className="player-right">
+          <ProxyMenu />
           <div style={{ position: 'relative' }}>
             <button className="ratio-btn" onClick={() => setRatioOpen((o) => !o)} aria-haspopup="menu" aria-expanded={ratioOpen}>
               <RatioShape w={width} h={height} size={12} /> {ratio} <IconChevronDown size={14} />

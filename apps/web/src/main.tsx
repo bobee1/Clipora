@@ -31,6 +31,7 @@ import { translateCaptions, translator } from './state/translateActions';
 import { clickCutout, cutoutUi, objectModel } from './state/cutoutActions';
 import { forgetVocalParts, isolate, separator, splitVoice, stopVocals, vocalsJob } from './state/vocalsActions';
 import { stabilizeAt, stepCount } from './engine/stabilize';
+import { deleteProxies, proxies, proxyReport, setProxies, startProxies } from './media/proxy';
 
 void loadFonts();
 void requestPersistence();
@@ -65,6 +66,12 @@ warmDownloads();
   autoColor,
   /** Fonts added from the person's own files. */
   fonts: myFonts,
+  /** Proxy media: the switch, the job, and what's ready. */
+  proxies,
+  setProxies,
+  deleteProxies,
+  proxyReport,
+  mediaProxy: (id: string) => getMedia(id)?.proxy,
   /** Translate captions; `translator.run` can be swapped for a stand-in. */
   translator,
   translateCaptions,
@@ -177,6 +184,7 @@ warmDownloads();
 };
 
 void loadMyFonts();
+startProxies();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

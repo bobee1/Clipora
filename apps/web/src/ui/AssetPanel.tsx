@@ -1,10 +1,11 @@
 import { TabStrip } from './TabStrip';
 import { RecordPanel } from './RecordPanel';
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { rgba, sceneClips, shortDuration } from '@clipora/core';
+import { needsProxy, rgba, sceneClips, shortDuration } from '@clipora/core';
 import { editor, useEditor, type AssetTab } from '../state/editor';
 import { addColor, addMediaToTimeline, addText, importFiles, loadSampleProject, removeMedia } from '../state/actions';
 import { allMedia, type RuntimeMedia } from '../media/library';
+import { useProxies } from '../media/proxy';
 import { sampleMusic } from '../media/samples';
 import {
   IconAdjust,
@@ -83,6 +84,17 @@ function ImportBox({ accept, label, hint }: { accept: string; label: string; hin
   );
 }
 
+/** On a heavy video's card while proxies are on: Proxy once its small copy is ready, or how far along it is. */
+function ProxyBadge({ m }: { m: RuntimeMedia }) {
+  const on = useProxies((s) => s.on);
+  const making = useProxies((s) => s.making === m.asset.id);
+  const progress = useProxies((s) => s.progress);
+  if (!on || !needsProxy(m.asset)) return null;
+  if (m.proxy) return <span className="proxy-badge" data-testid="proxy-badge" title="Plays from a proxy while you edit">Proxy</span>;
+  if (making) return <span className="proxy-badge busy" data-testid="proxy-badge">Proxy {Math.round(progress * 100)}%</span>;
+  return null;
+}
+
 function MediaCard({ m, used }: { m: RuntimeMedia; used: boolean }) {
   const a = m.asset;
   return (
@@ -99,6 +111,7 @@ function MediaCard({ m, used }: { m: RuntimeMedia; used: boolean }) {
       </div>
       {a.kind === 'video' && <span className="dur">{shortDuration(a.duration)}</span>}
       {used && <span className="used">Added</span>}
+      <ProxyBadge m={m} />
       <button className="add" aria-label={`Add ${a.name} to the timeline`} onClick={() => addMediaToTimeline(a.id)}>
         <IconPlus size={14} />
       </button>

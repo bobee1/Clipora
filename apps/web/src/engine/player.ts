@@ -2,6 +2,7 @@ import { FRAME_NUDGE } from '../export/encode';
 import { projectDuration, sceneClips, sceneSoon, sceneVisibleAt, sourceTime, speedAt, type Clip, type Project } from '@clipora/core';
 import { editor, getPlayhead, onPlayhead, setPlayhead } from '../state/editor';
 import { clipSound, getMedia } from '../media/library';
+import { previewUrl } from '../media/proxy';
 import { renderFrame, type FrameSource, type Picture } from './compositor';
 import { scheduleAudio, type Scheduled } from './audio';
 
@@ -161,7 +162,10 @@ class Player {
     let v = this.videos.get(c.id);
     const m = getMedia(c.mediaId);
     if (!m) return null;
-    if (v && v.dataset.media !== m.asset.id) {
+    // With proxies on, a heavy video plays from its small copy; when the copy arrives (or proxies go off) the
+    // element is swapped and the next frame seeks it to the playhead.
+    const url = previewUrl(m);
+    if (v && (v.dataset.media !== m.asset.id || v.src !== url)) {
       v.pause();
       v.removeAttribute('src');
       this.videos.delete(c.id);
@@ -174,7 +178,7 @@ class Player {
       v.preload = 'auto';
       v.crossOrigin = 'anonymous';
       v.dataset.media = m.asset.id;
-      v.src = m.url;
+      v.src = url;
       v.addEventListener('seeked', () => (this.dirty = true));
       v.addEventListener('loadeddata', () => (this.dirty = true));
       this.videos.set(c.id, v);
@@ -230,6 +234,12 @@ class Player {
         this.videos.delete(id);
       }
     }
+  }
+
+  /** The element the preview plays a clip from: its address and picture size (for checks). */
+  videoInfo(clipId: string): { src: string; w: number; h: number; ready: boolean } | null {
+    const v = this.videos.get(clipId);
+    return v ? { src: v.src, w: v.videoWidth, h: v.videoHeight, ready: v.readyState >= 2 } : null;
   }
 
   readonly source: FrameSource = {

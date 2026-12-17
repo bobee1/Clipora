@@ -3,7 +3,7 @@ import type { MediaAsset, Project } from '@clipora/core';
 /** Local storage for projects and their media, in the browser's IndexedDB. */
 
 const DB_NAME = 'clipora';
-const VERSION = 6;
+const VERSION = 7;
 
 export interface ProjectRecord {
   id: string;
@@ -54,6 +54,15 @@ export interface MotionRecord {
   steps: [number, number[]][];
 }
 
+/** A small copy of a heavy video for smooth editing (proxy media); the full file stays in 'media' for export. */
+export interface ProxyRecord {
+  id: string;
+  w: number;
+  h: number;
+  fps: number;
+  blob: Blob;
+}
+
 export interface MediaRecord {
   id: string;
   asset: MediaAsset;
@@ -77,6 +86,7 @@ function open(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('faces')) db.createObjectStore('faces', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('motion')) db.createObjectStore('motion', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('fonts')) db.createObjectStore('fonts', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('proxies')) db.createObjectStore('proxies', { keyPath: 'id' });
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -100,7 +110,7 @@ function wrap<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-async function store(name: 'projects' | 'media' | 'templates' | 'mattes' | 'faces' | 'motion' | 'fonts', mode: IDBTransactionMode): Promise<IDBObjectStore> {
+async function store(name: 'projects' | 'media' | 'templates' | 'mattes' | 'faces' | 'motion' | 'fonts' | 'proxies', mode: IDBTransactionMode): Promise<IDBObjectStore> {
   const db = await open();
   return db.transaction(name, mode).objectStore(name);
 }
@@ -200,6 +210,7 @@ export async function unlinkMedia(id: string, projectId: string): Promise<void> 
     await deleteMatteRecord(id);
     await deleteFaceRecord(id);
     await deleteMotionRecord(id);
+    await deleteProxyRecord(id);
   }
 }
 
@@ -246,6 +257,18 @@ export async function putMotionRecord(rec: MotionRecord): Promise<void> {
 
 export async function deleteMotionRecord(id: string): Promise<void> {
   await wrap((await store('motion', 'readwrite')).delete(id));
+}
+
+export async function getProxyRecord(id: string): Promise<ProxyRecord | undefined> {
+  return wrap((await store('proxies', 'readonly')).get(id) as IDBRequest<ProxyRecord | undefined>);
+}
+
+export async function putProxyRecord(rec: ProxyRecord): Promise<void> {
+  await wrap((await store('proxies', 'readwrite')).put(rec));
+}
+
+export async function deleteProxyRecord(id: string): Promise<void> {
+  await wrap((await store('proxies', 'readwrite')).delete(id));
 }
 
 /** A font the person added: kept in this browser and offered for text in every project. */
