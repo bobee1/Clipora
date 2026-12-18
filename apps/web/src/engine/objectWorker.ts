@@ -6,6 +6,7 @@
  */
 import { AutoProcessor, env, RawImage, SamModel, Tensor, type Processor } from '@huggingface/transformers';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
+import { pointAtModels } from './modelsHome';
 
 export const OBJECT_MODEL = 'Xenova/slimsam-77-uniform';
 
@@ -29,7 +30,14 @@ export type ObjectIn =
 
 export type ObjectOut =
   | { type: 'progress'; id: number; progress: number }
-  | { type: 'done'; id: number; w: number; h: number; data: Uint8Array; score: number }
+  | {
+      type: 'done';
+      id: number;
+      w: number;
+      h: number;
+      data: Uint8Array;
+      score: number;
+    }
   | { type: 'missing'; id: number }
   | { type: 'error'; id: number; message: string };
 
@@ -43,9 +51,6 @@ let loaded: Promise<Loaded> | null = null;
 
 function load(id: number, base: string): Promise<Loaded> {
   if (loaded) return loaded;
-  env.allowLocalModels = true;
-  env.localModelPath = new URL('models/', base).href;
-  env.allowRemoteModels = true;
   env.useBrowserCache = true;
   const onnx = env.backends.onnx as { wasm?: { wasmPaths?: unknown } };
   if (onnx.wasm) onnx.wasm.wasmPaths = { wasm: new URL(ortWasm, base).href };
@@ -62,8 +67,13 @@ function load(id: number, base: string): Promise<Loaded> {
     if (t > 0) post({ type: 'progress', id, progress: l / t });
   };
   loaded = (async () => {
+    await pointAtModels(env, base, OBJECT_MODEL);
     const [model, processor] = await Promise.all([
-      SamModel.from_pretrained(OBJECT_MODEL, { device: 'wasm', dtype: 'q8', progress_callback }) as Promise<SamModel>,
+      SamModel.from_pretrained(OBJECT_MODEL, {
+        device: 'wasm',
+        dtype: 'q8',
+        progress_callback,
+      }) as Promise<SamModel>,
       AutoProcessor.from_pretrained(OBJECT_MODEL, { progress_callback }),
     ]);
     return { model, processor };
@@ -75,7 +85,13 @@ function load(id: number, base: string): Promise<Loaded> {
 }
 
 /** What was read from the last picture. */
-let last: { key: string; w: number; h: number; inputs: Record<string, unknown>; embeds: Record<string, Tensor> } | null = null;
+let last: {
+  key: string;
+  w: number;
+  h: number;
+  inputs: Record<string, unknown>;
+  embeds: Record<string, Tensor>;
+} | null = null;
 let current = -1;
 
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
@@ -125,7 +141,10 @@ self.onmessage = async (ev: MessageEvent<ObjectIn>) => {
       const [x1, y1] = toPx(m.box[2], m.box[3]);
       run.input_boxes = ip.reshape_input_points([[[x0, y0, x1, y1]]], sizes, reshaped, true);
     }
-    const out = (await model(run)) as { iou_scores: Tensor; pred_masks: Tensor };
+    const out = (await model(run)) as {
+      iou_scores: Tensor;
+      pred_masks: Tensor;
+    };
     if (current !== m.id) return;
     // Three guesses come back, from small to whole; the model's own score picks one.
     const scores = out.iou_scores.data as Float32Array;
@@ -142,7 +161,8 @@ self.onmessage = async (ev: MessageEvent<ObjectIn>) => {
     const ow = Math.max(1, Math.round(w * s));
     const oh = Math.max(1, Math.round(h * s));
     const data = new Uint8Array(ow * oh);
-    const at = (x: number, y: number) => logits[Math.min(mh! - 1, Math.max(0, y)) * mw! + Math.min(mw! - 1, Math.max(0, x))]!;
+    const at = (x: number, y: number) =>
+      logits[Math.min(mh! - 1, Math.max(0, y)) * mw! + Math.min(mw! - 1, Math.max(0, x))]!;
     for (let y = 0; y < oh; y++) {
       const fy = ((y + 0.5) / oh) * vh - 0.5;
       const y0 = Math.floor(fy);
@@ -151,13 +171,19 @@ self.onmessage = async (ev: MessageEvent<ObjectIn>) => {
         const fx = ((x + 0.5) / ow) * vw - 0.5;
         const x0 = Math.floor(fx);
         const tx = fx - x0;
-        const v = (at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty;
+        const v =
+          (at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) +
+          (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty;
         // A little sharper than the plain sigmoid, so the edge setting has room to soften it.
         data[y * ow + x] = Math.round(255 * sigmoid(v * 1.5));
       }
     }
     post({ type: 'done', id: m.id, w: ow, h: oh, data, score: scores[best]! }, [data.buffer]);
   } catch (e) {
-    post({ type: 'error', id: m.id, message: (e as Error)?.message ?? String(e) });
+    post({
+      type: 'error',
+      id: m.id,
+      message: (e as Error)?.message ?? String(e),
+    });
   }
 };

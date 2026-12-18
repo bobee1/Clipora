@@ -6,6 +6,7 @@
 import * as ort from 'onnxruntime-web/webgpu';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 import { separateVoice, SEP_BINS, SEP_SPLIT } from '@clipora/core';
+import { modelsHome } from './modelsHome';
 
 export const VOCALS_REPO = 'csukuangfj/sherpa-onnx-spleeter-2stems-int8';
 const FILES = ['vocals.int8.onnx', 'accompaniment.int8.onnx'] as const;
@@ -33,7 +34,7 @@ async function fetchModel(name: string, base: string, onBytes: (loaded: number, 
   }
   let res: Response | null = null;
   try {
-    const local = await fetch(new URL(`models/${VOCALS_REPO}/${name}`, base));
+    const local = await fetch(new URL(`${VOCALS_REPO}/${name}`, modelsHome(base)));
     if (local.ok && !/text\/html/.test(local.headers.get('content-type') ?? '')) res = local;
   } catch {
     /* not served here */

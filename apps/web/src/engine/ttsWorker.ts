@@ -5,16 +5,31 @@
  */
 import { env, pipeline, type TextToAudioPipeline } from '@huggingface/transformers';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
+import { modelsHome, pointAtModels } from './modelsHome';
 
 export const TTS_MODEL = 'onnx-community/Supertonic-TTS-ONNX';
 const HUB = 'https://huggingface.co/';
 
 export type TtsIn =
-  | { type: 'run'; id: number; pieces: string[]; voice: string; speed: number; steps: number; gap: number; base: string }
+  | {
+      type: 'run';
+      id: number;
+      pieces: string[];
+      voice: string;
+      speed: number;
+      steps: number;
+      gap: number;
+      base: string;
+    }
   | { type: 'cancel'; id: number };
 
 export type TtsOut =
-  | { type: 'progress'; id: number; stage: 'download' | 'speak'; progress: number }
+  | {
+      type: 'progress';
+      id: number;
+      stage: 'download' | 'speak';
+      progress: number;
+    }
   | { type: 'done'; id: number; audio: Float32Array; rate: number }
   | { type: 'error'; id: number; message: string };
 
@@ -25,9 +40,6 @@ const files = new Map<string, { loaded: number; total: number }>();
 const voices = new Map<string, Float32Array>();
 
 function setup(base: string) {
-  env.allowLocalModels = true;
-  env.localModelPath = new URL('models/', base).href;
-  env.allowRemoteModels = true;
   env.useBrowserCache = true;
   const onnx = env.backends.onnx as { wasm?: { wasmPaths?: unknown } };
   if (onnx.wasm) onnx.wasm.wasmPaths = { wasm: new URL(ortWasm, base).href };
@@ -42,8 +54,9 @@ async function gpuReady(): Promise<boolean> {
   }
 }
 
-function open(id: number, gpu: boolean): Promise<TextToAudioPipeline> {
+async function open(id: number, gpu: boolean, base: string): Promise<TextToAudioPipeline> {
   files.clear();
+  await pointAtModels(env, base, TTS_MODEL);
   return pipeline('text-to-speech', TTS_MODEL, {
     device: gpu ? 'webgpu' : 'wasm',
     dtype: 'fp32',
@@ -67,12 +80,12 @@ function load(id: number, base: string): Promise<TextToAudioPipeline> {
   tts = (async () => {
     if (await gpuReady()) {
       try {
-        return await open(id, true);
+        return await open(id, true, base);
       } catch (e) {
         console.warn('Voice model on the GPU failed, using the CPU:', e);
       }
     }
-    return open(id, false);
+    return open(id, false, base);
   })();
   tts.catch(() => (tts = null));
   return tts;
@@ -84,7 +97,7 @@ async function voiceStyle(voice: string, base: string): Promise<Float32Array> {
   if (have) return have;
   if (!/^[FM][1-5]$/.test(voice)) throw new Error('Unknown voice');
   const path = `${TTS_MODEL}/voices/${voice}.bin`;
-  const urls = [new URL(`models/${path}`, base).href, `${HUB}${TTS_MODEL}/resolve/main/voices/${voice}.bin`];
+  const urls = [new URL(path, modelsHome(base)).href, `${HUB}${TTS_MODEL}/resolve/main/voices/${voice}.bin`];
   let cache: Cache | null = null;
   try {
     cache = await caches.open('clipora-voices');
@@ -129,7 +142,12 @@ self.onmessage = async (ev: MessageEvent<TtsIn>) => {
     let rate = 44100;
     for (let i = 0; i < m.pieces.length; i++) {
       if (gone()) return;
-      post({ type: 'progress', id: m.id, stage: 'speak', progress: i / m.pieces.length });
+      post({
+        type: 'progress',
+        id: m.id,
+        stage: 'speak',
+        progress: i / m.pieces.length,
+      });
       const out = (await run(m.pieces[i]!, {
         speaker_embeddings: style,
         num_inference_steps: m.steps,
@@ -149,6 +167,10 @@ self.onmessage = async (ev: MessageEvent<TtsIn>) => {
     }
     post({ type: 'done', id: m.id, audio, rate }, [audio.buffer]);
   } catch (e) {
-    post({ type: 'error', id: m.id, message: (e as Error)?.message ?? String(e) });
+    post({
+      type: 'error',
+      id: m.id,
+      message: (e as Error)?.message ?? String(e),
+    });
   }
 };

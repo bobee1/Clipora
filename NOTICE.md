@@ -36,35 +36,35 @@ The files are shipped unchanged.
 
 The files are shipped unchanged.
 
-## Whisper model (downloaded when used, not shipped)
+## Whisper model (downloaded when used; a server deploy may place it in /models)
 
 - Model: `onnx-community/whisper-base_timestamped`, an ONNX export of OpenAI's Whisper base
 - Used for: turning speech into timed words for auto captions; the files are fetched from huggingface.co the first time auto captions run
 - Copyright OpenAI
 - Licence: MIT License, https://github.com/openai/whisper/blob/main/LICENSE
 
-## Opus-MT translation models (downloaded when used, not shipped)
+## Opus-MT translation models (downloaded when used; a server deploy may place it in /models)
 
 - Models: `Xenova/opus-mt-<from>-<to>`, ONNX exports of the Helsinki-NLP Opus-MT models, one for each pair of languages
 - Used for: translating captions; the files for a pair are fetched from huggingface.co the first time that pair is used
 - Copyright Language Technology Research Group at the University of Helsinki (Jörg Tiedemann and the OPUS-MT project)
 - Licence: CC-BY 4.0 or Apache License 2.0, depending on the pair, as given on each model's page under https://huggingface.co/Helsinki-NLP
 
-## Spleeter two-stem model (downloaded when used, not shipped)
+## Spleeter two-stem model (downloaded when used; a server deploy may place it in /models)
 
 - Model: `csukuangfj/sherpa-onnx-spleeter-2stems-int8`, an int8 ONNX export of Deezer's Spleeter 2-stems model (voice and accompaniment), made for the sherpa-onnx project
 - Used for: vocal isolation; the two files are fetched from huggingface.co the first time vocal isolation runs, and kept in the browser's cache
 - Copyright Deezer (Spleeter); export by the sherpa-onnx project (k2-fsa)
 - Licence: Spleeter is under the MIT License, https://github.com/deezer/spleeter/blob/master/LICENSE; sherpa-onnx is under the Apache License 2.0, https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE
 
-## SlimSAM object model (downloaded when used, not shipped)
+## SlimSAM object model (downloaded when used; a server deploy may place it in /models)
 
 - Model: `Xenova/slimsam-77-uniform`, an ONNX export of SlimSAM (a pruned Segment Anything model) for Transformers.js
 - Used for: smart cutout, finding the object under a click; the files are fetched from huggingface.co the first time smart cutout runs, and kept in the browser's cache
 - Copyright Zigeng Chen, Gongfan Fang, Xinyin Ma and Xinchao Wang (SlimSAM), built on Meta's Segment Anything; ONNX export by Xenova (Hugging Face)
 - Licence: Apache License 2.0, as given on the model's page (https://huggingface.co/Xenova/slimsam-77-uniform) and for SlimSAM (https://github.com/czg1225/SlimSAM) and Segment Anything (https://github.com/facebookresearch/segment-anything)
 
-## Supertonic voice model (downloaded when used, not shipped)
+## Supertonic voice model (downloaded when used; a server deploy may place it in /models)
 
 - Model: `onnx-community/Supertonic-TTS-ONNX`, an ONNX export of Supertone's Supertonic, with its ten voice style files
 - Used for: text to speech; the files are fetched from huggingface.co the first time a voice is used

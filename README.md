@@ -15,6 +15,17 @@ The plan, feature by feature, is in [docs/ROADMAP.md](docs/ROADMAP.md).
 - Canvas shapes from 16:9 to 9:16, blurred or coloured background.
 - MP4 export at 720p to 4K, 24 to 60 fps, with WebCodecs (needs a recent Chrome or Edge).
 
+## Deploy
+
+Clipora is a static web app: any server or host that serves files over HTTPS can run it. The full guide is in [docs/DEPLOY.md](docs/DEPLOY.md).
+
+```
+docker build -f deploy/Dockerfile -t clipora .   # app + AI models, served by nginx on port 8080
+docker run -p 8080:8080 clipora
+```
+
+Without Docker: `npm run build`, then `npm run models` to put the AI model files (about 0.65 GB) in `apps/web/dist/models`, and serve `apps/web/dist` with the rules in `deploy/nginx.conf`. When the models folder is missing, the AI tools fetch their files from Hugging Face instead.
+
 ## Layout
 
 ```
