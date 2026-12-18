@@ -308,6 +308,8 @@ export interface Clip {
   pan?: number;
   /** Noise reduction strength, 0 to 1; absent is off. */
   denoise?: number;
+  /** Enhance voice strength, 0 to 1; absent is off. */
+  enhance?: number;
   /** Vocal isolation: the clip plays only its voice or only the rest, from copies of its sound made once. */
   vocals?: ClipVocals;
   /** Brings the clip's sound to a standard loudness. */

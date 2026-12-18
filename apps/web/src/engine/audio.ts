@@ -1,6 +1,6 @@
-import { clipEnd, COMPOUND_DEPTH, hasKeys, innerScene, normalizeGain, sourceTime, speedAt, valueAt, voicePitch, type Clip, type Project } from '@clipora/core';
+import { clipEnd, COMPOUND_DEPTH, hasKeys, innerScene, levelsLoudness, normalizeGain, sourceTime, speedAt, valueAt, voicePitch, type Clip, type Project } from '@clipora/core';
 import { needsStretch, stretchedFor } from './stretch';
-import { clipRms, denoised } from './cleanup';
+import { cleanedFor, clipRms } from './cleanup';
 import { buildVoice } from './voice';
 import { buildEqPan } from './equalizer';
 import { duckAmountFor, duckGainAt, duckGains } from './ducking';
@@ -67,7 +67,7 @@ export function scheduleAudio(
     if (c.muted || muted.has(c.trackId) || clipEnd(c) <= from || c.start >= until) continue;
     const raw = bufferFor(c);
     if (!raw) continue;
-    const buf = c.denoise ? denoised(raw, c.denoise) : raw;
+    const buf = cleanedFor(c, raw);
     const localStart = Math.max(0, from - c.start);
     const startAt = when + Math.max(0, c.start - from);
     const span = Math.min(c.duration, until - c.start) - localStart;
@@ -96,7 +96,7 @@ export function scheduleAudio(
       } else src.playbackRate.value = c.speed;
     }
     const g = ctx.createGain();
-    const level = c.normalize ? normalizeGain(clipRms(c, buf)) : 1;
+    const level = levelsLoudness(c) ? normalizeGain(clipRms(c, buf)) : 1;
     // Auto ducking: turned down while other clips speak.
     const amt = c.duck ? duckAmountFor(p, c, c.start + localStart, span, bufferFor) : null;
     const duck = amt ? duckGains(amt, c.duck!.db) : null;

@@ -4,7 +4,7 @@ import { createStore, useStore } from './createStore';
 import { edit, editor, toast } from './editor';
 import { clipSound } from '../media/library';
 import { bufferActivity } from '../engine/ducking';
-import { denoised } from '../engine/cleanup';
+import { cleanedFor } from '../engine/cleanup';
 
 interface SilenceState {
   minPause: number;
@@ -41,7 +41,7 @@ export function setSilenceOptions(o: Partial<Pick<SilenceState, 'minPause' | 'ke
 function soundOf(c: Clip): AudioBuffer | undefined {
   const raw = clipSound(c);
   if (!raw) return undefined;
-  return c.denoise ? denoised(raw, c.denoise) : raw;
+  return cleanedFor(c, raw);
 }
 
 /** The pauses in a clip's sound, as timeline ranges; null when the clip has no sound to read. */

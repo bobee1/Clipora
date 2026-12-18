@@ -1,4 +1,4 @@
-import { DEFAULT_DUCK_DB, DUCK_MAX_DB, DUCK_MIN_DB, VOICES, beatTimes, clipEnd, duckTriggers, setDuck, setMuted, setVoice, voiceById, type Clip, type VoiceId } from '@clipora/core';
+import { DEFAULT_DUCK_DB, DUCK_MAX_DB, DUCK_MIN_DB, ENHANCE_DEFAULT, VOICES, beatTimes, clipEnd, duckTriggers, setDuck, setMuted, setVoice, voiceById, type Clip, type VoiceId } from '@clipora/core';
 import { edit, useEditor } from '../state/editor';
 import { isSpeechSource } from '../engine/ducking';
 import { autoBeats, canSeparate, separateAudio, toggleBeatAtPlayhead } from '../state/audioActions';
@@ -63,6 +63,21 @@ export function SoundTools({ c, t }: { c: Clip; t: number }) {
   const pct = { toDisplay: (v: number) => v * 100, fromDisplay: (v: number) => v / 100, suffix: '%' };
   return (
     <>
+      <div className="insp-section" data-testid="enhance-voice">
+        <Switch
+          label="Enhance voice"
+          on={!!c.enhance}
+          set={(on) => edit(withClip(c.id, (cc) => (on ? (cc.enhance = ENHANCE_DEFAULT) : delete cc.enhance)))}
+        />
+        {c.enhance ? (
+          <>
+            <SliderField label="Enhance strength" value={c.enhance} min={0.05} max={1} step={0.05} {...pct} apply={(d, v) => withClip(c.id, (cc) => (cc.enhance = v))(d)} />
+            <p className="kf-hint">Clearer, steadier speech: rumble and boxiness out, words brought forward, levels evened{c.denoise ? '' : ', background noise turned down'}{c.normalize ? '' : ' and loudness set'}.</p>
+          </>
+        ) : (
+          <p className="kf-hint" style={{ marginBottom: 12 }}>Makes a voice recording sound clearer and more even in one step.</p>
+        )}
+      </div>
       <div className="insp-section">
         <Switch label="Normalize loudness" on={!!c.normalize} set={(on) => edit(withClip(c.id, (cc) => (on ? (cc.normalize = true) : delete cc.normalize)))} />
         <p className="kf-hint" style={{ marginBottom: 12 }}>Brings quiet or loud recordings to an even, standard level.</p>

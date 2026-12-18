@@ -2,7 +2,7 @@
  * Sound clean-up done ahead of playing: noise reduction (spectral gating with a noise print taken from the
  * quietest moments of the sound) and the loudness reading behind "Normalize loudness". Results are cached.
  */
-import { clipEnd, sourceTime, type Clip } from '@clipora/core';
+import { clipEnd, effectiveDenoise, enhanceChannels, sourceTime, type Clip } from '@clipora/core';
 
 const N = 1024;
 const HOP = 256;
@@ -133,6 +133,32 @@ export function denoised(buf: AudioBuffer, amount: number): AudioBuffer {
   if (m.size > 3) m.delete(m.keys().next().value!);
   m.set(a, out);
   return out;
+}
+
+const boosted = new WeakMap<AudioBuffer, Map<number, AudioBuffer>>();
+
+/** The sound with Enhance voice applied at a strength (rounded to 5% steps and cached). */
+export function enhanced(buf: AudioBuffer, strength: number): AudioBuffer {
+  const a = Math.round(Math.min(1, Math.max(0, strength)) * 20) / 20;
+  if (a <= 0) return buf;
+  let m = boosted.get(buf);
+  if (!m) boosted.set(buf, (m = new Map()));
+  const hit = m.get(a);
+  if (hit) return hit;
+  const chans = Array.from({ length: buf.numberOfChannels }, (_, ch) => buf.getChannelData(ch));
+  const done = enhanceChannels(chans, buf.sampleRate, a);
+  const out = new AudioBuffer({ length: buf.length, numberOfChannels: buf.numberOfChannels, sampleRate: buf.sampleRate });
+  done.forEach((d, ch) => out.copyToChannel(d as Float32Array<ArrayBuffer>, ch));
+  if (m.size > 3) m.delete(m.keys().next().value!);
+  m.set(a, out);
+  return out;
+}
+
+/** The clip's sound after its clean-up: noise reduction (its own or Enhance voice's), then Enhance voice. */
+export function cleanedFor(c: Clip, raw: AudioBuffer): AudioBuffer {
+  const dn = effectiveDenoise(c);
+  const b = dn ? denoised(raw, dn) : raw;
+  return c.enhance ? enhanced(b, c.enhance) : b;
 }
 
 const loud = new WeakMap<AudioBuffer, Map<string, number>>();

@@ -4,7 +4,7 @@
  */
 import { DUCK_HOP, duckAmount, duckGains, soundActivity, type Activity, type Clip, type Project } from '@clipora/core';
 import { clipSound, getMedia } from '../media/library';
-import { denoised } from './cleanup';
+import { cleanedFor } from './cleanup';
 
 const cache = new WeakMap<AudioBuffer, Activity>();
 
@@ -29,7 +29,7 @@ export const isSpeechSource = (c: Clip) => !getMedia(c.mediaId)?.asset.sfx;
 export function clipActivity(c: Clip, bufferFor: (c: Clip) => AudioBuffer | undefined): Activity | undefined {
   const raw = bufferFor(c);
   if (!raw) return undefined;
-  return bufferActivity(c.denoise ? denoised(raw, c.denoise) : raw);
+  return bufferActivity(cleanedFor(c, raw));
 }
 
 /**

@@ -62,7 +62,7 @@ export function attrGroupsOf(c: Clip): AttrGroup[] {
     mask: !!c.mask,
     chroma: !!c.chroma,
     look: !!c.retouch || !!c.relight || !!c.border,
-    audio: c.volume.value !== 1 || !!c.volume.keys?.length || c.fadeIn > 0 || c.fadeOut > 0 || !!c.voice || !!c.denoise || !!c.normalize || !!c.eq || !!c.pan,
+    audio: c.volume.value !== 1 || !!c.volume.keys?.length || c.fadeIn > 0 || c.fadeOut > 0 || !!c.voice || !!c.denoise || !!c.normalize || !!c.eq || !!c.pan || !!c.enhance,
     text: !!c.text,
   };
   return ATTR_GROUPS.map((g) => g.id).filter((g) => has[g] && canTakeAttr(c.kind, g));
@@ -154,6 +154,7 @@ export function pasteAttributes(src: Clip, dst: Clip, groups: AttrGroup[]): Attr
         set(dst, 'normalize', src.normalize);
         set(dst, 'eq', clone(src.eq));
         set(dst, 'pan', src.pan);
+        set(dst, 'enhance', src.enhance);
         break;
       case 'text':
         if (!src.text || !dst.text) continue;

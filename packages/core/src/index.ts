@@ -53,3 +53,4 @@ export * from './autoedit';
 export * from './equalizer';
 export * from './zip';
 export * from './projectfile';
+export * from './enhance';
