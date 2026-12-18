@@ -2,6 +2,7 @@ import type { Animated, AnimatedProp, Clip, ClipKind, Id, Marker, Project, Track
 import { keyIndexAt, scaleKeys, shiftKeys, splitAnimated } from './keyframes';
 import { newTrack } from './project';
 import { clone, uid } from './time';
+import { picRate } from './animated';
 import { ADJUST_KEYS, isAdjustKey, setAdjust } from './grade';
 import { MASK_KEYS, isMaskKey, maskDefault } from './mask';
 import { clampSpeed, curveAverage, curveIntegral, curveInverse, curveSpeedAt, sliceCurve, type SpeedCurve } from './speed';
@@ -292,6 +293,7 @@ export function trimClip(p: Project, id: Id, edge: 'start' | 'end', time: number
     const delta = t - c.start;
     if (Math.abs(delta) < EPS) return false;
     if (hasSource(c)) c.inPoint = Math.max(0, sourceTime(c, t));
+    else if (c.kind === 'image') c.inPoint = (c.inPoint || 0) + delta * picRate(c);
     if (c.speedCurve) setCurveKeepingTime(c, sliceCurve(c.speedCurve, delta / c.duration, 1));
     c.duration -= delta;
     if (!isMain) c.start = t;
@@ -320,6 +322,7 @@ export function splitClip(p: Project, id: Id, t: number): Clip | null {
   right.start = t;
   right.duration = clipEnd(c) - t;
   if (hasSource(c)) right.inPoint = sourceTime(c, t);
+  else if (c.kind === 'image') right.inPoint = (c.inPoint || 0) + local * picRate(c);
   if (c.speedCurve) {
     const a = local / c.duration;
     setCurveKeepingTime(right, sliceCurve(c.speedCurve, a, 1));

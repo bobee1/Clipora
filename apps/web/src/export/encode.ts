@@ -4,7 +4,7 @@ import { projectDuration, recommendedBitrate, sceneClips, sceneVisibleAt, source
 import { GifWriter } from './gif';
 import { renderFrame, type FrameSource, type Picture } from '../engine/compositor';
 import { scheduleAudio } from '../engine/audio';
-import { clipSound, getMedia, SAMPLE_RATE } from '../media/library';
+import { clipPicture, clipSound, getMedia, SAMPLE_RATE } from '../media/library';
 import { ReaderPool } from '../media/frames';
 
 export type VideoCodecId = 'h264' | 'hevc' | 'vp9' | 'av1';
@@ -438,10 +438,10 @@ class ExportSource implements FrameSource {
     return v;
   }
 
-  picture(clip: Clip): Picture | null {
+  picture(clip: Clip, t: number): Picture | null {
     const m = getMedia(clip.mediaId);
     if (!m) return null;
-    if (clip.kind === 'image') return m.image ? { el: m.image, w: m.image.width, h: m.image.height } : null;
+    if (clip.kind === 'image') return clipPicture(m, clip, t);
     const pic = this.pictures.get(clip.id);
     if (pic) return pic;
     const v = this.videos.get(clip.id);

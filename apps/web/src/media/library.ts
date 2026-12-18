@@ -1,4 +1,5 @@
-import { uid, type Clip, type MediaAsset, type MediaKind } from '@clipora/core';
+import { frameAt, picTime, uid, type Clip, type MediaAsset, type MediaKind } from '@clipora/core';
+import { animType, decodeAnimated, type AnimFrames } from './animated';
 import { bumpMedia } from '../state/editor';
 import { dropMatte, loadMatte } from '../engine/mattes';
 import { dropFaces, loadFaces } from '../engine/faces';
@@ -14,6 +15,8 @@ export interface RuntimeMedia {
   /** Loudness peaks, 100 per second, 0..1. */
   peaks?: Float32Array;
   image?: ImageBitmap;
+  /** Every frame of an animated picture (GIF, WebP, APNG); `image` is its first frame. */
+  anim?: AnimFrames;
   /** Film-strip sprite: frames side by side, each `frameW` x `frameH`. */
   strip?: { url: string; frames: number; frameW: number; frameH: number; times: number[] };
   /** Small poster for the asset panel. */
@@ -26,6 +29,22 @@ export interface RuntimeMedia {
 export const SAMPLE_RATE = 48000;
 
 const lib = new Map<string, RuntimeMedia>();
+/** Frames read while a new file was probed, handed to loadMedia so the file isn't read twice. */
+const probed = new Map<string, AnimFrames>();
+
+function closeAnim(m: RuntimeMedia): void {
+  if (m.anim) for (const f of m.anim.frames) f.close();
+  m.anim = undefined;
+}
+
+/** The picture an image clip shows at timeline time t: the right frame of an animated picture, else the still. */
+export function clipPicture(m: RuntimeMedia, clip: Clip, t: number): { el: ImageBitmap; w: number; h: number } | null {
+  if (m.anim && m.anim.frames.length) {
+    const f = m.anim.frames[frameAt(m.anim.times, picTime(clip, t, m.anim.duration))]!;
+    return { el: f, w: f.width, h: f.height };
+  }
+  return m.image ? { el: m.image, w: m.image.width, h: m.image.height } : null;
+}
 
 export function getMedia(id: string | undefined): RuntimeMedia | undefined {
   return id ? lib.get(id) : undefined;
@@ -55,6 +74,7 @@ export function clearLibrary(): void {
     if (m.strip) URL.revokeObjectURL(m.strip.url);
     if (m.proxy) URL.revokeObjectURL(m.proxy.url);
     m.image?.close();
+    closeAnim(m);
     dropMatte(m.asset.id);
     dropFaces(m.asset.id);
     dropMotion(m.asset.id);
@@ -70,6 +90,7 @@ export function removeFromLibrary(id: string): void {
   if (m.strip) URL.revokeObjectURL(m.strip.url);
   if (m.proxy) URL.revokeObjectURL(m.proxy.url);
   m.image?.close();
+  closeAnim(m);
   dropMatte(id);
   dropFaces(id);
   dropMotion(id);
@@ -201,7 +222,14 @@ export async function loadMedia(asset: MediaAsset, blob: Blob): Promise<RuntimeM
   }
   try {
     if (asset.kind === 'image') {
-      m.image = await createImageBitmap(blob);
+      const pending = probed.get(asset.id);
+      probed.delete(asset.id);
+      const anim = pending ?? (animType(asset.mime, asset.name) ? await decodeAnimated(blob, asset.mime, asset.name) : null);
+      if (anim) {
+        m.anim = anim;
+        if (!asset.anim) asset.anim = { frames: anim.frames.length, duration: anim.duration };
+      } else if (asset.anim) delete asset.anim;
+      m.image = await createImageBitmap(anim ? anim.frames[0]! : blob);
       m.poster = posterOf(m.image, m.image.width, m.image.height);
     } else if (asset.kind === 'video') {
       const v = document.createElement('video');
@@ -261,6 +289,11 @@ export async function probe(file: File): Promise<MediaAsset> {
       asset.width = bmp.width;
       asset.height = bmp.height;
       bmp.close();
+      const anim = await decodeAnimated(file, file.type, file.name);
+      if (anim) {
+        asset.anim = { frames: anim.frames.length, duration: anim.duration };
+        probed.set(asset.id, anim);
+      }
     } else if (kind === 'video') {
       const v = document.createElement('video');
       v.muted = true;

@@ -1,7 +1,7 @@
 import { FRAME_NUDGE } from '../export/encode';
 import { projectDuration, sceneClips, sceneSoon, sceneVisibleAt, sourceTime, speedAt, type Clip, type Project } from '@clipora/core';
 import { editor, getPlayhead, onPlayhead, setPlayhead } from '../state/editor';
-import { clipSound, getMedia } from '../media/library';
+import { clipPicture, clipSound, getMedia } from '../media/library';
 import { previewUrl } from '../media/proxy';
 import { renderFrame, type FrameSource, type Picture } from './compositor';
 import { scheduleAudio, type Scheduled } from './audio';
@@ -272,10 +272,10 @@ class Player {
   }
 
   readonly source: FrameSource = {
-    picture: (clip: Clip): Picture | null => {
+    picture: (clip: Clip, t: number): Picture | null => {
       const m = getMedia(clip.mediaId);
       if (!m) return null;
-      if (clip.kind === 'image') return m.image ? { el: m.image, w: m.image.width, h: m.image.height } : null;
+      if (clip.kind === 'image') return clipPicture(m, clip, t);
       const v = this.videos.get(clip.id);
       if (!v || v.readyState < 2) return null;
       return { el: v, w: v.videoWidth, h: v.videoHeight };

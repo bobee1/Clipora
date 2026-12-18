@@ -1,6 +1,7 @@
 import { BlendSection } from './BlendPanel';
 import { BubbleSection } from './BubblePanel';
 import { WordArtSection } from './WordArtPanel';
+import { AnimatedPicSection } from './AnimatedPicPanel';
 import { TabStrip } from './TabStrip';
 import {
   RATIO_LIST,
@@ -681,6 +682,7 @@ export function Inspector() {
             {clip.kind === 'video' && <MotionBlurSection key={'mb' + clip.id} c={clip} />}
             {clip.kind === 'video' && <QualitySection key={'q' + clip.id} c={clip} />}
             {(clip.kind === 'video' || clip.kind === 'image') && <ReframeSection key={clip.id} c={clip} />}
+            {clip.kind === 'image' && <AnimatedPicSection key={'ap' + clip.id} c={clip} />}
             {(clip.kind === 'image' || clip.kind === 'color' || clip.kind === 'text') && <DurationSection c={clip} />}
             <BackgroundSection c={clip} />
           </>

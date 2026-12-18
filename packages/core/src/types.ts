@@ -37,6 +37,8 @@ export interface MediaAsset {
   tts?: true;
   /** The video this file's sound was taken out of (Extract audio). */
   fromVideo?: Id;
+  /** An animated picture (GIF, WebP, APNG): its frame count and the length of one loop in seconds. */
+  anim?: { frames: number; duration: number };
   createdAt: number;
 }
 
@@ -325,6 +327,8 @@ export interface Clip {
   reversed?: { mediaId: Id; inPoint: number };
   /** Set on a still picture made with Freeze frame. */
   freeze?: true;
+  /** For an animated picture: play it once and hold the last frame instead of looping, and how fast it plays. */
+  picPlay?: { once?: true; rate?: number };
   /** Preset movements: in at the start, out at the end, combo over the whole clip, loop repeating (text). */
   anim?: ClipAnimations;
   /** Transition into the next clip on the main track, centred on the cut. */

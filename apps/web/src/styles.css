@@ -5389,3 +5389,4 @@ img.export-preview {
   margin-top: 10px;
   font-size: 11px;
 }
+.media-card .anim-badge { background: rgba(255, 79, 115, 0.9); color: #fff; }

@@ -48,3 +48,4 @@ export * from './wheels';
 export * from './blend';
 export * from './bubble';
 export * from './wordart';
+export * from './animated';

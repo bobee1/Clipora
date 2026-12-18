@@ -18,6 +18,7 @@ import {
   type Ratio,
   type TextStyle,
   toFrame,
+  mediaClipLength,
 } from '@clipora/core';
 import { createStore, useStore } from './createStore';
 import { closeAllCompounds, edit, editor, getPlayhead, loadProject, onProjectChange, rootProject, select, setPlayhead, toast } from './editor';
@@ -251,7 +252,7 @@ export function addMediaToTimeline(mediaId: string, at?: number, trackId?: strin
   const clip = createClip(kind, {
     name: a.name,
     mediaId,
-    duration: kind === 'image' ? 4 : a.duration,
+    duration: mediaClipLength(a),
   });
   edit((p) => {
     addClip(p, clip, { at: at ?? getPlayhead(), trackId });
@@ -281,7 +282,7 @@ export async function loadSampleProject(): Promise<void> {
     const music = assets.find((a) => a.kind === 'audio');
     edit((p) => {
       for (const a of assets.filter((x) => x.kind !== 'audio')) {
-        addClip(p, createClip(a.kind, { name: a.name, mediaId: a.id, duration: a.kind === 'image' ? 4 : a.duration }), {
+        addClip(p, createClip(a.kind, { name: a.name, mediaId: a.id, duration: mediaClipLength(a) }), {
           at: 1e9,
         });
       }

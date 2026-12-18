@@ -20,6 +20,7 @@ import {
   type Clip,
   type Project,
   toFrame,
+  mediaClipLength,
 } from '@clipora/core';
 import {
   beginGesture,
@@ -600,8 +601,8 @@ export function Timeline() {
       const assets = await importFiles([...e.dataTransfer.files]);
       let at = t;
       for (const a of assets) {
-        placePayload({ type: 'media', id: a.id, kind: a.kind, duration: a.kind === 'image' ? 4 : a.duration }, target, at);
-        at += a.kind === 'image' ? 4 : a.duration;
+        placePayload({ type: 'media', id: a.id, kind: a.kind, duration: mediaClipLength(a) }, target, at);
+        at += mediaClipLength(a);
       }
       return;
     }

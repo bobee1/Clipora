@@ -1,7 +1,7 @@
 import { TabStrip } from './TabStrip';
 import { RecordPanel } from './RecordPanel';
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { needsProxy, rgba, sceneClips, shortDuration } from '@clipora/core';
+import { needsProxy, rgba, sceneClips, shortDuration, mediaClipLength } from '@clipora/core';
 import { editor, useEditor, type AssetTab } from '../state/editor';
 import { addColor, addMediaToTimeline, addText, importFiles, loadSampleProject, removeMedia } from '../state/actions';
 import { allMedia, type RuntimeMedia } from '../media/library';
@@ -96,13 +96,22 @@ function ProxyBadge({ m }: { m: RuntimeMedia }) {
   return null;
 }
 
+/** The kind of animated picture, for its badge. */
+function animLabel(mime: string, name: string): string {
+  const t = (mime || '').toLowerCase();
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (t.includes('gif') || ext === 'gif') return 'GIF';
+  if (t.includes('webp') || ext === 'webp') return 'WebP';
+  return 'APNG';
+}
+
 function MediaCard({ m, used }: { m: RuntimeMedia; used: boolean }) {
   const a = m.asset;
   return (
     <div
       className="media-card"
       draggable
-      onDragStart={(e) => startDrag(e, { type: 'media', id: a.id, kind: a.kind, duration: a.kind === 'image' ? 4 : a.duration })}
+      onDragStart={(e) => startDrag(e, { type: 'media', id: a.id, kind: a.kind, duration: mediaClipLength(a) })}
       onDragEnd={endDrag}
       onDoubleClick={() => addMediaToTimeline(a.id)}
       title={`${a.name}\nDrag to the timeline, or press + to add at the playhead`}
@@ -111,6 +120,11 @@ function MediaCard({ m, used }: { m: RuntimeMedia; used: boolean }) {
         {!m.poster && (a.kind === 'audio' ? <IconAudio size={22} /> : <span className="spinner" />)}
       </div>
       {a.kind === 'video' && <span className="dur">{shortDuration(a.duration)}</span>}
+      {a.kind === 'image' && a.anim && (
+        <span className="dur anim-badge" data-testid="anim-badge" title={`Animated picture: ${a.anim.frames} frames, ${a.anim.duration.toFixed(2)} s a loop`}>
+          {animLabel(a.mime, a.name)} {shortDuration(a.anim.duration)}
+        </span>
+      )}
       {used && <span className="used">Added</span>}
       <ProxyBadge m={m} />
       <button className="add" aria-label={`Add ${a.name} to the timeline`} onClick={() => addMediaToTimeline(a.id)}>
