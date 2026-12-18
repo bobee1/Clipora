@@ -45,3 +45,4 @@ export * from './captions';
 export * from './beatsync';
 export * from './attributes';
 export * from './wheels';
+export * from './blend';

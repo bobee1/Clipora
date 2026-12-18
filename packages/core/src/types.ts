@@ -159,6 +159,26 @@ export interface TextStyle {
 export type TextCase = 'none' | 'upper' | 'lower' | 'title';
 
 /** effect, filter and adjust are layers: they change everything drawn below them on screen. */
+/** How a clip mixes with what is below it; the browser's own compositing names. Absent is normal. */
+export type BlendMode =
+  | 'normal'
+  | 'darken'
+  | 'multiply'
+  | 'color-burn'
+  | 'lighten'
+  | 'screen'
+  | 'color-dodge'
+  | 'lighter'
+  | 'overlay'
+  | 'soft-light'
+  | 'hard-light'
+  | 'difference'
+  | 'exclusion'
+  | 'hue'
+  | 'saturation'
+  | 'color'
+  | 'luminosity';
+
 export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'color' | 'sticker' | 'effect' | 'filter' | 'adjust' | 'compound';
 
 /** A compound clip's own small timeline: its tracks and clips, timed from its own zero. */
@@ -289,6 +309,8 @@ export interface Clip {
   curves?: Partial<Record<CurveChannel, CurvePoint[]>>;
   /** Colour wheels that change something: lift (shadows), gamma (midtones), gain (highlights) and offset (all). */
   wheels?: Partial<Record<WheelId, Wheel>>;
+  /** How the clip mixes with what is below it. Absent is normal. */
+  blend?: BlendMode;
   /** An imported colour lookup table from the project's luts, mixed in by intensity (0..1). */
   lut?: { id: Id; intensity: number };
   /** The part of the source picture that is kept. Video and pictures. */

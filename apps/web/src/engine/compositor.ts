@@ -1,4 +1,5 @@
 import {
+  blendOf,
   animAt,
   spokenRange,
   karaokeAt,
@@ -175,7 +176,28 @@ function drawBackground(ctx: Ctx2D, p: Project, t: number, W: number, H: number,
 }
 
 /** Draws one clip at timeline time t, with its transform and animation. */
+/**
+ * Draws one clip. A clip with a blend mode is drawn whole on its own full-frame layer first, then that layer is mixed
+ * onto the frame, so its outline, shadow and border blend as one picture rather than with each other.
+ */
 function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSource, k: number): void {
+  const mode = blendOf(clip);
+  if (!mode || isLayerKind(clip.kind)) return drawClipNow(ctx, p, clip, t, src, k);
+  const W = ctx.canvas.width;
+  const H = ctx.canvas.height;
+  const l = layer(11, W, H);
+  l.ctx.setTransform(ctx.getTransform());
+  drawClipNow(l.ctx, p, clip, t, src, k);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.filter = 'none';
+  ctx.globalCompositeOperation = mode;
+  ctx.drawImage(l.canvas as CanvasImageSource, 0, 0);
+  ctx.restore();
+}
+
+function drawClipNow(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSource, k: number): void {
   if (isLayerKind(clip.kind)) return;
   const raw =
     clip.kind === 'video' || clip.kind === 'image' ? src.picture(clip, t) : clip.kind === 'compound' ? compoundPicture(p, clip, t, src, k) : null;

@@ -1,4 +1,5 @@
 import { StrictMode } from 'react';
+import { blendPixel, type BlendMode } from '@clipora/core';
 import { drawTemplate, TEMPLATES } from './texttemplates/library';
 import { renderSfx, SFX } from './media/sfx';
 import { sfxState } from './state/sfxActions';
@@ -171,6 +172,8 @@ warmDownloads();
     });
     return cv.toDataURL('image/png');
   },
+  /** The reference maths for a blend mode, colours 0 to 1, for checking what the frame shows. */
+  blendPixel: (mode: BlendMode, b: [number, number, number], s: [number, number, number]) => blendPixel(mode, b, s),
   /** The whole project, with any open compound clip's edits written back: what saving and export use. */
   rootProject: () => rootProject(),
   /** Colours at points (shares of the frame) of a still made the way export makes frames, from the whole project. */

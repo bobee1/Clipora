@@ -1,3 +1,4 @@
+import { BlendSection } from './BlendPanel';
 import { TabStrip } from './TabStrip';
 import {
   RATIO_LIST,
@@ -669,6 +670,7 @@ export function Inspector() {
             )}
             <TrackedNote c={clip} />
             <TransformSection c={clip} t={t} />
+            <BlendSection c={clip} />
             {(clip.kind === 'video' || clip.kind === 'image') && <FrameSection c={clip} />}
             {clip.kind === 'video' && <ScenesSection key={'sc' + clip.id} c={clip} />}
             {clip.kind === 'video' && <StabilizeSection key={'st' + clip.id} c={clip} />}
@@ -684,6 +686,7 @@ export function Inspector() {
             <StickerSection c={clip} />
             <TrackedNote c={clip} />
             <TransformSection c={clip} t={t} />
+            <BlendSection c={clip} />
             <FrameSection c={clip} />
             <DurationSection c={clip} />
           </>
