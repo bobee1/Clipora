@@ -48,7 +48,7 @@ ok((await page.locator('.asset-tabs').evaluate(e => e.scrollLeft)) < 2, 'the lef
 await page.locator('.asset-tab.on').focus();
 await page.keyboard.press('End');
 await page.waitForTimeout(200);
-ok((await page.evaluate(() => window.__clipora.editor.get().assetTab)) === 'layout', 'End opens the last asset tab');
+ok((await page.evaluate(() => window.__clipora.editor.get().assetTab)) === 'brand', 'End opens the last asset tab');
 const lastBox = await page.locator('.asset-tab.on').boundingBox();
 const rowBox = await page.locator('.asset-tabs').boundingBox();
 ok(inside(lastBox, rowBox), 'and scrolls it fully into view');
@@ -57,7 +57,7 @@ await page.waitForTimeout(100);
 ok((await page.evaluate(() => window.__clipora.editor.get().assetTab)) === 'media', 'ArrowRight wraps round to the first tab');
 await page.keyboard.press('ArrowLeft');
 await page.waitForTimeout(100);
-ok((await page.evaluate(() => window.__clipora.editor.get().assetTab)) === 'layout', 'ArrowLeft goes back');
+ok((await page.evaluate(() => window.__clipora.editor.get().assetTab)) === 'brand', 'ArrowLeft goes back');
 // mouse wheel
 await page.keyboard.press('Home');
 await page.waitForTimeout(150);

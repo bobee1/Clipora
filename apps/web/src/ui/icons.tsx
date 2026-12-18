@@ -56,6 +56,12 @@ export const IconText = (p: P) => (
     <path d="M5 6h14M12 6v13M9 19h6" />
   </I>
 );
+export const IconBrand = (p: P) => (
+  <I {...p}>
+    <path d="M3.5 12.2V5a1.5 1.5 0 0 1 1.5-1.5h7.2l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-7.2 7.2a1.5 1.5 0 0 1-2.1 0z" />
+    <circle cx="8.3" cy="8.3" r="1.6" />
+  </I>
+);
 export const IconSticker = (p: P) => (
   <I {...p}>
     <path d="M20 12.5V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h5.5z" />

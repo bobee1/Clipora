@@ -2,6 +2,7 @@
 import { useRef } from 'react';
 import { TEXT_FONTS } from '../fonts';
 import { importFonts, myFamilies, removeFamily, useMyFonts } from '../state/fontActions';
+import { kitFonts, useBrand } from '../state/brandActions';
 
 export const FONT_ACCEPT = '.ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2';
 
@@ -9,6 +10,7 @@ export function FontField({ value, onChange }: { value: string; onChange: (famil
   const fonts = useMyFonts((s) => s.fonts);
   const ready = useMyFonts((s) => s.ready);
   const families = myFamilies(fonts);
+  const brandFonts = kitFonts(useBrand((s) => s.kit));
   const input = useRef<HTMLInputElement>(null);
   // Until your fonts have loaded, a font that isn't Clipora's isn't called missing.
   const known = !ready || TEXT_FONTS.includes(value) || families.includes(value);
@@ -27,6 +29,15 @@ export function FontField({ value, onChange }: { value: string; onChange: (famil
             <option value={value} disabled>
               {value} (not on this device)
             </option>
+          )}
+          {brandFonts.length > 0 && (
+            <optgroup label="Brand fonts">
+              {brandFonts.map((f) => (
+                <option key={'b-' + f} value={f} style={{ fontFamily: `"${f}"` }}>
+                  {f}
+                </option>
+              ))}
+            </optgroup>
           )}
           {families.length > 0 && (
             <optgroup label="Your fonts">

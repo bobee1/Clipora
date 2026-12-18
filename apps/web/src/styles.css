@@ -5638,3 +5638,167 @@ img.export-preview {
   padding: 8px 0 2px;
   background: #1c1d22;
 }
+
+/* ---------- Step 65: brand kit ---------- */
+.brand-kit .subhead {
+  margin-top: 16px;
+}
+.brand-kit .subhead:first-of-type {
+  margin-top: 6px;
+}
+.brand-note,
+.brand-hint {
+  font-size: 12px;
+  margin: 4px 0 8px;
+}
+.brand-colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 8px;
+}
+.brand-color,
+.brand-logo,
+.brand-style {
+  position: relative;
+}
+.brand-swatch {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  padding: 0;
+  cursor: pointer;
+}
+.brand-swatch:focus-visible,
+.brand-logo-face:focus-visible,
+.brand-style-face:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.brand-add {
+  position: relative;
+  background: var(--panel-2);
+  color: var(--text-2);
+  border-style: dashed;
+  overflow: hidden;
+}
+.brand-add input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.brand-x {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: var(--panel-3);
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1;
+  padding: 0;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.brand-color:hover .brand-x,
+.brand-logo:hover .brand-x,
+.brand-style:hover .brand-x,
+.brand-x:focus-visible {
+  opacity: 1;
+}
+.brand-hex,
+.brand-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.brand-hex .input {
+  flex: 1;
+  min-width: 0;
+}
+.brand-font {
+  margin-top: 6px;
+}
+.brand-font select {
+  width: 100%;
+}
+.brand-logos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.brand-logo-face {
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: repeating-conic-gradient(#2a2b31 0 25%, #202126 0 50%) 0 0 / 14px 14px;
+  cursor: pointer;
+}
+.brand-logo-face img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.brand-corners button {
+  font-size: 11px;
+}
+.brand-styles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.brand-style-face {
+  width: 100%;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  font-size: 17px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.brand-style-face span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brand-dots {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 2px;
+}
+.brand-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  padding: 0;
+  cursor: pointer;
+}
+.brand-dot:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+/* Ten tabs with the brand kit: no gap between them, so all still fit in the left panel. */
+.asset-tabs {
+  gap: 0;
+}

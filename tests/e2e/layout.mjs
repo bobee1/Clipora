@@ -62,7 +62,7 @@ ok(await tab.count() === 1, 'the left panel has a Layout tab');
 const panelBox = await page.locator('.asset-tabs').boundingBox();
 const first = await page.locator('.asset-tab').first().boundingBox();
 const last = await page.locator('.asset-tab').last().boundingBox();
-ok(first.x >= panelBox.x - 1 && last.x + last.width <= panelBox.x + panelBox.width + 1, 'all nine panel tabs fit without scrolling');
+ok(first.x >= panelBox.x - 1 && last.x + last.width <= panelBox.x + panelBox.width + 1, 'all ten panel tabs fit without scrolling');
 await tab.click();
 await wait();
 ok(await page.locator('.layout-tile').count() === 12, 'there are 12 split screen layouts');

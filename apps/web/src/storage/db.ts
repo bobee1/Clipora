@@ -3,7 +3,7 @@ import type { MediaAsset, Project } from '@clipora/core';
 /** Local storage for projects and their media, in the browser's IndexedDB. */
 
 const DB_NAME = 'clipora';
-const VERSION = 7;
+const VERSION = 8;
 
 export interface ProjectRecord {
   id: string;
@@ -87,6 +87,7 @@ function open(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('motion')) db.createObjectStore('motion', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('fonts')) db.createObjectStore('fonts', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('proxies')) db.createObjectStore('proxies', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('brand')) db.createObjectStore('brand', { keyPath: 'id' });
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -110,7 +111,7 @@ function wrap<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-async function store(name: 'projects' | 'media' | 'templates' | 'mattes' | 'faces' | 'motion' | 'fonts' | 'proxies', mode: IDBTransactionMode): Promise<IDBObjectStore> {
+async function store(name: 'projects' | 'media' | 'templates' | 'mattes' | 'faces' | 'motion' | 'fonts' | 'proxies' | 'brand', mode: IDBTransactionMode): Promise<IDBObjectStore> {
   const db = await open();
   return db.transaction(name, mode).objectStore(name);
 }
@@ -296,4 +297,40 @@ export async function putFont(rec: FontRecord): Promise<void> {
 
 export async function deleteFont(id: string): Promise<void> {
   await wrap((await store('fonts', 'readwrite')).delete(id));
+}
+
+/** The brand kit's settings (id 'kit') and its logos (ids starting 'logo:'), kept in this browser for every project. */
+export interface BrandKitRecord {
+  id: 'kit';
+  kit: unknown;
+}
+export interface BrandLogoRecord {
+  id: string;
+  name: string;
+  blob: Blob;
+  width: number;
+  height: number;
+  addedAt: number;
+}
+
+export async function getBrandKit(): Promise<unknown> {
+  const r = (await wrap((await store('brand', 'readonly')).get('kit'))) as BrandKitRecord | undefined;
+  return r?.kit;
+}
+
+export async function putBrandKit(kit: unknown): Promise<void> {
+  await wrap((await store('brand', 'readwrite')).put({ id: 'kit', kit }));
+}
+
+export async function listBrandLogos(): Promise<BrandLogoRecord[]> {
+  const all = (await wrap((await store('brand', 'readonly')).getAll())) as (BrandKitRecord | BrandLogoRecord)[];
+  return (all.filter((r) => r.id.startsWith('logo:')) as BrandLogoRecord[]).sort((a, b) => a.addedAt - b.addedAt);
+}
+
+export async function putBrandLogo(rec: BrandLogoRecord): Promise<void> {
+  await wrap((await store('brand', 'readwrite')).put(rec));
+}
+
+export async function deleteBrandLogo(id: string): Promise<void> {
+  await wrap((await store('brand', 'readwrite')).delete(id));
 }

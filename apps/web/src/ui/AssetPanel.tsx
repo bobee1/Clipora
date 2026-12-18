@@ -11,8 +11,10 @@ import { extractFromFiles, extractFromMedia, extractedFrom, videosWithSound } fr
 import { MusicLibrary } from './MusicPanel';
 import { StockLibrary } from './StockPanel';
 import { ShortsPanel } from './ShortsPanel';
+import { BrandTab } from './BrandPanel';
 import {
   IconAdjust,
+  IconBrand,
   IconAudio,
   IconEffects,
   IconFilter,
@@ -47,6 +49,7 @@ const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.E
   { id: 'filters', label: 'Filters', icon: IconFilter },
   { id: 'adjust', label: 'Adjust', icon: IconAdjust },
   { id: 'layout', label: 'Layout', icon: IconLayout },
+  { id: 'brand', label: 'Brand', icon: IconBrand },
 ];
 
 const COLORS = ['#000000', '#ffffff', '#ff4f73', '#ff9f43', '#ffd84a', '#3ccf91', '#2fb8ff', '#6c5ce7', '#1e2a44', '#3b2b2b', '#c8b9a6', '#7a7f87'];
@@ -464,6 +467,7 @@ export function AssetPanel() {
         {tab === 'filters' && <FiltersTab />}
         {tab === 'adjust' && <AdjustTab />}
         {tab === 'layout' && <LayoutTab />}
+        {tab === 'brand' && <BrandTab />}
         {def.step && <Soon tab={def} />}
       </div>
     </section>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Project } from '@clipora/core';
 import { beginGesture, edit, endGesture, gestureUpdate } from '../state/editor';
+import { useBrand } from '../state/brandActions';
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -170,6 +171,7 @@ export function ColorField({ label, value, apply }: { label: string; value: stri
         <span className="muted" style={{ font: '11px var(--mono)' }}>
           {value.toUpperCase()}
         </span>
+        <BrandSwatches label={label} pick={(c) => edit((d) => apply(d, c))} />
       </div>
     </div>
   );
@@ -228,5 +230,18 @@ export function PlainSlider(props: {
         <span className="plain-readout">{show(value)}</span>
       </div>
     </div>
+  );
+}
+
+/** The brand colours beside a colour picker: one click puts the colour in (one undo step). */
+export function BrandSwatches({ label, pick }: { label: string; pick: (c: string) => void }) {
+  const colors = useBrand((s) => s.kit.colors);
+  if (!colors.length) return null;
+  return (
+    <span className="brand-dots" role="group" aria-label={`Brand colours for ${label}`}>
+      {colors.slice(0, 8).map((c) => (
+        <button key={c} className="brand-dot" style={{ background: c }} aria-label={`${label}: brand colour ${c}`} title={c.toUpperCase()} onClick={() => pick(c)} />
+      ))}
+    </span>
   );
 }

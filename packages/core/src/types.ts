@@ -38,6 +38,8 @@ export interface MediaAsset {
   music?: string;
   /** Set when the file is a clip from the library: which one. */
   stock?: string;
+  /** Set when the picture is a logo from the brand kit: which one. */
+  brandLogo?: string;
   /** Speech made from text by Clipora. */
   tts?: true;
   /** The video this file's sound was taken out of (Extract audio). */

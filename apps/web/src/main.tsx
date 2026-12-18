@@ -1,3 +1,4 @@
+import { brandState, loadBrand } from './state/brandActions';
 import { StrictMode } from 'react';
 import { blendPixel, type BlendMode } from '@clipora/core';
 import { drawTemplate, TEMPLATES } from './texttemplates/library';
@@ -212,6 +213,7 @@ warmDownloads();
   stockDefs: () => STOCK.map((d) => ({ id: d.id, duration: d.duration, seamless: d.seamless, kind: d.kind })),
   stockFile: async (id: string) => (await makeStockFile(id)).size,
   shortsState: () => shortsJob.get(),
+  brandState: () => brandState(),
   /** Average colour of the cover picture, [r, g, b]. */
   coverMean: async () => {
     const p = editor.get().project;
@@ -322,6 +324,7 @@ warmDownloads();
 };
 
 void loadMyFonts();
+void loadBrand();
 startProxies();
 
 function meanRgb(src: CanvasImageSource, w: number, h: number): number[] {
