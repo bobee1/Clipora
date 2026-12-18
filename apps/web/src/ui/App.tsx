@@ -3,6 +3,7 @@ import { useApp } from '../state/actions';
 import { Home } from './Home';
 import { Editor } from './Editor';
 import { ConfirmHost, PromptHost } from './dialogs';
+import { ClipMenuHost, PasteAttributesHost } from './ClipMenu';
 
 function Toast() {
   const toast = useEditor((s) => s.toast);
@@ -33,6 +34,8 @@ export function App() {
       <Busy />
       <ConfirmHost />
       <PromptHost />
+      <ClipMenuHost />
+      <PasteAttributesHost />
     </>
   );
 }

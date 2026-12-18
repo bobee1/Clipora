@@ -43,3 +43,4 @@ export * from './proxy';
 export * from './guides';
 export * from './captions';
 export * from './beatsync';
+export * from './attributes';

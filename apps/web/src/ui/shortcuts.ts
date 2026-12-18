@@ -16,6 +16,7 @@ import {
 import { flipSelection, openCrop, rotateSelection } from '../state/frameActions';
 import { breakApartCompound, createCompound } from '../state/compoundActions';
 import { pickFiles } from './AssetPanel';
+import { copyAttributes, openPasteAttributes } from '../state/attributeActions';
 import { createStore, useStore } from '../state/createStore';
 
 /** Whether the shortcut sheet is open. */
@@ -107,6 +108,8 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'copy', group: 'Editing', label: 'Copy', keys: ['Mod+C'], run: () => void copySelection() },
   { id: 'cut', group: 'Editing', label: 'Cut', keys: ['Mod+X'], run: () => cutSelection() },
   { id: 'paste', group: 'Editing', label: 'Paste at the playhead', keys: ['Mod+V'], run: () => pasteClipboard() },
+  { id: 'copy-attrs', group: 'Editing', label: 'Copy attributes', keys: ['Mod+Alt+C'], run: () => void copyAttributes() },
+  { id: 'paste-attrs', group: 'Editing', label: 'Paste attributes onto the selection', keys: ['Mod+Alt+V'], run: () => openPasteAttributes() },
   { id: 'duplicate', group: 'Editing', label: 'Duplicate', keys: ['Mod+D'], run: () => duplicateSelection() },
   { id: 'select-all', group: 'Editing', label: 'Select all', keys: ['Mod+A'], run: () => selectAll() },
   { id: 'deselect', group: 'Editing', label: 'Clear the selection', keys: ['Escape'], run: () => select([]) },

@@ -1,3 +1,4 @@
+import { openClipMenu } from './ClipMenu';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   addClip,
@@ -799,6 +800,10 @@ export function Timeline() {
             }
           }}
           onDrop={(e) => void onDrop(e)}
+          onContextMenu={(e) => {
+            const el = (e.target as HTMLElement).closest('[data-clip]');
+            openClipMenu(e, el ? el.getAttribute('data-clip') : null);
+          }}
         >
           <div className="tl-canvas" style={{ width: contentW, height: contentH + RULER_H }}>
             <Ruler zoom={zoom} fps={project.fps} scrollLeft={view.left} width={view.width} onSeekStart={startSeek} />

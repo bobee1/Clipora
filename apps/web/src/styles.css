@@ -5049,3 +5049,42 @@ img.export-preview {
   line-height: 1.4;
   color: var(--text-3);
 }
+
+/* ---------- right-click menu on the timeline ---------- */
+.clip-menu {
+  min-width: 230px;
+  padding: 4px;
+}
+.clip-menu-group + .clip-menu-group {
+  border-top: 1px solid var(--line-2);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.clip-menu button {
+  justify-content: space-between;
+  height: 28px;
+  font-size: 12.5px;
+}
+.clip-menu button:disabled {
+  opacity: 0.4;
+  background: transparent;
+  cursor: default;
+}
+.clip-menu kbd {
+  font: 11px var(--mono);
+  color: var(--text-3, var(--text-2));
+}
+.paste-attrs-list {
+  display: grid;
+  gap: 9px;
+  margin: 4px 0 8px;
+}
+.paste-attrs-list .check-row {
+  font-size: 13px;
+  color: var(--text-1, inherit);
+}
+.paste-attrs-list .check-row.off {
+  opacity: 0.45;
+  cursor: default;
+}
+

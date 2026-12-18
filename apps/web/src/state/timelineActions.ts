@@ -42,6 +42,7 @@ interface Clipboard {
 let clipboard: Clipboard | null = null;
 const clipboardStore = createStore<{ has: boolean }>({ has: false });
 export const useHasClipboard = () => useStore(clipboardStore, (s) => s.has);
+export const hasClipboard = (): boolean => clipboardStore.get().has;
 
 function selectedClips(): Clip[] {
   const p = editor.get().project;
