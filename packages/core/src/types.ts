@@ -35,6 +35,8 @@ export interface MediaAsset {
   sfx?: string;
   /** Speech made from text by Clipora. */
   tts?: true;
+  /** The video this file's sound was taken out of (Extract audio). */
+  fromVideo?: Id;
   createdAt: number;
 }
 

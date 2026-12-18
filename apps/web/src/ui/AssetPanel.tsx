@@ -6,6 +6,7 @@ import { editor, useEditor, type AssetTab } from '../state/editor';
 import { addColor, addMediaToTimeline, addText, importFiles, loadSampleProject, removeMedia } from '../state/actions';
 import { allMedia, type RuntimeMedia } from '../media/library';
 import { useProxies } from '../media/proxy';
+import { extractFromFiles, extractFromMedia, extractedFrom, videosWithSound } from '../state/extractActions';
 import { sampleMusic } from '../media/samples';
 import {
   IconAdjust,
@@ -199,6 +200,47 @@ const AUDIO_NAV: { id: AudioNav; label: string }[] = [
 /** The Audio panel's section, kept while other panels are open. */
 let audioNav: AudioNav = 'yours';
 
+/** Extract audio: keep only the sound of a video, from a file on the device or a video already in the project. */
+function ExtractAudio() {
+  useEditor((s) => s.mediaVersion);
+  const vids = videosWithSound();
+  return (
+    <div className="extract-box" data-testid="extract-audio">
+      <div className="subhead">Extract audio</div>
+      <div className="extract-pick">
+        <button className="btn" onClick={() => pickFiles('video/*', (f) => void extractFromFiles(f))}>
+          <IconUpload size={16} /> From a video file
+        </button>
+        <span className="muted">Only the sound is added, the video isn't.</span>
+      </div>
+      {vids.length > 0 && (
+        <>
+          <div className="extract-label muted">From this project's videos</div>
+          {vids.map((v) => {
+            const done = extractedFrom(v.id);
+            return (
+              <div key={v.id} className="extract-row">
+                <span className="meta">
+                  <b>{v.name}</b>
+                  <span>{shortDuration(v.duration)}</span>
+                </span>
+                <button
+                  className="btn small"
+                  aria-label={done ? `The sound of ${v.name} is in Your audio` : `Extract the sound of ${v.name}`}
+                  disabled={!!done}
+                  onClick={() => void extractFromMedia(v.id)}
+                >
+                  {done ? 'Extracted' : 'Extract'}
+                </button>
+              </div>
+            );
+          })}
+        </>
+      )}
+    </div>
+  );
+}
+
 function AudioTab() {
   useEditor((s) => s.mediaVersion);
   const project = useEditor((s) => s.project);
@@ -224,6 +266,7 @@ function AudioTab() {
         ) : nav === 'yours' ? (
           <>
             <ImportBox accept="audio/*" label="Import audio" hint="Music, voice-over or sound effects." />
+            <ExtractAudio />
             {items.length === 0 && <p className="muted">No audio yet. Video clips keep their own sound.</p>}
             {items.map((m) => (
               <div
@@ -241,6 +284,7 @@ function AudioTab() {
                   <b>{m.asset.name}</b>
                   <span>
                     {shortDuration(m.asset.duration)}
+                    {m.asset.fromVideo ? ' · from a video' : ''}
                     {used.has(m.asset.id) ? ' · added' : ''}
                   </span>
                 </span>

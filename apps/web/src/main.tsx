@@ -13,6 +13,7 @@ import { app } from './state/actions';
 import { captionJob, captionsFromWords, speechProbe } from './state/speechActions';
 import { ttsJob, ttsPrefs } from './state/ttsActions';
 import { allMedia, getMedia } from './media/library';
+import { extractFromMedia } from './state/extractActions';
 import { player } from './engine/player';
 import { lastExportReading, mixProjectAudio, renderStill } from './export/encode';
 import { STICKERS } from './stickers/library';
@@ -91,6 +92,10 @@ warmDownloads();
   stepCount,
   /** A media file's playable address, for tests that read a file's own frames. */
   mediaUrl: (id: string) => getMedia(id)?.url,
+  /** Every imported file, for tests. */
+  media: () => allMedia().map((m) => ({ asset: m.asset })),
+  /** Extract audio from a project video. */
+  extractFromMedia,
   faceStats,
   /** Captions: the auto-caption job, and the step after the speech model, for tests that bring their own words. */
   captions: captionJob,

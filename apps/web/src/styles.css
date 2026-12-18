@@ -5154,3 +5154,53 @@ img.export-preview {
 .wheel .field {
   margin-top: 2px;
 }
+
+/* Extract audio (Audio panel) */
+.extract-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.extract-box .subhead {
+  margin: 0;
+}
+.extract-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.extract-pick .muted,
+.extract-label {
+  font-size: 11px;
+}
+.extract-label {
+  margin-top: 4px;
+}
+.extract-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.extract-row .meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+}
+.extract-row .meta b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.extract-row .meta span {
+  color: var(--text-2);
+  font-size: 11px;
+}

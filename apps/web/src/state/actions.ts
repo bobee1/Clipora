@@ -196,15 +196,19 @@ export async function duplicateProject(id: string): Promise<void> {
 
 let importing = 0;
 
-export async function importFiles(files: File[], opts: { addToTimeline?: boolean } = {}): Promise<MediaAsset[]> {
+export async function importFiles(
+  files: File[],
+  opts: { addToTimeline?: boolean; quiet?: boolean; busy?: string; tweak?: (a: MediaAsset, f: File) => void } = {},
+): Promise<MediaAsset[]> {
   const pid = editor.get().project.id;
   const out: MediaAsset[] = [];
   importing++;
-  app.set({ busy: files.length > 1 ? `Importing ${files.length} files` : 'Importing' });
+  app.set({ busy: opts.busy ?? (files.length > 1 ? `Importing ${files.length} files` : 'Importing') });
   try {
     for (const f of files) {
       try {
         const asset = await probe(f);
+        opts.tweak?.(asset, f);
         try {
           await db.putMedia(asset, f, pid);
         } catch {
@@ -221,7 +225,7 @@ export async function importFiles(files: File[], opts: { addToTimeline?: boolean
     if (!importing) app.set({ busy: null });
   }
   if (opts.addToTimeline) for (const a of out) addMediaToTimeline(a.id);
-  if (out.length) toast(out.length === 1 ? `Imported ${out[0]!.name}` : `Imported ${out.length} files`);
+  if (out.length && !opts.quiet) toast(out.length === 1 ? `Imported ${out[0]!.name}` : `Imported ${out.length} files`);
   return out;
 }
 
