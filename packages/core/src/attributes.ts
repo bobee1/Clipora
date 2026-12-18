@@ -19,7 +19,7 @@ export const ATTR_GROUPS: { id: AttrGroup; label: string }[] = [
   { id: 'mask', label: 'Mask' },
   { id: 'chroma', label: 'Chroma key' },
   { id: 'look', label: 'Retouch, relight and border' },
-  { id: 'audio', label: 'Volume, fades and voice' },
+  { id: 'audio', label: 'Volume, fades, voice and equalizer' },
   { id: 'text', label: 'Text style' },
 ];
 
@@ -62,7 +62,7 @@ export function attrGroupsOf(c: Clip): AttrGroup[] {
     mask: !!c.mask,
     chroma: !!c.chroma,
     look: !!c.retouch || !!c.relight || !!c.border,
-    audio: c.volume.value !== 1 || !!c.volume.keys?.length || c.fadeIn > 0 || c.fadeOut > 0 || !!c.voice || !!c.denoise || !!c.normalize,
+    audio: c.volume.value !== 1 || !!c.volume.keys?.length || c.fadeIn > 0 || c.fadeOut > 0 || !!c.voice || !!c.denoise || !!c.normalize || !!c.eq || !!c.pan,
     text: !!c.text,
   };
   return ATTR_GROUPS.map((g) => g.id).filter((g) => has[g] && canTakeAttr(c.kind, g));
@@ -152,6 +152,8 @@ export function pasteAttributes(src: Clip, dst: Clip, groups: AttrGroup[]): Attr
         set(dst, 'voice', clone(src.voice));
         set(dst, 'denoise', src.denoise);
         set(dst, 'normalize', src.normalize);
+        set(dst, 'eq', clone(src.eq));
+        set(dst, 'pan', src.pan);
         break;
       case 'text':
         if (!src.text || !dst.text) continue;

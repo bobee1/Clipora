@@ -2,6 +2,7 @@ import { clipEnd, COMPOUND_DEPTH, hasKeys, innerScene, normalizeGain, sourceTime
 import { needsStretch, stretchedFor } from './stretch';
 import { clipRms, denoised } from './cleanup';
 import { buildVoice } from './voice';
+import { buildEqPan } from './equalizer';
 import { duckAmountFor, duckGainAt, duckGains } from './ducking';
 
 /** Gain of a clip at clip-local time lt: its volume curve times its fades. */
@@ -112,16 +113,24 @@ export function scheduleAudio(
       g.gain.value = curve[0]!;
       g.gain.setValueCurveAtTime(curve, startAt, span);
     }
+    // Equalizer and balance sit between the volume and the voice effect.
+    const eq = buildEqPan(ctx, c);
+    const out = eq ? eq.output : g;
+    if (eq) g.connect(eq.input);
     if (c.voice) {
       const v = buildVoice(ctx, c.voice);
-      src.connect(g).connect(v.input);
+      src.connect(g);
+      out.connect(v.input);
       v.output.connect(dest);
       for (const o of v.sources) {
         o.start(startAt);
         o.stop(startAt + span + v.tail);
         nodes.push(o);
       }
-    } else src.connect(g).connect(dest);
+    } else {
+      src.connect(g);
+      out.connect(dest);
+    }
     src.start(startAt, offset);
     src.stop(startAt + span);
     nodes.push(src);

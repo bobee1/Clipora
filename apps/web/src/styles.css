@@ -5415,3 +5415,18 @@ img.export-preview {
 .auto-style.on { border-color: var(--accent, #ff4f73); box-shadow: 0 0 0 1px var(--accent, #ff4f73) inset; }
 .auto-sum { font-size: 12px; margin: 2px 0 0; }
 .auto-make { align-self: stretch; }
+
+/* Step 58: equalizer and balance */
+.eq-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.eq-preset { padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: inherit; font-size: 11.5px; cursor: pointer; }
+.eq-preset:hover { border-color: var(--accent); }
+.eq-preset.on { background: var(--accent); border-color: var(--accent); color: #0b0b0f; font-weight: 600; }
+.eq-curve { display: block; width: 100%; height: 84px; background: var(--panel-2); border-radius: 8px; margin-bottom: 10px; }
+.eq-curve .eq-grid { stroke: var(--line); stroke-width: 0.6; }
+.eq-curve .eq-zero { stroke: var(--line); stroke-width: 1.2; }
+.eq-curve .eq-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.eq-bands { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; margin-bottom: 6px; }
+.eq-band { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; }
+.eq-band input[type='range'] { writing-mode: vertical-lr; direction: rtl; width: 18px; height: 110px; margin: 0; accent-color: var(--accent); }
+.eq-band .eq-db { font-variant-numeric: tabular-nums; min-height: 12px; }
+.eq-band .eq-freq { opacity: 0.7; }

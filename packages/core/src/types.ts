@@ -5,6 +5,7 @@ import type { ClipMask, MaskKey } from './mask';
 import type { ClipChroma } from './chroma';
 import type { SpeedCurve } from './speed';
 import type { ClipVoice } from './audio';
+import type { ClipEq } from './equalizer';
 import type { ClipCutout } from './cutout';
 import type { ClipReframe } from './reframe';
 import type { ClipRetouch } from './retouch';
@@ -301,6 +302,10 @@ export interface Clip {
   autoBeats?: 1 | 2;
   /** A voice effect. */
   voice?: ClipVoice;
+  /** Equalizer: ten bands raised or lowered. */
+  eq?: ClipEq;
+  /** Left/right balance, -1 (all left) to 1 (all right); absent is centre. */
+  pan?: number;
   /** Noise reduction strength, 0 to 1; absent is off. */
   denoise?: number;
   /** Vocal isolation: the clip plays only its voice or only the rest, from copies of its sound made once. */

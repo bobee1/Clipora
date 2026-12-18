@@ -11,6 +11,7 @@ import { getMedia } from '../media/library';
 import { withClip } from './kf';
 import { canIsolate, isolate, splitVoice, stopVocals, useVocalsJob } from '../state/vocalsActions';
 import { IconBeat, IconSeparate } from './icons';
+import { EqSection } from './EqPanel';
 
 function Switch({ label, on, set, hideLabel }: { label: string; on: boolean; set: (on: boolean) => void; hideLabel?: boolean }) {
   return (
@@ -79,6 +80,7 @@ export function SoundTools({ c, t }: { c: Clip; t: number }) {
       <VocalsSection c={c} />
       <DuckSection c={c} />
       <SilenceSection key={'sil' + c.id} c={c} />
+      <EqSection c={c} />
       <div className="insp-section">
         <h4>
           <span className="h4-title">Voice changer</span>

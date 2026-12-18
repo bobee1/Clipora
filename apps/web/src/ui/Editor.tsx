@@ -17,12 +17,17 @@ import { currentDrag } from './dnd';
 
 const TL_KEY = 'clipora.timelineHeight';
 
-function isTyping(t: EventTarget | null): boolean {
+const SLIDER_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
+
+function isTyping(t: EventTarget | null, key = ''): boolean {
   const el = t as HTMLElement | null;
   if (!el?.closest) return false;
   if (el.closest('textarea,select,[contenteditable="true"]')) return true;
   const inp = el.closest('input') as HTMLInputElement | null;
-  return !!inp && !['range', 'checkbox', 'radio', 'button', 'color'].includes(inp.type);
+  if (!inp) return false;
+  // A focused slider keeps its own arrow keys; they don't move the playhead.
+  if (inp.type === 'range') return SLIDER_KEYS.has(key) && !inp.disabled;
+  return !['checkbox', 'radio', 'button', 'color'].includes(inp.type);
 }
 
 export function Editor() {
@@ -45,7 +50,7 @@ export function Editor() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (exporting || sheet || document.querySelector('.modal-back')) return;
-      if (isTyping(e.target)) return;
+      if (isTyping(e.target, e.key)) return;
       const sc = findShortcut(e);
       if (!sc) return;
       if (sc.id === 'export') startExport();
