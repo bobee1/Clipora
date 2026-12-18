@@ -1,4 +1,4 @@
-import { applyTextCase, bubbleBox, bubbleDef, bubblePath, rgba, type TextBubble, type TextStyle } from '@clipora/core';
+import { applyTextCase, bubbleBox, bubbleDef, bubblePath, extrudeSteps, gradientLine, rgba, type TextBubble, type TextStyle } from '@clipora/core';
 
 /** One letter placed on a curve, relative to the text's centre. */
 export interface Glyph {
@@ -265,6 +265,15 @@ function drawLetters(
   const m = Math.hypot(T.a, T.b) || 1;
   const toScreen = (vx: number, vy: number) => ({ x: T.a * vx + T.c * vy, y: T.b * vx + T.d * vy });
 
+  /** The letters' fill: the text colour, or a gradient across the text's own box. */
+  let paint: string | CanvasGradient = s.color;
+  if (s.fill && s.fill.stops.length >= 2) {
+    const g = gradientLine(s.fill.angle, Math.max(1, L.width - L.padX * 2), Math.max(1, L.height - L.padY * 2));
+    const cg = ctx.createLinearGradient(g.x0, g.y0, g.x1, g.y1);
+    s.fill.stops.forEach((c, i) => cg.addColorStop(i / (s.fill!.stops.length - 1), c));
+    paint = cg;
+  }
+
   const hasStroke = s.strokeWidth > 0;
   if (hasStroke) {
     ctx.lineJoin = 'round';
@@ -284,6 +293,7 @@ function drawLetters(
   }
 
   ctx.save();
+  let shadowLive = false;
   if (s.shadow && s.shadowOpacity > 0) {
     const a = (s.shadowAngle * Math.PI) / 180;
     ctx.shadowColor = rgba(s.shadowColor, s.shadowOpacity);
@@ -291,12 +301,44 @@ function drawLetters(
     ctx.shadowBlur = s.shadowBlur * px * m;
     ctx.shadowOffsetX = off.x;
     ctx.shadowOffsetY = off.y;
+    shadowLive = true;
+  }
+  // The shadow falls once, from the lowest layer drawn.
+  const shadowDone = () => {
+    if (shadowLive) ctx.shadowColor = 'transparent';
+    shadowLive = false;
+  };
+  const o2 = s.outline2 && s.outline2.width > 0 ? s.outline2 : null;
+  const outerWidth = (s.strokeWidth + (o2?.width ?? 0)) * k * 2;
+  if (s.extrude && s.extrude.depth > 0) {
+    // The 3D side: copies of the letters and their outlines, stepped out one pixel at a time, deepest first.
+    ctx.fillStyle = s.extrude.color;
+    ctx.strokeStyle = s.extrude.color;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = outerWidth;
+    for (const o of extrudeSteps(s.extrude, px)) {
+      ctx.save();
+      ctx.translate(o.x, o.y);
+      if (outerWidth > 0) pass('stroke');
+      pass('fill');
+      ctx.restore();
+      shadowDone();
+    }
+  }
+  if (o2) {
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = outerWidth;
+    ctx.strokeStyle = o2.color;
+    pass('stroke');
+    shadowDone();
   }
   if (hasStroke) {
+    ctx.lineWidth = s.strokeWidth * k * 2;
+    ctx.strokeStyle = s.strokeColor;
     pass('stroke');
-    ctx.shadowColor = 'transparent';
+    shadowDone();
   }
-  ctx.fillStyle = s.color;
+  ctx.fillStyle = paint;
   pass('fill');
   ctx.restore();
 
@@ -348,7 +390,7 @@ function drawLetters(
   }
 
   if (s.underline && !L.glyphs) {
-    ctx.fillStyle = s.color;
+    ctx.fillStyle = paint;
     let left3 = shown;
     L.lines.forEach((line, i) => {
       if (left3 <= 0) return;

@@ -5322,3 +5322,70 @@ img.export-preview {
   margin-top: 8px;
   font-size: 11px;
 }
+
+/* ---------- step 55: word art ---------- */
+.art-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.art-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px 5px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: #3a3c45;
+  color: var(--text-2);
+  font-size: 10.5px;
+  min-width: 0;
+}
+.art-tile:hover {
+  color: var(--text);
+  border-color: var(--text-3);
+}
+.art-tile.on {
+  color: var(--text);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+.art-tile svg {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+}
+.art-none {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  font-size: 20px;
+  color: var(--text-3);
+}
+.art-name {
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.art-part {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-2);
+}
+.art-head {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-bottom: 6px;
+}
+.art-part .seg {
+  margin-bottom: 8px;
+}
+.art-row {
+  margin: 4px 0 8px;
+}
+.art-hint {
+  margin-top: 10px;
+  font-size: 11px;
+}

@@ -156,6 +156,46 @@ export interface TextStyle {
   bubble?: TextBubble | null;
   /** Captions with a highlight: the colour fills each word as it's sung, and stays on the words already sung. */
   karaoke?: boolean;
+  /** A colour gradient across the letters in place of the one text colour; null or missing is solid. */
+  fill?: TextFill | null;
+  /** A second outline round the first one. */
+  outline2?: TextOutline2 | null;
+  /** A solid 3D side drawn out from the letters. */
+  extrude?: TextExtrude | null;
+  /** The word art style picked, with the look from before it so Remove can put that back. */
+  wordArt?: { id: string; was: WordArtLook } | null;
+}
+
+export interface TextFill {
+  /** Two or three colours, first to last along the angle. */
+  stops: string[];
+  /** Degrees: 0 runs left to right, 90 top to bottom. */
+  angle: number;
+}
+
+export interface TextOutline2 {
+  color: string;
+  /** Width in project pixels, outside the first outline. */
+  width: number;
+}
+
+export interface TextExtrude {
+  color: string;
+  /** How far the side reaches, as a share of the font size. */
+  depth: number;
+  /** Direction it reaches, degrees clockwise from the right (45 is down and right). */
+  angle: number;
+}
+
+export interface WordArtLook {
+  color: string;
+  strokeColor: string;
+  strokeWidth: number;
+  glow: number;
+  glowColor: string;
+  fill: TextFill | null;
+  outline2: TextOutline2 | null;
+  extrude: TextExtrude | null;
 }
 
 export type BubbleId = 'speech' | 'round' | 'thought' | 'shout' | 'box' | 'chat' | 'callout' | 'whisper' | 'pill' | 'tag' | 'note';

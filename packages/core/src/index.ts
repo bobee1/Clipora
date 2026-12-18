@@ -47,3 +47,4 @@ export * from './attributes';
 export * from './wheels';
 export * from './blend';
 export * from './bubble';
+export * from './wordart';
