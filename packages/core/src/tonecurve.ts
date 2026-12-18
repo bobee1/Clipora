@@ -1,3 +1,4 @@
+import { hasWheels, wheelsAt } from './wheels';
 import type { Clip, CurveChannel, CurvePoint } from './types';
 
 /**
@@ -164,18 +165,18 @@ export function removeCurvePoint(points: CurvePoint[], i: number): CurvePoint[] 
  * The table the shader reads: 256 RGBA texels, where red, green and blue hold each channel's result after the
  * luminance curve, and alpha is unused. Null when no curve changes anything.
  */
-export function curvesLut(c: Pick<Clip, 'curves'>): Uint8Array | null {
-  if (!hasCurves(c)) return null;
-  const m = curveTable(curveOf(c, 'master'));
-  const r = curveOf(c, 'red');
-  const g = curveOf(c, 'green');
-  const b = curveOf(c, 'blue');
+export function curvesLut(c: Pick<Clip, 'curves' | 'wheels'>): Uint8Array | null {
+  const wheels = hasWheels(c) ? c.wheels : undefined;
+  if (!hasCurves(c) && !wheels) return null;
+  const m = curveOf(c, 'master');
+  const chans = [curveOf(c, 'red'), curveOf(c, 'green'), curveOf(c, 'blue')];
   const out = new Uint8Array(256 * 4);
   for (let i = 0; i < 256; i++) {
-    const v = m[i]!;
-    out[i * 4] = Math.round(curveAt(r, v) * 255);
-    out[i * 4 + 1] = Math.round(curveAt(g, v) * 255);
-    out[i * 4 + 2] = Math.round(curveAt(b, v) * 255);
+    // The colour wheels come first, each channel on its own, then the luminance curve and each channel's curve.
+    for (let ch = 0 as 0 | 1 | 2; ch < 3; ch++) {
+      const x = wheels ? wheelsAt(wheels, ch, i / 255) : i / 255;
+      out[i * 4 + ch] = Math.round(curveAt(chans[ch]!, curveAt(m, x)) * 255);
+    }
     out[i * 4 + 3] = 255;
   }
   return out;

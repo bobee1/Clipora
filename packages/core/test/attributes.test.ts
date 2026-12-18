@@ -17,6 +17,7 @@ describe('copy and paste attributes', () => {
     const a = video(6), b = video(4);
     a.filter = { id: 'noir', intensity: { value: 0.5 } } as Clip['filter'];
     a.adjust = { exposure: { value: 0.3 } } as Clip['adjust'];
+    a.wheels = { gain: { x: 0.2, y: 0, l: 0.1 } };
     a.chroma = { color: '#00ff00', strength: 0.4, shadow: 0 } as unknown as Clip['chroma'];
     b.mediaId = 'm2';
     b.start = 10;
@@ -25,6 +26,8 @@ describe('copy and paste attributes', () => {
     expect(b.filter).toEqual(a.filter);
     expect(b.filter).not.toBe(a.filter);
     expect(b.adjust).toEqual({ exposure: { value: 0.3 } });
+    expect(b.wheels).toEqual({ gain: { x: 0.2, y: 0, l: 0.1 } });
+    expect(b.wheels).not.toBe(a.wheels);
     expect(b.chroma).toBeUndefined();
     expect([b.mediaId, b.start, b.duration]).toEqual(['m2', 10, 4]);
   });

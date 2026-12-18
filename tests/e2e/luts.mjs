@@ -96,7 +96,7 @@ await page.waitForTimeout(200);
 const sec = page.locator('[data-testid="lut-section"]');
 ok(await sec.count() === 1, 'the Adjust tab has a LUT section');
 const heads = await sec.evaluate((el) => [...el.parentElement.querySelectorAll(':scope > .grade-section > h4')].map((h) => h.textContent));
-ok(heads.indexOf('LUT') === heads.indexOf('Curves') + 1, `it comes right after Curves (${heads.join(', ')})`);
+ok(heads.indexOf('LUT') === heads.indexOf('Colour wheels') + 1, `it comes right after Colour wheels (${heads.join(', ')})`);
 ok(await page.locator('select[aria-label="LUT"]').inputValue() === '' && await page.locator('input[aria-label="LUT intensity"]').count() === 0, 'it starts on None, with no intensity slider');
 await sec.scrollIntoViewIfNeeded();
 

@@ -1,3 +1,4 @@
+import { hasWheels } from './wheels';
 import { valueAt } from './keyframes';
 import { textAppearance } from './project';
 import type { Animated, Clip, ClipAnimations, Transform } from './types';
@@ -12,7 +13,7 @@ export type AttrGroup = 'transform' | 'filter' | 'adjust' | 'animation' | 'mask'
 export const ATTR_GROUPS: { id: AttrGroup; label: string }[] = [
   { id: 'transform', label: 'Position, size and crop' },
   { id: 'filter', label: 'Filter and LUT' },
-  { id: 'adjust', label: 'Adjust, HSL and curves' },
+  { id: 'adjust', label: 'Adjust, HSL, curves and wheels' },
   { id: 'animation', label: 'Animations' },
   { id: 'mask', label: 'Mask' },
   { id: 'chroma', label: 'Chroma key' },
@@ -55,7 +56,7 @@ export function attrGroupsOf(c: Clip): AttrGroup[] {
   const has: Record<AttrGroup, boolean> = {
     transform: !isDefaultTransform(c.transform) || !!c.crop || !!c.flipH || !!c.flipV,
     filter: !!c.filter || !!c.lut,
-    adjust: !!(c.adjust && Object.keys(c.adjust).length) || !!(c.hsl && Object.keys(c.hsl).length) || !!(c.curves && Object.keys(c.curves).length),
+    adjust: !!(c.adjust && Object.keys(c.adjust).length) || !!(c.hsl && Object.keys(c.hsl).length) || !!(c.curves && Object.keys(c.curves).length) || hasWheels(c),
     animation: !!c.anim && Object.values(c.anim).some(Boolean),
     mask: !!c.mask,
     chroma: !!c.chroma,
@@ -124,6 +125,7 @@ export function pasteAttributes(src: Clip, dst: Clip, groups: AttrGroup[]): Attr
         set(dst, 'adjust', adj && Object.keys(adj).length ? (adj as Clip['adjust']) : undefined);
         set(dst, 'hsl', clone(src.hsl));
         set(dst, 'curves', clone(src.curves));
+        set(dst, 'wheels', clone(src.wheels));
         break;
       }
       case 'animation':

@@ -85,6 +85,15 @@ export type CurveChannel = 'master' | 'red' | 'green' | 'blue';
 /** A point on a colour curve: input and output, both 0..1. */
 export type CurvePoint = [number, number];
 
+/** The four colour wheels. */
+export type WheelId = 'lift' | 'gamma' | 'gain' | 'offset';
+/** One wheel: the colour push as a point in the unit circle (angle is the hue, distance how much), and its brightness, -1 to 1. */
+export interface Wheel {
+  x: number;
+  y: number;
+  l: number;
+}
+
 export type AnimatedProp = 'x' | 'y' | 'scale' | 'rotation' | 'opacity' | 'volume' | 'filter' | AdjustKey | MaskKey;
 
 export interface Transform {
@@ -276,6 +285,8 @@ export interface Clip {
   hsl?: Partial<Record<HslColor, HslAdjust>>;
   /** Colour curves that change something: luminance and each of red, green and blue. Video, pictures and adjustment layers. */
   curves?: Partial<Record<CurveChannel, CurvePoint[]>>;
+  /** Colour wheels that change something: lift (shadows), gamma (midtones), gain (highlights) and offset (all). */
+  wheels?: Partial<Record<WheelId, Wheel>>;
   /** An imported colour lookup table from the project's luts, mixed in by intensity (0..1). */
   lut?: { id: Id; intensity: number };
   /** The part of the source picture that is kept. Video and pictures. */

@@ -7,6 +7,7 @@ import {
   resetAdjust,
   resetHsl,
   resetCurves,
+  resetWheels,
   addLut,
   parseCube,
   removeLut,
@@ -110,6 +111,8 @@ export function adjustToAll(clipId: Id): void {
       else delete c.curves;
       if (src.lut) c.lut = { ...src.lut };
       else delete c.lut;
+      if (src.wheels) c.wheels = structuredClone(src.wheels);
+      else delete c.wheels;
       n++;
     }
   });
@@ -119,8 +122,9 @@ export function adjustToAll(clipId: Id): void {
 export function resetClipAdjust(clipId: Id): void {
   edit((d) => {
     const cc = clipById(d, clipId);
-    if (!cc || (!cc.adjust && !cc.hsl && !cc.curves && !cc.lut)) return false;
+    if (!cc || (!cc.adjust && !cc.hsl && !cc.curves && !cc.lut && !cc.wheels)) return false;
     resetAdjust(cc);
+    resetWheels(cc);
     resetHsl(cc);
     resetCurves(cc);
     setClipLut(cc, null);
