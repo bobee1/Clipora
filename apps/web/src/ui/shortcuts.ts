@@ -1,4 +1,4 @@
-import { projectDuration, moveClips } from '@clipora/core';
+import { projectDuration, moveClips, applyKeyChanges, assignKeys, keymapChanges, type Keymap } from '@clipora/core';
 import { edit, editor, getPlayhead, redo, select, toast, undo } from '../state/editor';
 import { addText, deleteSelection, duplicateSelection, importFiles, saveNow, selectAll, splitAtPlayhead } from '../state/actions';
 import { player } from '../engine/player';
@@ -206,6 +206,61 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'settings', group: 'Project', label: 'Settings', keys: ['Mod+,'], run: () => openSettings() },
 ];
 
+// ---------- your own keys ----------
+
+const KEYS_STORE = 'clipora.keys';
+/** The built-in keys of every shortcut that can be pressed (mouse actions aren't keys and can't be changed). */
+export const DEFAULT_KEYS: Keymap = Object.fromEntries(SHORTCUTS.filter((s) => !s.info).map((s) => [s.id, [...s.keys]]));
+
+/** Bumped whenever keys change, so lists and tooltips draw again. */
+export const keymapStore = createStore<{ version: number }>({ version: 0 });
+export const useKeymapVersion = () => useStore(keymapStore, (s) => s.version);
+
+export function currentKeymap(): Keymap {
+  return Object.fromEntries(SHORTCUTS.filter((s) => !s.info).map((s) => [s.id, [...s.keys]]));
+}
+
+function applyMap(map: Keymap) {
+  for (const s of SHORTCUTS) if (!s.info && map[s.id]) s.keys = [...map[s.id]!];
+  try {
+    const changes = keymapChanges(DEFAULT_KEYS, map);
+    if (Object.keys(changes).length) localStorage.setItem(KEYS_STORE, JSON.stringify(changes));
+    else localStorage.removeItem(KEYS_STORE);
+  } catch {
+    /* private mode: the keys last until the page closes */
+  }
+  keymapStore.set({ version: keymapStore.get().version + 1 });
+}
+
+/** Puts a shortcut on these keys, taking them off any other shortcut that had them. */
+export function setShortcutKeys(id: string, keys: string[]) {
+  applyMap(assignKeys(currentKeymap(), id, keys));
+}
+export function resetShortcut(id: string) {
+  if (DEFAULT_KEYS[id]) setShortcutKeys(id, DEFAULT_KEYS[id]!);
+}
+export function resetAllShortcuts() {
+  applyMap(DEFAULT_KEYS);
+}
+/** Whether a shortcut is on keys of the person's own choosing. */
+export function isChangedShortcut(id: string): boolean {
+  return id in keymapChanges(DEFAULT_KEYS, { [id]: shortcutById(id)?.keys ?? [] });
+}
+/** How many shortcuts are on keys of the person's own choosing. */
+export const changedShortcutCount = () => Object.keys(keymapChanges(DEFAULT_KEYS, currentKeymap())).length;
+
+function loadKeymap() {
+  let saved: unknown = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(KEYS_STORE) ?? 'null');
+  } catch {
+    saved = null;
+  }
+  const map = applyKeyChanges(DEFAULT_KEYS, saved);
+  for (const s of SHORTCUTS) if (!s.info && map[s.id]) s.keys = [...map[s.id]!];
+}
+if (typeof localStorage !== 'undefined') loadKeymap();
+
 // ---------- matching ----------
 
 /** The key a combo ends with, as KeyboardEvent.key gives it (lower case for letters). */
@@ -223,14 +278,28 @@ function parse(combo: string) {
 
 const KEY_ALIASES: Record<string, string> = { space: ' ', esc: 'escape' };
 
+const CODE_SYMBOLS: Record<string, string> = {
+  Equal: '=',
+  Minus: '-',
+  Slash: '/',
+  Comma: ',',
+  Period: '.',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Semicolon: ';',
+  Quote: "'",
+  Backquote: '`',
+  Backslash: '\\',
+};
+
 /** The physical letter or digit pressed, so Alt and Shift combos work on any layout. */
 function pressed(e: KeyboardEvent): string[] {
   const out = [e.key.toLowerCase()];
   if (/^Key[A-Z]$/.test(e.code)) out.push(e.code.slice(3).toLowerCase());
   if (/^Digit\d$/.test(e.code)) out.push(e.code.slice(5));
-  if (e.code === 'Equal') out.push('=');
-  if (e.code === 'Minus') out.push('-');
-  if (e.code === 'Slash') out.push('/');
+  if (/^Numpad\d$/.test(e.code)) out.push(e.code.slice(6));
+  const sym = CODE_SYMBOLS[e.code];
+  if (sym) out.push(sym);
   return out;
 }
 
@@ -277,5 +346,5 @@ export function shortcutById(id: string): Shortcut | undefined {
 /** "Split at the playhead (Ctrl+B)", for tooltips. */
 export function withKeys(label: string, id: string): string {
   const s = shortcutById(id);
-  return s ? `${label} (${keyCaps(s.keys[0]!).join(isMac ? '' : '+')})` : label;
+  return s && s.keys[0] ? `${label} (${keyCaps(s.keys[0]).join(isMac ? '' : '+')})` : label;
 }

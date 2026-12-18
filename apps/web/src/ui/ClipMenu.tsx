@@ -52,7 +52,7 @@ interface Item {
 const run = (id: string) => () => void shortcutById(id)?.run?.(new KeyboardEvent('keydown'));
 const keysOf = (id: string) => {
   const s = shortcutById(id);
-  return s ? keyCaps(s.keys[0]!).join(isMac ? '' : '+') : undefined;
+  return s && s.keys[0] ? keyCaps(s.keys[0]).join(isMac ? '' : '+') : undefined;
 };
 
 function clipItems(c: Clip, selected: Clip[]): Item[][] {

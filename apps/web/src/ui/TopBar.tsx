@@ -3,10 +3,11 @@ import { useEditor } from '../state/editor';
 import { closeProject, renameProject, useApp } from '../state/actions';
 import { Logo, IconBack, IconCheck, IconExport, IconKeyboard, IconPackage, IconSettings } from './icons';
 import { saveProjectFile } from '../state/projectFile';
-import { withKeys } from './shortcuts';
+import { useKeymapVersion, withKeys } from './shortcuts';
 import { openSettings } from './SettingsDialog';
 
 export function TopBar({ onExport, onShortcuts }: { onExport: () => void; onShortcuts: () => void }) {
+  useKeymapVersion(); // tooltips show the person's own keys
   const name = useEditor((s) => s.project.name);
   const storageOk = useApp((s) => s.storageOk);
   const [val, setVal] = useState(name);

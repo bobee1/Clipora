@@ -62,4 +62,5 @@ export * from './cover';
 export * from './brand';
 export * from './linkage';
 export * from './prefs';
+export * from './keymap';
 export * from './drafts';

@@ -5960,3 +5960,77 @@ img.export-preview {
   border-color: var(--accent);
   color: var(--accent);
 }
+
+/* ---------- step 70: your own keyboard shortcuts ---------- */
+.shortcut-sheet .modal-head .sc-edit-toggle {
+  margin-left: auto;
+  margin-right: 6px;
+}
+.shortcut-sheet .sc-edit-toggle.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.sc-edit-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+.shortcut-sheet.editing .sc-groups {
+  columns: 1;
+}
+.sc-group li {
+  flex-wrap: wrap;
+}
+.sc-group li .sc-label {
+  flex: 1 1 160px;
+}
+.sc-group li.own .sc-label::after {
+  content: '•';
+  color: var(--accent);
+  margin-left: 6px;
+}
+.sc-actions {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+}
+.sc-none {
+  color: var(--text-2);
+  font-size: 11.5px;
+}
+.sc-recording {
+  color: var(--accent);
+  font-weight: 600;
+  animation: sc-blink 1s ease-in-out infinite;
+}
+@keyframes sc-blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+.sc-problem,
+.sc-conflict {
+  flex-basis: 100%;
+  margin: 4px 0 2px;
+  font-size: 12px;
+}
+.sc-problem {
+  color: var(--danger, #ff6b6b);
+}
+.sc-conflict {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--text);
+}
+.sc-conflict span {
+  flex: 1 1 200px;
+}
+.shortcut-sheet.editing .sc-actions {
+  min-width: 128px;
+}

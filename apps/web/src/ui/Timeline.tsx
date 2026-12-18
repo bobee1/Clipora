@@ -64,7 +64,7 @@ import { canSeparate, separateAudio, soundClipAt, startVoiceover, toggleBeatAtPl
 import { getMedia, mediaDuration } from '../media/library';
 import { player } from '../engine/player';
 import { ClipView } from './ClipView';
-import { timelineCommands, withKeys } from './shortcuts';
+import { timelineCommands, useKeymapVersion, withKeys } from './shortcuts';
 import { currentDrag, endDrag, type DragPayload } from './dnd';
 import { applyTransition, cutsOf, nearestCut, selectTransition } from '../state/transitionActions';
 import { applyFilter } from '../state/gradeActions';
@@ -214,6 +214,7 @@ interface DragState {
 }
 
 export function Timeline() {
+  useKeymapVersion(); // tooltips show the person's own keys
   const project = useEditor((s) => s.project);
   const selection = useEditor((s) => s.selection);
   const zoom = useEditor((s) => s.zoom);

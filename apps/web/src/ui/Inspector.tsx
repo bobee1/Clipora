@@ -30,7 +30,7 @@ import {
 import { SpeechSource, TtsSection } from './TtsPanel';
 import { beginGesture, editor, edit, endGesture, getPlayhead, gestureUpdate, onPlayhead, toast, useEditor } from '../state/editor';
 import { deleteSelection } from '../state/actions';
-import { keyCaps, openShortcutSheet, shortcutById, withKeys } from './shortcuts';
+import { keyCaps, openShortcutSheet, shortcutById, useKeymapVersion, withKeys } from './shortcuts';
 import { CompoundSection } from './CompoundPanel';
 import { createCompound } from '../state/compoundActions';
 import { IconCompound } from './icons';
@@ -142,6 +142,7 @@ function KeyNav({ c, t, props, label }: { c: Clip; t: number; props: AnimatedPro
 }
 
 function ProjectPanel() {
+  useKeymapVersion(); // tooltips show the person's own keys
   const p = useEditor((s) => s.project);
   return (
     <>
@@ -198,7 +199,7 @@ function ProjectPanel() {
             const sc = shortcutById(id)!;
             return (
               <Fragment key={id}>
-                <span className="kbd">{keyCaps(sc.keys[0]!).join(' ')}</span> {sc.label}
+                <span className="kbd">{sc.keys[0] ? keyCaps(sc.keys[0]).join(' ') : '–'}</span> {sc.label}
               </Fragment>
             );
           })}
