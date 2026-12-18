@@ -5,6 +5,7 @@ import { clipPicture, clipSound, getMedia } from '../media/library';
 import { previewUrl } from '../media/proxy';
 import { renderFrame, type FrameSource, type Picture } from './compositor';
 import { scheduleAudio, type Scheduled } from './audio';
+import { getSkim, onSkim, setSkim } from '../state/skim';
 
 /**
  * Preview playback. One <video> element per video clip plays in sync with an AudioContext clock;
@@ -44,6 +45,9 @@ class Player {
 
   constructor() {
     onPlayhead(() => {
+      this.dirty = true;
+    });
+    onSkim(() => {
       this.dirty = true;
     });
     editor.subscribe(() => {
@@ -101,6 +105,7 @@ class Player {
     const d = projectDuration(p);
     if (d <= 0) return;
     if (getPlayhead() >= d - 1 / p.fps) setPlayhead(0);
+    setSkim(null);
     const ac = this.ensureAudio();
     void ac.resume();
     this.startT = getPlayhead();
@@ -296,6 +301,10 @@ class Player {
         t = d;
       } else setPlayhead(t);
       this.dirty = true;
+    } else {
+      // The preview axis: the frame under the pointer on the timeline, while the playhead stays where it is.
+      const k = getSkim();
+      if (k !== null) t = Math.min(k, Math.max(0, projectDuration(p) - 1 / p.fps));
     }
     this.syncVideos(p, t, s.playing);
     if (!this.dirty || !this.canvas || !this.ctx2d) return;

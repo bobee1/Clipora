@@ -18,6 +18,7 @@ import { breakApartCompound, createCompound } from '../state/compoundActions';
 import { pickFiles } from './AssetPanel';
 import { copyAttributes, openPasteAttributes } from '../state/attributeActions';
 import { createStore, useStore } from '../state/createStore';
+import { togglePreviewAxis } from '../state/skim';
 
 /** Whether the shortcut sheet is open. */
 export const sheetStore = createStore<{ open: boolean }>({ open: false });
@@ -146,6 +147,7 @@ export const SHORTCUTS: Shortcut[] = [
       toast(on ? 'Snapping on' : 'Snapping off', 1600);
     },
   },
+  { id: 'preview-axis', group: 'Timeline', label: 'Preview axis on or off', keys: ['S'], run: () => togglePreviewAxis() },
   {
     id: 'magnet',
     group: 'Timeline',

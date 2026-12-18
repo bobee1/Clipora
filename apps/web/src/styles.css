@@ -5802,3 +5802,15 @@ img.export-preview {
 .asset-tabs {
   gap: 0;
 }
+
+/* Step 67: preview axis */
+.skim-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.7) 0 4px, transparent 4px 7px);
+  pointer-events: none;
+  z-index: 5;
+}

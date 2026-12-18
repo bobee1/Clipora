@@ -57,6 +57,7 @@ import {
   useReverseJob,
 } from '../state/timelineActions';
 import { Markers } from './Markers';
+import { getSkim, onSkim, setSkim, togglePreviewAxis, useSkimOn } from '../state/skim';
 import { flipSelection, openCrop, rotateSelection } from '../state/frameActions';
 import { BeatSyncButton } from './BeatSync';
 import { canSeparate, separateAudio, soundClipAt, startVoiceover, toggleBeatAtPlayhead, useRec } from '../state/audioActions';
@@ -81,6 +82,7 @@ import {
   IconLock,
   IconMagnet,
   IconLink,
+  IconSkim,
   IconMute,
   IconRedo,
   IconSplit,
@@ -291,6 +293,36 @@ export function Timeline() {
   useEffect(() => {
     if (playheadRef.current) playheadRef.current.style.transform = `translateX(${getPlayhead() * zoom}px)`;
   }, [zoom]);
+
+  // ---------- preview axis ----------
+  const skimRef = useRef<HTMLDivElement>(null);
+  const skimOn = useSkimOn();
+  useEffect(() => {
+    const place = (t: number | null) => {
+      const el = skimRef.current;
+      if (!el) return;
+      if (t === null) {
+        el.style.display = 'none';
+        return;
+      }
+      el.style.display = 'block';
+      el.style.transform = `translateX(${t * editor.get().zoom}px)`;
+    };
+    place(getSkim());
+    return onSkim(place);
+  }, [zoom]);
+  useEffect(() => () => setSkim(null), []);
+  const onSkimMove = useCallback((e: React.PointerEvent) => {
+    if (!skimOn || e.pointerType === 'touch' || e.buttons !== 0 || editor.get().playing) return;
+    const p = editor.get().project;
+    const d = projectDuration(p);
+    if (d <= 0) return setSkim(null);
+    const el = scrollRef.current!;
+    const r = el.getBoundingClientRect();
+    const raw = (e.clientX - r.left + el.scrollLeft) / editor.get().zoom;
+    if (raw > d) return setSkim(null);
+    setSkim(Math.min(Math.floor(raw * p.fps + 1e-6) / p.fps, Math.max(0, d - 1 / p.fps)));
+  }, [skimOn]);
 
   const timeAtClientX = useCallback((clientX: number) => {
     const el = scrollRef.current!;
@@ -786,6 +818,15 @@ export function Timeline() {
           <IconLink />
         </button>
         <button
+          className={'icon-btn' + (skimOn ? ' on' : '')}
+          aria-pressed={skimOn}
+          aria-label="Preview axis"
+          title={withKeys(skimOn ? 'Preview axis on: point at the timeline to see that frame without moving the playhead' : 'Preview axis off: the preview shows the playhead only', 'preview-axis')}
+          onClick={togglePreviewAxis}
+        >
+          <IconSkim />
+        </button>
+        <button
           className={'icon-btn' + (snapping ? ' on' : '')}
           aria-pressed={snapping}
           aria-label="Snapping"
@@ -839,6 +880,9 @@ export function Timeline() {
             }
           }}
           onDrop={(e) => void onDrop(e)}
+          onPointerMove={onSkimMove}
+          onPointerLeave={() => setSkim(null)}
+          onPointerDownCapture={() => setSkim(null)}
           onContextMenu={(e) => {
             const el = (e.target as HTMLElement).closest('[data-clip]');
             openClipMenu(e, el ? el.getAttribute('data-clip') : null);
@@ -903,6 +947,7 @@ export function Timeline() {
                 </div>
               )}
             </div>
+            <div className="skim-line" ref={skimRef} data-testid="skim-line" style={{ height: contentH + RULER_H, display: 'none' }} />
             <div className="playhead" ref={playheadRef} style={{ left: 0, height: contentH + RULER_H }}>
               <div
                 className="knob"

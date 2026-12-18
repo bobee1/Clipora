@@ -153,6 +153,13 @@ export const IconLink = (p: P) => (
     <path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
   </I>
 );
+export const IconSkim = (p: P) => (
+  <I {...p}>
+    <rect x="3" y="5" width="18" height="10" rx="2" />
+    <path d="M12 3v18" strokeDasharray="2 2" />
+    <path d="M9 19l3 2 3-2" />
+  </I>
+);
 export const IconMagnet = (p: P) => (
   <I {...p}>
     <path d="M6 4v8a6 6 0 0 0 12 0V4" />
