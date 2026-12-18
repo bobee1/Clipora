@@ -34,7 +34,7 @@ await page.waitForFunction(() => !window.__clipora.app.get().busy, null, { timeo
 await wait(600);
 await page.click('.asset-tab:has-text("Media")');
 const navs = await page.$$eval('.asset-nav button', (b) => b.map((x) => x.textContent.trim()));
-ok(navs.join('|') === 'Your files|Library|Solid color|Record|Auto edit', `the Media panel has a Library section (${navs.join(', ')})`);
+ok(navs.join('|') === 'Your files|Library|Solid color|Record|Auto edit|Shorts', `the Media panel has a Library section (${navs.join(', ')})`);
 await page.click('.asset-nav button:has-text("Library")');
 const lib = page.locator('[data-testid=stock-library]');
 await lib.waitFor();

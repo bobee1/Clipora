@@ -10,6 +10,7 @@ import { useProxies } from '../media/proxy';
 import { extractFromFiles, extractFromMedia, extractedFrom, videosWithSound } from '../state/extractActions';
 import { MusicLibrary } from './MusicPanel';
 import { StockLibrary } from './StockPanel';
+import { ShortsPanel } from './ShortsPanel';
 import {
   IconAdjust,
   IconAudio,
@@ -141,7 +142,7 @@ function MediaTab() {
   useEditor((s) => s.mediaVersion);
   const project = useEditor((s) => s.project);
   const used = useMemo(() => new Set(sceneClips(project).map((x) => x.clip.mediaId)), [project]);
-  const [nav, setNav] = useState<'import' | 'library' | 'colors' | 'record' | 'auto'>('import');
+  const [nav, setNav] = useState<'import' | 'library' | 'colors' | 'record' | 'auto' | 'shorts'>('import');
   const items = allMedia().filter((m) => m.asset.kind !== 'audio' && !m.asset.derived);
   return (
     <div className="asset-body">
@@ -161,9 +162,14 @@ function MediaTab() {
         <button className={nav === 'auto' ? 'on' : ''} onClick={() => setNav('auto')}>
           Auto edit
         </button>
+        <button className={nav === 'shorts' ? 'on' : ''} onClick={() => setNav('shorts')}>
+          Shorts
+        </button>
       </nav>
       <div className="asset-content">
-        {nav === 'auto' ? (
+        {nav === 'shorts' ? (
+          <ShortsPanel />
+        ) : nav === 'auto' ? (
           <AutoEditPanel />
         ) : nav === 'library' ? (
           <StockLibrary />

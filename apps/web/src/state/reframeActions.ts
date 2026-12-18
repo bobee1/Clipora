@@ -95,3 +95,30 @@ export function removeReframe(clipId: string): void {
     return c ? clearReframe(c) : false;
   });
 }
+
+/**
+ * Where the subject is in part of a video file, from source time `from` to `to`, as a path in seconds from `from`
+ * (for a clip that starts there at normal speed). Used to reframe clips that are not on the timeline yet.
+ */
+export async function subjectPath(mediaId: string, from: number, to: number, done: (share: number) => void = () => {}, step = STEP): Promise<{ samples: SubjectSample[]; w: number; h: number } | null> {
+  const m = getMedia(mediaId);
+  if (!m) return null;
+  const finder = new SubjectFinder(mediaId, undefined);
+  const v = await openVideo(m.url);
+  try {
+    const times: number[] = [];
+    for (let t = 0; t < to - from - 1e-3; t += step) times.push(t);
+    times.push(to - from);
+    const samples: SubjectSample[] = [];
+    for (let i = 0; i < times.length; i++) {
+      const src = Math.min(Math.max(0, from + Math.min(times[i]!, to - from - 1e-3)), Math.max(0, v.duration - 0.001));
+      await seekExact(v, src);
+      const s = await finder.find(v, v.videoWidth, v.videoHeight, matteIndex(src, true));
+      samples.push({ t: times[i]!, x: s.x, y: s.y });
+      done((i + 1) / times.length);
+    }
+    return { samples, w: v.videoWidth, h: v.videoHeight };
+  } finally {
+    closeVideo(v);
+  }
+}

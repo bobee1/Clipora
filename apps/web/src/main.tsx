@@ -5,6 +5,7 @@ import { renderSfx, SFX } from './media/sfx';
 import { sfxState } from './state/sfxActions';
 import { musicState } from './state/musicActions';
 import { stockState } from './state/stockActions';
+import { shortsJob } from './state/shortsActions';
 import { drawStock, makeStockFile } from './media/stock';
 import { renderTrack } from './media/music';
 import { musicById, STOCK } from '@clipora/core';
@@ -15,13 +16,13 @@ import { loadFonts } from './fonts';
 import { requestPersistence } from './storage/db';
 import { warmDownloads } from './platform/downloads';
 import { editor, getPlayhead, rootProject } from './state/editor';
-import { app } from './state/actions';
+import { app, importFiles } from './state/actions';
 import { captionJob, captionsFromWords, speechProbe } from './state/speechActions';
 import { ttsJob, ttsPrefs } from './state/ttsActions';
 import { allMedia, getMedia } from './media/library';
 import { extractFromMedia } from './state/extractActions';
 import { player } from './engine/player';
-import { lastExportReading, mixProjectAudio, renderStill } from './export/encode';
+import { encodeMp4, lastExportReading, mixProjectAudio, renderStill } from './export/encode';
 import { STICKERS } from './stickers/library';
 import { drawSticker } from './stickers/render';
 import { cutoutJob } from './state/cutoutActions';
@@ -208,6 +209,53 @@ warmDownloads();
   stockState: () => stockState.get(),
   stockDefs: () => STOCK.map((d) => ({ id: d.id, duration: d.duration, seamless: d.seamless, kind: d.kind })),
   stockFile: async (id: string) => (await makeStockFile(id)).size,
+  shortsState: () => shortsJob.get(),
+  /**
+   * Makes and imports a long test video: a still, quiet scene, with loud moving parts in `hot` ([from, to] seconds)
+   * and a change of scene at each of `cuts`. Returns the new media id.
+   */
+  makeLongVideo: async (seconds: number, hot: [number, number][], cuts: number[] = []) => {
+    const W = 320, H = 180, FPS = 10, SR = 48000;
+    const isHot = (t: number) => hot.some(([a, b]) => t >= a && t < b);
+    const sceneOf = (t: number) => cuts.filter((c) => t >= c).length;
+    const audio = new AudioBuffer({ length: Math.round(seconds * SR), numberOfChannels: 2, sampleRate: SR });
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    for (let c = 0; c < 2; c++) {
+      const d = audio.getChannelData(c);
+      for (let i = 0; i < d.length; i++) {
+        const t = i / SR;
+        d[i] = isHot(t) ? 0.35 * Math.sin(2 * Math.PI * 220 * t) + 0.2 * rnd() : 0.004 * rnd();
+      }
+    }
+    const r = await encodeMp4({
+      width: W,
+      height: H,
+      fps: FPS,
+      frameCount: Math.round(seconds * FPS),
+      audio,
+      draw: (ctx, i) => {
+        const t = i / FPS;
+        const hue = (sceneOf(t) * 67) % 360;
+        ctx.fillStyle = `hsl(${hue} 35% 22%)`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = `hsl(${(hue + 180) % 360} 40% 45%)`;
+        ctx.fillRect(W * 0.1, H * 0.6, W * 0.3, H * 0.3);
+        if (isHot(t)) {
+          for (let k = 0; k < 4; k++) {
+            const x = W * (0.5 + 0.4 * Math.sin(t * (3 + k) + k));
+            const y = H * (0.5 + 0.35 * Math.cos(t * (4 + k) + k * 2));
+            ctx.fillStyle = `hsl(${(k * 90 + t * 120) % 360} 90% 60%)`;
+            ctx.beginPath();
+            ctx.arc(x, y, 22, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      },
+    });
+    const [a] = await importFiles([new File([r.blob], 'Long talk.mp4', { type: 'video/mp4' })], { quiet: true });
+    return a?.id ?? null;
+  },
   mediaCount: () => allMedia().length,
   mediaAsset: (id: string) => getMedia(id)?.asset,
   /** Every text template drawn at time `t`, as a contact sheet, for checking by eye. */

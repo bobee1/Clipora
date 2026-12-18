@@ -5476,3 +5476,53 @@ img.export-preview {
 .stock-name { display: flex; flex-direction: column; min-width: 0; flex: 1; font-size: 12px; line-height: 1.25; }
 .stock-name b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stock-name span { color: var(--muted, #9a9ca5); font-size: 11px; }
+
+/* Step 63: long video to shorts */
+.shorts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.shorts-follow {
+  margin-top: 2px;
+}
+.shorts-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.shorts-results .art-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.short-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--panel-3);
+}
+.short-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.short-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.short-acts {
+  display: flex;
+  gap: 6px;
+}
+.short-acts .btn {
+  flex: 1;
+}

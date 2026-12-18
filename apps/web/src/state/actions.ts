@@ -65,7 +65,7 @@ export function thumbnail(p: Project): string {
 }
 
 /** The same picture, with the JPEG made off the main thread so saving never stalls editing. */
-function thumbnailAsync(p: Project): Promise<string> {
+export function thumbnailAsync(p: Project): Promise<string> {
   return new Promise((resolve) => {
     try {
       drawThumb(p).toBlob(
