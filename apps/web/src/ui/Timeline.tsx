@@ -1,3 +1,4 @@
+import { clipLength, prefs } from '../state/prefs';
 import { openClipMenu } from './ClipMenu';
 import { useCoverPicture } from './CoverDialog';
 import { openCover } from '../state/coverActions';
@@ -23,7 +24,6 @@ import {
   type Clip,
   type Project,
   toFrame,
-  mediaClipLength,
 } from '@clipora/core';
 import {
   beginGesture,
@@ -652,8 +652,8 @@ export function Timeline() {
       const assets = await importFiles([...e.dataTransfer.files]);
       let at = t;
       for (const a of assets) {
-        placePayload({ type: 'media', id: a.id, kind: a.kind, duration: mediaClipLength(a) }, target, at);
-        at += mediaClipLength(a);
+        placePayload({ type: 'media', id: a.id, kind: a.kind, duration: clipLength(a) }, target, at);
+        at += clipLength(a);
       }
       return;
     }
@@ -699,9 +699,9 @@ export function Timeline() {
       if (!m) return;
       clip = createClip(payload.kind, { name: m.asset.name, mediaId: payload.id, duration: payload.duration });
     } else if (payload.type === 'text') {
-      clip = createClip('text', { name: payload.style.content?.split('\n')[0] ?? 'Text', text: payload.style, duration: 3 });
+      clip = createClip('text', { name: payload.style.content?.split('\n')[0] ?? 'Text', text: payload.style, duration: prefs().text });
     } else {
-      clip = createClip('color', { color: payload.color, duration: 3 });
+      clip = createClip('color', { color: payload.color, duration: prefs().text });
     }
     edit((d: Project) => {
       const kind = freeKindFor(clip.kind);

@@ -1,5 +1,5 @@
+import { prefs } from './prefs';
 import {
-  DEFAULT_TRANSITION_SECONDS,
   clipById,
   clipEnd,
   mainTrack,
@@ -82,7 +82,7 @@ export function applyTransition(id: string, aId?: Id): boolean {
   edit((d) => {
     const a = clipById(d, cut.a.id);
     if (!a) return false;
-    const dur = a.transition?.duration ?? DEFAULT_TRANSITION_SECONDS;
+    const dur = a.transition?.duration ?? prefs().transition;
     setTransition(a, { id, duration: Math.min(dur, maxTransitionSeconds(cut.a, cut.b)) });
   });
   selectTransition(cut.a.id);

@@ -1,3 +1,4 @@
+import { clipLength } from '../state/prefs';
 import { useEffect, useState } from 'react';
 import {
   BORDER_COLORS,
@@ -26,7 +27,6 @@ import {
   type PipSpot,
   type Project,
   type SizeOf,
-  mediaClipLength,
 } from '@clipora/core';
 import { edit, editor, getPlayhead, onPlayhead, toast, useEditor } from '../state/editor';
 import { allMedia, getMedia } from '../media/library';
@@ -190,7 +190,7 @@ export function LayoutTab() {
   const addAsPip = (mediaId: string) => {
     const a = getMedia(mediaId)?.asset;
     if (!a) return;
-    const clip = createClip(a.kind, { name: a.name, mediaId, duration: mediaClipLength(a) });
+    const clip = createClip(a.kind, { name: a.name, mediaId, duration: clipLength(a) });
     edit((d) => {
       addClip(d, clip, { at: getPlayhead(), toMain: false });
       applyPip(d, clip.id, { spot: 'tr', size: prefs.size, shape: prefs.shape }, mediaSize);

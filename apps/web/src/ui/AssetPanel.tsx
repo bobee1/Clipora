@@ -1,8 +1,9 @@
+import { clipLength } from '../state/prefs';
 import { TabStrip } from './TabStrip';
 import { AutoEditPanel } from './AutoEditPanel';
 import { RecordPanel } from './RecordPanel';
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { needsProxy, rgba, sceneClips, shortDuration, mediaClipLength } from '@clipora/core';
+import { needsProxy, rgba, sceneClips, shortDuration } from '@clipora/core';
 import { editor, useEditor, type AssetTab } from '../state/editor';
 import { addColor, addMediaToTimeline, addText, importFiles, loadSampleProject, removeMedia } from '../state/actions';
 import { allMedia, type RuntimeMedia } from '../media/library';
@@ -117,7 +118,7 @@ function MediaCard({ m, used }: { m: RuntimeMedia; used: boolean }) {
     <div
       className="media-card"
       draggable
-      onDragStart={(e) => startDrag(e, { type: 'media', id: a.id, kind: a.kind, duration: mediaClipLength(a) })}
+      onDragStart={(e) => startDrag(e, { type: 'media', id: a.id, kind: a.kind, duration: clipLength(a) })}
       onDragEnd={endDrag}
       onDoubleClick={() => addMediaToTimeline(a.id)}
       title={`${a.name}\nDrag to the timeline, or press + to add at the playhead`}

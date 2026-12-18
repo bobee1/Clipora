@@ -1,3 +1,4 @@
+import { prefs } from './prefs';
 import { addClip, addTrack, createClip, type Project } from '@clipora/core';
 import { createStore, useStore } from './createStore';
 import { edit, editor, getPlayhead } from './editor';
@@ -42,7 +43,7 @@ export function clearRecentStickers(): void {
 export function addSticker(id: string, at?: number, place: { trackId?: string; newTrack?: boolean } = {}): void {
   const def = stickerById(id);
   if (!def) return;
-  const clip = createClip('sticker', { name: def.name, sticker: { id }, duration: 3 });
+  const clip = createClip('sticker', { name: def.name, sticker: { id }, duration: prefs().text });
   edit((p: Project) => {
     const trackId = place.newTrack ? addTrack(p, 'overlay').id : place.trackId;
     addClip(p, clip, { at: at ?? getPlayhead(), trackId, toMain: false });

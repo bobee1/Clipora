@@ -1,10 +1,10 @@
+import { prefs } from './prefs';
 import {
   ADJUST_KEYS,
   AREA_PRESETS,
   defaultArea,
   tidyArea,
   type EffectArea,
-  DEFAULT_EFFECT_SECONDS,
   DEFAULT_FILTER_INTENSITY,
   addClip,
   clipById,
@@ -22,7 +22,7 @@ export type AdjustValues = Partial<Record<AdjustKey, number>>;
 
 /** Puts a layer clip on an effect track at time `at` (the playhead by default), selects it and shows its tab. */
 function addLayer(kind: Extract<ClipKind, 'effect' | 'filter' | 'adjust'>, init: Parameters<typeof createClip>[1], at?: number, trackId?: Id, tab?: string): Id {
-  const clip = createClip(kind, { duration: DEFAULT_EFFECT_SECONDS, ...init });
+  const clip = createClip(kind, { duration: prefs().effect, ...init });
   edit((p) => {
     addClip(p, clip, { at: at ?? getPlayhead(), trackId, toMain: false });
   }, [clip.id]);

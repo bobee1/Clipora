@@ -1,3 +1,4 @@
+import { prefs } from './prefs';
 import {
   addClip,
   addMarker,
@@ -210,10 +211,8 @@ function videoTarget(p: Project, t: number, needPlayhead: boolean): Clip | undef
   return under.find((c) => c.trackId === main) ?? under[0];
 }
 
-export const FREEZE_SECONDS = 3;
-
 /**
- * Inserts a 3-second still of the video frame under the playhead, splitting the clip there.
+ * Inserts a still (3 seconds unless the preferences say otherwise) of the video frame under the playhead, splitting the clip there.
  * Everything after it on the same track moves along.
  */
 export async function freezeFrame(): Promise<void> {
@@ -238,7 +237,7 @@ export async function freezeFrame(): Promise<void> {
   } finally {
     app.set({ busy: null });
   }
-  const still = createClip('image', { name: 'Freeze frame', mediaId: asset.id, duration: FREEZE_SECONDS });
+  const still = createClip('image', { name: 'Freeze frame', mediaId: asset.id, duration: prefs().freeze });
   still.freeze = true;
   edit((p) => {
     const c = clipById(p, c0.id);
@@ -264,14 +263,14 @@ export async function freezeFrame(): Promise<void> {
       addClip(p, still, { at: t, trackId: main });
     } else {
       const right = splitClip(p, c.id, t);
-      for (const o of p.clips) if (o.trackId === c.trackId && o.start >= t - 1e-6) o.start += FREEZE_SECONDS;
+      for (const o of p.clips) if (o.trackId === c.trackId && o.start >= t - 1e-6) o.start += still.duration;
       void right;
       p.clips.push(still);
       still.trackId = c.trackId;
       still.start = t;
     }
   }, [still.id]);
-  toast('Added a 3-second freeze frame');
+  toast(`Added a ${still.duration}-second freeze frame`);
 }
 
 /** A keyed property's value at local time lt, without importing the editor's keyframe helpers. */

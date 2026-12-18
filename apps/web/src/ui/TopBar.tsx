@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useEditor } from '../state/editor';
 import { closeProject, renameProject, useApp } from '../state/actions';
-import { Logo, IconBack, IconCheck, IconExport, IconKeyboard, IconPackage } from './icons';
+import { Logo, IconBack, IconCheck, IconExport, IconKeyboard, IconPackage, IconSettings } from './icons';
 import { saveProjectFile } from '../state/projectFile';
 import { withKeys } from './shortcuts';
+import { openSettings } from './SettingsDialog';
 
 export function TopBar({ onExport, onShortcuts }: { onExport: () => void; onShortcuts: () => void }) {
   const name = useEditor((s) => s.project.name);
@@ -48,6 +49,9 @@ export function TopBar({ onExport, onShortcuts }: { onExport: () => void; onShor
         onClick={() => void saveProjectFile()}
       >
         <IconPackage size={18} />
+      </button>
+      <button className="icon-btn" aria-label="Settings" title={withKeys('Settings', 'settings')} onClick={openSettings}>
+        <IconSettings size={18} />
       </button>
       <button className="icon-btn" aria-label="Keyboard shortcuts" title={withKeys('Keyboard shortcuts', 'sheet')} onClick={onShortcuts}>
         <IconKeyboard size={18} />

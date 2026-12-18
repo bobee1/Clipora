@@ -19,6 +19,7 @@ import { pickFiles } from './AssetPanel';
 import { copyAttributes, openPasteAttributes } from '../state/attributeActions';
 import { createStore, useStore } from '../state/createStore';
 import { togglePreviewAxis } from '../state/skim';
+import { openSettings } from './SettingsDialog';
 
 /** Whether the shortcut sheet is open. */
 export const sheetStore = createStore<{ open: boolean }>({ open: false });
@@ -202,6 +203,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'save', group: 'Project', label: 'Save now', keys: ['Mod+S'], run: () => void saveNow().then(() => toast('Saved in this browser')) },
   { id: 'export', group: 'Project', label: 'Export', keys: ['Mod+E'] },
   { id: 'sheet', group: 'Project', label: 'Keyboard shortcuts', keys: ['Mod+/', '?'] },
+  { id: 'settings', group: 'Project', label: 'Settings', keys: ['Mod+,'], run: () => openSettings() },
 ];
 
 // ---------- matching ----------

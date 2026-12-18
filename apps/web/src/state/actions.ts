@@ -1,3 +1,4 @@
+import { clipLength, prefs } from './prefs';
 import { coverSceneOf } from '../export/cover';
 import {
   addClip,
@@ -19,7 +20,6 @@ import {
   type Ratio,
   type TextStyle,
   toFrame,
-  mediaClipLength,
 } from '@clipora/core';
 import { createStore, useStore } from './createStore';
 import { closeAllCompounds, edit, editor, getPlayhead, loadProject, onProjectChange, rootProject, select, setPlayhead, toast } from './editor';
@@ -259,7 +259,7 @@ export function addMediaToTimeline(mediaId: string, at?: number, trackId?: strin
   const clip = createClip(kind, {
     name: a.name,
     mediaId,
-    duration: mediaClipLength(a),
+    duration: clipLength(a),
   });
   edit((p) => {
     addClip(p, clip, { at: at ?? getPlayhead(), trackId });
@@ -267,7 +267,7 @@ export function addMediaToTimeline(mediaId: string, at?: number, trackId?: strin
 }
 
 export function addText(style: Partial<TextStyle> = {}, at?: number): void {
-  const clip = createClip('text', { name: style.content?.split('\n')[0] || 'Text', text: style, duration: 3 });
+  const clip = createClip('text', { name: style.content?.split('\n')[0] || 'Text', text: style, duration: prefs().text });
   edit((p) => {
     addClip(p, clip, { at: at ?? getPlayhead(), toMain: false });
   }, [clip.id]);
@@ -275,7 +275,7 @@ export function addText(style: Partial<TextStyle> = {}, at?: number): void {
 }
 
 export function addColor(color: string, at?: number): void {
-  const clip = createClip('color', { color, name: 'Color', duration: 3 });
+  const clip = createClip('color', { color, name: 'Color', duration: prefs().text });
   edit((p) => {
     addClip(p, clip, { at: at ?? getPlayhead() });
   }, [clip.id]);
@@ -289,7 +289,7 @@ export async function loadSampleProject(): Promise<void> {
     const music = assets.find((a) => a.kind === 'audio');
     edit((p) => {
       for (const a of assets.filter((x) => x.kind !== 'audio')) {
-        addClip(p, createClip(a.kind, { name: a.name, mediaId: a.id, duration: mediaClipLength(a) }), {
+        addClip(p, createClip(a.kind, { name: a.name, mediaId: a.id, duration: clipLength(a) }), {
           at: 1e9,
         });
       }

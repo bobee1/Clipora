@@ -121,8 +121,10 @@ const listed = await page.evaluate(() => [...document.querySelectorAll('.asset-n
 void listed;
 
 // What plays is the drawing: the preview at 1.3 s into the clip looks like the clip drawn at 1.3 s.
+// A clip made just now can take a moment to open in the preview, so allow it a few seconds to show.
 await seek(au.start + 1.3);
-const shown = meanOf(await grab());
+let shown = meanOf(await grab());
+for (let i = 0; i < 16 && shown < 20; i++) { await wait(500); shown = meanOf(await grab()); }
 const drawn = (await page.evaluate(() => window.__clipora.stockFrame('aurora', 1.3))).mean;
 ok(Math.abs(shown - drawn) < 12, `the preview shows Aurora (brightness ${shown.toFixed(0)} against ${drawn.toFixed(0)} drawn)`);
 await page.locator('.player-frame').screenshot({ path: out + 'stock-aurora.png' });
