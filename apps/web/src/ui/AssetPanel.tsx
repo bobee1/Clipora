@@ -1,4 +1,5 @@
 import { TabStrip } from './TabStrip';
+import { AutoEditPanel } from './AutoEditPanel';
 import { RecordPanel } from './RecordPanel';
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { needsProxy, rgba, sceneClips, shortDuration, mediaClipLength } from '@clipora/core';
@@ -139,7 +140,7 @@ function MediaTab() {
   useEditor((s) => s.mediaVersion);
   const project = useEditor((s) => s.project);
   const used = useMemo(() => new Set(sceneClips(project).map((x) => x.clip.mediaId)), [project]);
-  const [nav, setNav] = useState<'import' | 'colors' | 'record'>('import');
+  const [nav, setNav] = useState<'import' | 'colors' | 'record' | 'auto'>('import');
   const items = allMedia().filter((m) => m.asset.kind !== 'audio' && !m.asset.derived);
   return (
     <div className="asset-body">
@@ -153,9 +154,14 @@ function MediaTab() {
         <button className={nav === 'record' ? 'on' : ''} onClick={() => setNav('record')}>
           Record
         </button>
+        <button className={nav === 'auto' ? 'on' : ''} onClick={() => setNav('auto')}>
+          Auto edit
+        </button>
       </nav>
       <div className="asset-content">
-        {nav === 'record' ? (
+        {nav === 'auto' ? (
+          <AutoEditPanel />
+        ) : nav === 'record' ? (
           <RecordPanel />
         ) : nav === 'import' ? (
           <>

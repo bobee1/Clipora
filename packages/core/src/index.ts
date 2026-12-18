@@ -49,3 +49,4 @@ export * from './blend';
 export * from './bubble';
 export * from './wordart';
 export * from './animated';
+export * from './autoedit';

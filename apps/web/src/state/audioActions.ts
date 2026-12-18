@@ -91,7 +91,19 @@ export function autoBeats(id: string, level: 1 | 2 | 0): void {
     toast(m?.audioState === 'loading' ? 'The sound is still loading. Try again in a moment.' : 'This clip has no sound to find beats in');
     return;
   }
-  const key = `${m.asset.id}:${level}`;
+  const all = mediaBeats(m.asset.id, level)!;
+  const from = c.inPoint;
+  const to = sourceTime(c, clipEnd(c));
+  const inside = all.filter((s) => s >= from && s <= to);
+  edit((d) => setAutoBeats(d, id, level, inside));
+  toast(inside.length ? `Found ${inside.length} beats` : 'No clear beats found in this clip');
+}
+
+/** Beats found in a media file's whole sound (cached), or undefined when its sound isn't decoded yet. */
+export function mediaBeats(mediaId: string, level: 1 | 2 = 1): number[] | undefined {
+  const m = getMedia(mediaId);
+  if (!m?.audio) return undefined;
+  const key = `${mediaId}:${level}`;
   let all = found.get(key);
   if (!all) {
     const b = m.audio;
@@ -103,11 +115,7 @@ export function autoBeats(id: string, level: 1 | 2 | 0): void {
     all = detectBeats(mono, b.sampleRate, level);
     found.set(key, all);
   }
-  const from = c.inPoint;
-  const to = sourceTime(c, clipEnd(c));
-  const inside = all.filter((s) => s >= from && s <= to);
-  edit((d) => setAutoBeats(d, id, level, inside));
-  toast(inside.length ? `Found ${inside.length} beats` : 'No clear beats found in this clip');
+  return all;
 }
 
 // ---------- voice-over ----------
