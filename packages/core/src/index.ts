@@ -51,3 +51,5 @@ export * from './wordart';
 export * from './animated';
 export * from './autoedit';
 export * from './equalizer';
+export * from './zip';
+export * from './projectfile';

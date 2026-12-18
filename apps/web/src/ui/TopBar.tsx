@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useEditor } from '../state/editor';
 import { closeProject, renameProject, useApp } from '../state/actions';
-import { Logo, IconBack, IconCheck, IconExport, IconKeyboard } from './icons';
+import { Logo, IconBack, IconCheck, IconExport, IconKeyboard, IconPackage } from './icons';
+import { saveProjectFile } from '../state/projectFile';
 import { withKeys } from './shortcuts';
 
 export function TopBar({ onExport, onShortcuts }: { onExport: () => void; onShortcuts: () => void }) {
@@ -40,6 +41,14 @@ export function TopBar({ onExport, onShortcuts }: { onExport: () => void; onShor
         )}
       </span>
       <div className="grow" />
+      <button
+        className="icon-btn"
+        aria-label="Save project file"
+        title="Save project file: the project and all its media in one .clipora file, to open on another computer"
+        onClick={() => void saveProjectFile()}
+      >
+        <IconPackage size={18} />
+      </button>
       <button className="icon-btn" aria-label="Keyboard shortcuts" title={withKeys('Keyboard shortcuts', 'sheet')} onClick={onShortcuts}>
         <IconKeyboard size={18} />
       </button>

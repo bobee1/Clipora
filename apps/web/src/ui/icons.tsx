@@ -270,6 +270,12 @@ export const IconCheck = (p: P) => (
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </I>
 );
+/** A project file: a box with a down arrow. */
+export const IconPackage = (p: P) => (
+  <I {...p}>
+    <path d="M4 8l8-4 8 4v8l-8 4-8-4z M4 8l8 4 8-4 M12 12v8" />
+  </I>
+);
 export const IconCloud = (p: P) => (
   <I {...p}>
     <path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z" />

@@ -3,7 +3,8 @@ import { RATIOS, type Ratio } from '@clipora/core';
 import * as db from '../storage/db';
 import { app, duplicateProject, loadSampleProject, newProject, openProject } from '../state/actions';
 import { toast } from '../state/editor';
-import { Logo, IconMore, IconPlus, IconSparkle, IconUpload } from './icons';
+import { Logo, IconMore, IconPackage, IconPlus, IconSparkle, IconUpload } from './icons';
+import { openProjectFile, saveProjectFile } from '../state/projectFile';
 import { RatioShape, usePopup } from './controls';
 import { confirmDialog } from './dialogs';
 import { TemplatesSection } from './Templates';
@@ -64,6 +65,18 @@ export function Home() {
     inp.click();
   };
 
+  const openFile = () => {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.clipora,.zip,application/zip';
+    inp.onchange = async () => {
+      const f = inp.files?.[0];
+      if (!f) return;
+      if ((await openProjectFile(f)) === null) refresh();
+    };
+    inp.click();
+  };
+
   return (
     <div className="home">
       <div className="home-top">
@@ -96,6 +109,15 @@ export function Home() {
               <span>
                 <b>Start from your files</b>
                 <span>Import video, photos and music straight onto a new timeline.</span>
+              </span>
+            </button>
+            <button className="side-card" onClick={openFile}>
+              <span className="side-icon">
+                <IconPackage size={20} />
+              </span>
+              <span>
+                <b>Open a project file</b>
+                <span>A .clipora file saved from Clipora on this or another computer.</span>
               </span>
             </button>
             <button className="side-card" onClick={() => void startSample()}>
@@ -169,6 +191,7 @@ export function Home() {
           >
             Make a copy
           </button>
+          <button onClick={() => (close(), void saveProjectFile(menu.id))}>Save project file</button>
           <button
             className="danger"
             onClick={async () => {

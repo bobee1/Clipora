@@ -145,6 +145,32 @@ export async function importFonts(files: File[]): Promise<string | null> {
   return first;
 }
 
+/**
+ * Adds fonts that came inside a project file, under the family names the project uses. A file this browser already
+ * keeps is skipped.
+ */
+export async function addFontRecords(recs: FontRecord[]): Promise<void> {
+  if (!recs.length) return;
+  await loadMyFonts();
+  let added = false;
+  for (const rec of recs) {
+    if (myFonts.get().fonts.some((f) => f.id === rec.id)) continue;
+    try {
+      await register(rec);
+    } catch {
+      continue;
+    }
+    try {
+      await putFont(rec);
+    } catch {
+      /* kept for this visit only */
+    }
+    myFonts.set({ fonts: [...myFonts.get().fonts, info(rec)] });
+    added = true;
+  }
+  if (added) redraw();
+}
+
 /** Removes every file of a family. Text set in it keeps the name and shows in Inter until the font is added again. */
 export async function removeFamily(family: string): Promise<void> {
   const gone = myFonts.get().fonts.filter((f) => f.family === family);

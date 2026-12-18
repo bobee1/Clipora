@@ -1,0 +1,159 @@
+/**
+ * Saving a project as one .clipora file (the project, its media, the fonts its text uses and saved analysis) and
+ * opening such a file as a new project in this browser.
+ */
+import {
+  MANIFEST_NAME,
+  buildZip,
+  fontFilePath,
+  makeManifest,
+  mediaFilePath,
+  projectFileName,
+  projectFontFamilies,
+  readManifest,
+  readZip,
+  uid,
+  zipEntryOk,
+  type PackedExtra,
+  type PackedFont,
+  type PackedMedia,
+} from '@clipora/core';
+import * as db from '../storage/db';
+import { app, openProject, saveNow } from './actions';
+import { editor, toast } from './editor';
+import { addFontRecords } from './fontActions';
+import { saveFile } from '../platform/downloads';
+
+/** Builds the .clipora file for a saved project. */
+export async function packProject(projectId: string, onProgress?: (f: number) => void): Promise<{ name: string; blob: Blob }> {
+  const rec = await db.getProject(projectId);
+  if (!rec) throw new Error('The project isn’t saved in this browser.');
+  const p = rec.project;
+  const files: { name: string; data: Blob | string }[] = [];
+  const media: PackedMedia[] = [];
+  const extras: PackedExtra[] = [];
+  const records = await db.mediaForProject(projectId);
+  for (const m of records) {
+    const file = mediaFilePath(m.asset);
+    media.push({ asset: m.asset, file });
+    files.push({ name: file, data: m.blob });
+    const matte = await db.getMatteRecord(m.id).catch(() => undefined);
+    if (matte) {
+      const { data, ...meta } = matte;
+      const mf = `extras/${file.slice(6)}.matte`;
+      extras.push({ kind: 'matte', mediaId: m.id, meta, file: mf });
+      files.push({ name: mf, data });
+    }
+    const faces = await db.getFaceRecord(m.id).catch(() => undefined);
+    if (faces) extras.push({ kind: 'faces', mediaId: m.id, meta: faces });
+    const motion = await db.getMotionRecord(m.id).catch(() => undefined);
+    if (motion) extras.push({ kind: 'motion', mediaId: m.id, meta: motion });
+  }
+  const families = new Set(projectFontFamilies(p));
+  const fonts: PackedFont[] = [];
+  for (const f of await db.listFonts().catch(() => [] as db.FontRecord[])) {
+    if (!families.has(f.family)) continue;
+    const file = fontFilePath(f);
+    fonts.push({ id: f.id, family: f.family, style: f.style, weight: f.weight, italic: f.italic, fileName: f.fileName, file });
+    files.push({ name: file, data: f.blob });
+  }
+  const manifest = { ...makeManifest(p, media, fonts, extras), thumb: rec.thumb || undefined };
+  const blob = await buildZip([{ name: MANIFEST_NAME, data: JSON.stringify(manifest) }, ...files], { onProgress });
+  return { name: projectFileName(p.name), blob };
+}
+
+/** Saves the open project (or one from the home screen) as a .clipora file. */
+export async function saveProjectFile(projectId = editor.get().project.id): Promise<void> {
+  const open = app.get().screen === 'editor' && editor.get().project.id === projectId;
+  app.set({ busy: 'Packing the project file' });
+  try {
+    if (open) await saveNow(true);
+    const { name, blob } = await packProject(projectId, (f) => app.set({ busy: `Packing the project file (${Math.round(f * 100)}%)` }));
+    app.set({ busy: null });
+    const r = await saveFile(name, blob);
+    if (r === 'saved' || r === 'downloaded') toast(`Saved ${name} (${sizeText(blob.size)}). Open it in Clipora on any computer.`, 5000);
+    else if (r === 'declined') toast('Saving was cancelled.');
+    else toast('This page couldn’t save the file just now. Try again in a moment.', 5000);
+  } catch (e) {
+    toast('Couldn’t pack the project: ' + ((e as Error).message || String(e)), 6000);
+  } finally {
+    app.set({ busy: null });
+  }
+}
+
+function sizeText(bytes: number): string {
+  return bytes > 1e6 ? (bytes / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1e3)) + ' KB';
+}
+
+/** Opens a .clipora file as a new project in this browser. Returns the new project's id, or null if it couldn't. */
+export async function openProjectFile(file: Blob): Promise<string | null> {
+  app.set({ busy: 'Opening the project file' });
+  try {
+    const entries = await readZip(file);
+    const byName = new Map(entries.map((e) => [e.name, e]));
+    const head = byName.get(MANIFEST_NAME);
+    if (!head) throw new Error('This isn’t a Clipora project file.');
+    let raw: unknown;
+    try {
+      raw = JSON.parse(await head.blob.text());
+    } catch {
+      throw new Error('The project inside this file is damaged.');
+    }
+    const r = readManifest(raw, new Set(byName.keys()));
+    if (!r.ok) throw new Error(r.why);
+    const { manifest, missing } = r;
+    // Check every file against its checksum before anything is kept.
+    const parts = [head, ...manifest.media.map((m) => byName.get(m.file)!), ...manifest.fonts.map((f) => byName.get(f.file)!)];
+    for (let i = 0; i < parts.length; i++) {
+      app.set({ busy: `Checking the project file (${Math.round(((i + 1) / parts.length) * 100)}%)` });
+      if (!(await zipEntryOk(parts[i]!))) throw new Error(`"${parts[i]!.name}" in this file is damaged. Copy the file again and try once more.`);
+    }
+    const p = manifest.project;
+    p.id = uid('p');
+    p.updatedAt = Date.now();
+    app.set({ busy: 'Opening the project file' });
+    for (const m of manifest.media) {
+      const e = byName.get(m.file)!;
+      await db.putMedia(m.asset, new Blob([e.blob], { type: m.asset.mime }), p.id);
+    }
+    for (const x of manifest.extras) {
+      try {
+        if (x.kind === 'matte' && x.file) {
+          if (!(await db.getMatteRecord(x.mediaId))) await db.putMatteRecord({ ...(x.meta as Omit<db.MatteRecord, 'data'>), id: x.mediaId, data: new Blob([byName.get(x.file)!.blob]) });
+        } else if (x.kind === 'faces') {
+          if (!(await db.getFaceRecord(x.mediaId))) await db.putFaceRecord({ ...(x.meta as db.FaceRecord), id: x.mediaId });
+        } else if (x.kind === 'motion') {
+          if (!(await db.getMotionRecord(x.mediaId))) await db.putMotionRecord({ ...(x.meta as db.MotionRecord), id: x.mediaId });
+        }
+      } catch {
+        /* saved analysis is only a shortcut; it is made again when needed */
+      }
+    }
+    await addFontRecords(
+      await Promise.all(
+        manifest.fonts.map(async (f) => ({
+          id: f.id,
+          family: f.family,
+          style: f.style,
+          weight: f.weight,
+          italic: f.italic,
+          fileName: f.fileName,
+          blob: new Blob([byName.get(f.file)!.blob]),
+          addedAt: Date.now(),
+        })),
+      ),
+    );
+    await db.putProject({ id: p.id, project: p, thumb: manifest.thumb ?? '', updatedAt: p.updatedAt });
+    app.set({ busy: null });
+    await openProject(p.id);
+    if (missing.length)
+      toast(`Opened ${p.name}, but ${missing.length === 1 ? `the file ${missing[0]} wasn’t` : `${missing.length} files weren’t`} in the project file. Use Replace on those clips.`, 8000);
+    else toast(`Opened ${p.name} from the project file`);
+    return p.id;
+  } catch (e) {
+    toast('Couldn’t open the project file: ' + ((e as Error).message || String(e)), 7000);
+    return null;
+  } finally {
+    app.set({ busy: null });
+  }
+}
