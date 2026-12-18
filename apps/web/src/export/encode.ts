@@ -5,6 +5,7 @@ import { GifWriter } from './gif';
 import { renderFrame, type FrameSource, type Picture } from '../engine/compositor';
 import { scheduleAudio } from '../engine/audio';
 import { clipSound, getMedia, SAMPLE_RATE } from '../media/library';
+import { ReaderPool } from '../media/frames';
 
 export type VideoCodecId = 'h264' | 'hevc' | 'vp9' | 'av1';
 export type Container = 'mp4' | 'webm';
@@ -372,20 +373,48 @@ export function seekExact(v: HTMLVideoElement, t: number): Promise<void> {
   });
 }
 
-/** Picture source for export: its own video elements, each seeked exactly before a frame is drawn. */
+/**
+ * Picture source for export. Each video clip's frames are read in order with WebCodecs, one decode per frame; a file
+ * the browser can't read that way falls back to its own video element, seeked exactly before each frame.
+ */
 class ExportSource implements FrameSource {
   private videos = new Map<string, HTMLVideoElement>();
+  private readers = new ReaderPool();
+  private pictures = new Map<string, Picture>();
+  /** Clips read with WebCodecs and clips that fell back to seeking, for checks. */
+  /** How the export read its video, and where its time went (milliseconds reading frames and drawing them). */
+  readonly stats = { decoded: 0, seeked: 0, readMs: 0, drawMs: 0, totalMs: 0 };
 
   async prepare(p: Project, t: number): Promise<void> {
     const jobs: Promise<void>[] = [];
+    this.pictures.clear();
     for (const sc of sceneClips(p)) {
       const c = sc.clip;
       if (c.kind !== 'video' || !sceneVisibleAt(sc, t)) continue;
-      const v = await this.video(c);
-      // Outside the clip (during a transition) the source may run out: hold its first or last frame.
-      if (v) jobs.push(seekExact(v, Math.max(0, Math.min(sourceTime(c, t) + FRAME_NUDGE, Math.max(0, v.duration - 0.001)))));
+      jobs.push(this.prepareClip(c, t));
     }
     await Promise.all(jobs);
+  }
+
+  private async prepareClip(c: Clip, t: number): Promise<void> {
+    const m = getMedia(c.mediaId);
+    if (!m) return;
+    const reader = await this.readers.get(c.id, m.blob);
+    // Outside the clip (during a transition) the source may run out: hold its first or last frame.
+    if (reader) {
+      const end = Math.max(0, reader.duration - 1e-3);
+      const pic = await reader.pictureAt(Math.max(0, Math.min(sourceTime(c, t) + FRAME_NUDGE, end)));
+      if (pic) {
+        this.pictures.set(c.id, pic);
+        this.stats.decoded++;
+        return;
+      }
+    }
+    const v = await this.video(c);
+    if (v) {
+      this.stats.seeked++;
+      await seekExact(v, Math.max(0, Math.min(sourceTime(c, t) + FRAME_NUDGE, Math.max(0, v.duration - 0.001))));
+    }
   }
 
   private async video(c: Clip): Promise<HTMLVideoElement | null> {
@@ -413,6 +442,8 @@ class ExportSource implements FrameSource {
     const m = getMedia(clip.mediaId);
     if (!m) return null;
     if (clip.kind === 'image') return m.image ? { el: m.image, w: m.image.width, h: m.image.height } : null;
+    const pic = this.pictures.get(clip.id);
+    if (pic) return pic;
     const v = this.videos.get(clip.id);
     if (!v || v.readyState < 2) return null;
     return { el: v, w: v.videoWidth, h: v.videoHeight };
@@ -424,8 +455,13 @@ class ExportSource implements FrameSource {
       v.load();
     }
     this.videos.clear();
+    this.pictures.clear();
+    void this.readers.close();
   }
 }
+
+/** How the last export read its video frames: frames decoded in order, and frames found by seeking (for checks). */
+export let lastExportReading = { decoded: 0, seeked: 0, readMs: 0, drawMs: 0, totalMs: 0 };
 
 export interface ExportOptions {
   width: number;
@@ -455,6 +491,8 @@ export async function exportProject(p: Project, o: ExportOptions): Promise<Encod
   }
   o.onStage?.('Rendering video');
   const src = new ExportSource();
+  lastExportReading = src.stats;
+  const started = performance.now();
   try {
     return await encodeVideo({
       width: o.width,
@@ -468,11 +506,16 @@ export async function exportProject(p: Project, o: ExportOptions): Promise<Encod
       onProgress: o.onProgress,
       isCancelled: o.isCancelled,
       draw: async (ctx, _i, t) => {
+        const a = performance.now();
         await src.prepare(p, t);
+        const b = performance.now();
         renderFrame(ctx, p, t, o.width, o.height, src);
+        src.stats.readMs += b - a;
+        src.stats.drawMs += performance.now() - b;
       },
     });
   } finally {
+    src.stats.totalMs = performance.now() - started;
     src.dispose();
   }
 }

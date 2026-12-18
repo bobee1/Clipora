@@ -36,7 +36,9 @@ export function Player() {
       const aw = r.width - 28;
       const ah = r.height - 28;
       const s = Math.min(aw / width, ah / height);
-      setBox({ w: Math.max(10, Math.floor(width * s)), h: Math.max(10, Math.floor(height * s)) });
+      const w = Math.max(10, Math.floor(width * s));
+      setBox({ w, h: Math.max(10, Math.floor(height * s)) });
+      player.setShownWidth(w);
       player.invalidate();
     };
     fit();

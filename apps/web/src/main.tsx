@@ -14,7 +14,7 @@ import { captionJob, captionsFromWords, speechProbe } from './state/speechAction
 import { ttsJob, ttsPrefs } from './state/ttsActions';
 import { allMedia, getMedia } from './media/library';
 import { player } from './engine/player';
-import { mixProjectAudio, renderStill } from './export/encode';
+import { lastExportReading, mixProjectAudio, renderStill } from './export/encode';
 import { STICKERS } from './stickers/library';
 import { drawSticker } from './stickers/render';
 import { cutoutJob } from './state/cutoutActions';
@@ -72,6 +72,7 @@ warmDownloads();
   deleteProxies,
   proxyReport,
   mediaProxy: (id: string) => getMedia(id)?.proxy,
+  exportReading: () => ({ ...lastExportReading }),
   /** Translate captions; `translator.run` can be swapped for a stand-in. */
   translator,
   translateCaptions,

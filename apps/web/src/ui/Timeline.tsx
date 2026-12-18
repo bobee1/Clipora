@@ -18,6 +18,7 @@ import {
   trimClip,
   type Clip,
   type Project,
+  toFrame,
 } from '@clipora/core';
 import {
   beginGesture,
@@ -340,8 +341,10 @@ export function Timeline() {
     e.preventDefault();
     const wasPlaying = editor.get().playing;
     player.pause();
-    player.seek(timeAtClientX(e.clientX));
-    const move = (ev: PointerEvent) => player.seek(timeAtClientX(ev.clientX));
+    // The playhead always rests on a whole frame, so a cut made there is frame-exact.
+    const at = (x: number) => toFrame(timeAtClientX(x), editor.get().project.fps);
+    player.seek(at(e.clientX));
+    const move = (ev: PointerEvent) => player.seek(at(ev.clientX));
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
@@ -387,7 +390,7 @@ export function Timeline() {
       setMarquee(null);
       if (!boxing) {
         player.pause();
-        player.seek(timeAtClientX(ev.clientX));
+        player.seek(toFrame(timeAtClientX(ev.clientX), editor.get().project.fps));
       }
     };
     window.addEventListener('pointermove', move);
@@ -396,6 +399,7 @@ export function Timeline() {
 
   // ---------- clip dragging and trimming ----------
   const snapThreshold = () => 8 / editor.get().zoom;
+  const onFrame = (t: number) => toFrame(t, editor.get().project.fps);
 
   const onClipPointerDown = useCallback(
     (e: React.PointerEvent, clip: Clip, part: 'body' | 'l' | 'r') => {
@@ -454,6 +458,8 @@ export function Timeline() {
               guide = b.to;
             }
           }
+          // Clips start on whole frames, so cuts and exports land exactly on a frame.
+          delta = Math.max(-d.origStart, onFrame(d.origStart + delta) - d.origStart);
           gestureUpdate((draft) => moveClips(draft, group, delta));
           editor.set({ snapGuide: guide });
         } else if (d.part === 'body') {
@@ -472,6 +478,7 @@ export function Timeline() {
               guide = b.to;
             }
           }
+          start = Math.max(0, onFrame(start));
           const target = targetAt(layoutRows(editor.get().project).rows, yAtClientY(ev.clientY));
           gestureUpdate((draft) => {
             const c = clipById(draft, d.id);
@@ -495,6 +502,7 @@ export function Timeline() {
             time = s.t;
             guide = s.to ?? null;
           }
+          time = onFrame(time);
           gestureUpdate((draft) => trimClip(draft, d.id, edge, time, mediaDuration));
           editor.set({ snapGuide: guide });
         }
@@ -511,7 +519,7 @@ export function Timeline() {
           // A click on one clip of a group picks just that clip.
           if (d.group) select([d.id]);
           // A plain click on a clip also moves the playhead there, as in most editors.
-          player.seek(timeAtClientX(ev.clientX));
+          player.seek(onFrame(timeAtClientX(ev.clientX)));
         }
       };
       const esc = (ev: KeyboardEvent) => {
@@ -537,7 +545,7 @@ export function Timeline() {
       const s = snap(t, snapPoints(editor.get().project, [], getPlayhead()), snapThreshold());
       t = s.t;
     }
-    return t;
+    return Math.max(0, onFrame(t));
   };
   const onDragOver = (e: React.DragEvent) => {
     const payload = currentDrag();

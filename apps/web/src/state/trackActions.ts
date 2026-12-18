@@ -28,7 +28,8 @@ import { createStore, useStore } from './createStore';
 import { edit, editor, getPlayhead, setPlayhead, toast } from './editor';
 import { getMedia } from '../media/library';
 import { closeVideo, openVideo } from '../media/derive';
-import { seekExact } from '../export/encode';
+import { FrameGrab } from '../media/frames';
+import type { Picture } from '../engine/compositor';
 import { clipBox } from '../engine/compositor';
 
 /** The box drawn on the tracked clip, in shares of the clip's own box: centre (-0.5 to 0.5) and size (0 to 1). */
@@ -132,14 +133,14 @@ function picSize(c: Clip): { w: number; h: number } | null {
 }
 
 const SIDE = 384;
-function grayFrame(v: HTMLVideoElement, ctx: OffscreenCanvasRenderingContext2D): Gray {
-  const k = SIDE / Math.max(v.videoWidth, v.videoHeight);
-  const w = Math.max(16, Math.round(v.videoWidth * k)), h = Math.max(16, Math.round(v.videoHeight * k));
+function grayFrame(pic: Picture, ctx: OffscreenCanvasRenderingContext2D): Gray {
+  const k = SIDE / Math.max(pic.w, pic.h);
+  const w = Math.max(16, Math.round(pic.w * k)), h = Math.max(16, Math.round(pic.h * k));
   if (ctx.canvas.width !== w || ctx.canvas.height !== h) {
     ctx.canvas.width = w;
     ctx.canvas.height = h;
   }
-  ctx.drawImage(v, 0, 0, w, h);
+  ctx.drawImage(pic.el, 0, 0, w, h);
   return grayFromRgba(ctx.getImageData(0, 0, w, h).data, w, h);
 }
 
@@ -198,11 +199,12 @@ export async function runTracking(): Promise<void> {
   }
   const samples: Sample[] = [];
   let lost = 0;
+  let grab: FrameGrab | null = null;
   try {
     const ctx = new OffscreenCanvas(16, 16).getContext('2d', { willReadFrequently: true })!;
     const at = (t: number) => Math.max(0, Math.min(sourceTime(src, t), v.duration - 0.001));
-    await seekExact(v, at(t0));
-    const g0 = grayFrame(v, ctx);
+    grab = await FrameGrab.open(m.blob, v);
+    const g0 = grayFrame(await grab.at(at(t0)), ctx);
     const first = { cx: centre.x * g0.w, cy: centre.y * g0.h, w: bw * g0.w, h: bh * g0.h };
     const fwd = [] as number[], back = [] as number[];
     for (let t = t0 + dt; t < until - eps; t += dt) fwd.push(t);
@@ -221,8 +223,7 @@ export async function runTracking(): Promise<void> {
       const tr = dir === fwd ? st : startTrack(g0, first);
       for (const t of dir) {
         if (stop) break;
-        await seekExact(v, at(t));
-        const g = grayFrame(v, ctx);
+        const g = grayFrame(await grab.at(at(t)), ctx);
         const r = trackNext(tr, g);
         if (r.score < 0.4) lost++;
         samples.push({ t, x: r.cx / g.w, y: r.cy / g.h, s: r.s, ok: r.score >= 0.4 });
@@ -234,6 +235,7 @@ export async function runTracking(): Promise<void> {
     toast('Tracking stopped: ' + (e as Error).message, 5000);
     return;
   } finally {
+    grab?.close();
     closeVideo(v);
     trackJob.set({ phase: 'idle', progress: 0, clipId: null });
   }

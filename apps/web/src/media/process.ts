@@ -7,6 +7,7 @@ import { applyGain, blockFlow, deflickerGains, denoiseFrame, enhanceFrame, frame
 import { canExport, Cancelled, encodeMp4, seekExact } from '../export/encode';
 import { getMedia, SAMPLE_RATE } from './library';
 import { closeVideo, openVideo } from './derive';
+import { FrameGrab } from './frames';
 import { blurFrame, motionOnGpu, tweenFrames } from '../engine/flowGl';
 
 /** Long side of the grey pictures motion is measured on. */
@@ -83,7 +84,7 @@ interface Frame {
 }
 
 /** Reads source frames by number, keeping the last few, and measures motion between them. */
-class FrameReader {
+class SourceFrames {
   private frames = new Map<number, Frame>();
   private flows = new Map<string, FlowField>();
   readonly last: number;
@@ -93,6 +94,7 @@ class FrameReader {
 
   constructor(
     private v: HTMLVideoElement,
+    private grab: FrameGrab,
     readonly fps: number,
     readonly w: number,
     readonly h: number,
@@ -108,9 +110,9 @@ class FrameReader {
     k = Math.max(0, Math.min(this.last, k));
     const have = this.frames.get(k);
     if (have) return have;
-    await seekExact(this.v, Math.min((k + 0.5) / this.fps, Math.max(0, this.v.duration - 0.001)));
+    const src = await this.grab.at(Math.min((k + 0.5) / this.fps, Math.max(0, this.v.duration - 0.001)));
     const pic = new OffscreenCanvas(this.w, this.h);
-    pic.getContext('2d')!.drawImage(this.v, 0, 0, this.w, this.h);
+    pic.getContext('2d')!.drawImage(src.el, 0, 0, this.w, this.h);
     this.grayCtx.drawImage(pic, 0, 0, this.gw, this.gh);
     const gray = grayFromRgba(this.grayCtx.getImageData(0, 0, this.gw, this.gh).data, this.gw, this.gh);
     const f = { pic, gray };
@@ -165,6 +167,7 @@ export async function processVideo(
   if ((o.smooth === 'flow' || o.blur) && !motionOnGpu()) throw new Error('This needs WebGL2, which this browser has turned off');
   const sound = await soundOf(mediaId);
   const v = await openVideo(m.url);
+  const closers: (() => void)[] = [];
   try {
     const srcFps = await measureFps(v);
     to = Math.min(to, v.duration);
@@ -172,7 +175,9 @@ export async function processVideo(
     const fps = o.smooth ? Math.max(srcFps, Math.min(120, o.fps ?? srcFps)) : srcFps;
     const len = Math.max(1 / fps, to - from);
     const [w, h] = outSize(v.videoWidth, v.videoHeight);
-    const rd = new FrameReader(v, srcFps, w, h);
+    const grab = await FrameGrab.open(m.blob, v);
+    closers.push(() => grab.close());
+    const rd = new SourceFrames(v, grab, srcFps, w, h);
     const audio = sound && sound.sampleRate === SAMPLE_RATE ? sliceSound(sound, from, to) : null;
     const blur = o.blur;
     const q = qualityOn(o.quality) ? o.quality : null;
@@ -185,8 +190,7 @@ export async function processVideo(
       const lumas: number[] = [];
       for (let k = kFrom; k <= kTo; k++) {
         if (isCancelled?.()) throw new Cancelled();
-        await seekExact(v, Math.min((k + 0.5) / srcFps, Math.max(0, v.duration - 0.001)));
-        small.drawImage(v, 0, 0, 64, 36);
+        small.drawImage((await grab.at(Math.min((k + 0.5) / srcFps, Math.max(0, v.duration - 0.001)))).el, 0, 0, 64, 36);
         lumas.push(frameLuma(small.getImageData(0, 0, 64, 36).data));
         if ((k - kFrom) % 10 === 0) onProgress?.(((k - kFrom) / Math.max(1, kTo - kFrom)) * 0.15);
       }
@@ -260,6 +264,7 @@ export async function processVideo(
     });
     return { file: new File([r.blob], name + '.mp4', { type: 'video/mp4' }), fps };
   } finally {
+    closers.forEach((f) => f());
     closeVideo(v);
   }
 }

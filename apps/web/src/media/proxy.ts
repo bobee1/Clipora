@@ -1,7 +1,8 @@
 import { needsProxy, proxyFps, proxyFrames, proxyFrameTime, proxySize, proxyStatus, PROXY_KEY_EVERY } from '@clipora/core';
 import { createStore, useStore } from '../state/createStore';
 import { bumpMedia, editor, toast } from '../state/editor';
-import { canExport, Cancelled, encodeMp4, seekExact } from '../export/encode';
+import { canExport, Cancelled, encodeMp4 } from '../export/encode';
+import { FrameGrab } from './frames';
 import * as db from '../storage/db';
 import { closeVideo, openVideo } from './derive';
 import { allMedia, getMedia, type RuntimeMedia } from './library';
@@ -98,6 +99,7 @@ async function make(m: RuntimeMedia): Promise<void> {
   proxies.set({ making: id, progress: 0 });
   try {
     const v = await openVideo(m.url);
+    const grab = await FrameGrab.open(m.blob, v);
     try {
       const [w, h] = proxySize(v.videoWidth, v.videoHeight);
       const fps = proxyFps(undefined);
@@ -113,8 +115,7 @@ async function make(m: RuntimeMedia): Promise<void> {
         onProgress: (f) => proxies.set({ progress: f }),
         isCancelled: () => stopNow || !proxies.get().on || getMedia(id) !== m,
         draw: async (ctx, i) => {
-          await seekExact(v, proxyFrameTime(i, fps, dur));
-          ctx.drawImage(v, 0, 0, w, h);
+          ctx.drawImage((await grab.at(proxyFrameTime(i, fps, dur))).el, 0, 0, w, h);
         },
       });
       await db.putProxyRecord({ id, w, h, fps, blob: r.blob }).catch(() => undefined);
@@ -123,6 +124,7 @@ async function make(m: RuntimeMedia): Promise<void> {
         bumpMedia();
       }
     } finally {
+      grab.close();
       closeVideo(v);
     }
   } catch (e) {

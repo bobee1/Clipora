@@ -24,10 +24,13 @@ class Player {
   private lastProject: Project | null = null;
   private lastMediaVersion = -1;
   private pending = false;
+  private drawn = false;
+  private holdSince = 0;
 
   attach(canvas: HTMLCanvasElement): void {
     this.canvas = canvas;
     this.ctx2d = canvas.getContext('2d', { alpha: false });
+    this.drawn = false;
     this.dirty = true;
     if (!this.raf) this.raf = requestAnimationFrame(this.loop);
   }
@@ -59,6 +62,16 @@ class Player {
 
   invalidate(): void {
     this.dirty = true;
+  }
+
+  private shownWidth = 0;
+
+  /** The player's on-screen width in CSS pixels, which sets how sharp the preview is drawn. */
+  setShownWidth(w: number): void {
+    if (w !== this.shownWidth) {
+      this.shownWidth = w;
+      this.dirty = true;
+    }
   }
 
   private ensureAudio(): AudioContext {
@@ -99,6 +112,9 @@ class Player {
   pause(): void {
     if (!editor.get().playing) return;
     editor.set({ playing: false });
+    // Stop on the frame that is showing, so a cut made after pausing lands exactly on it.
+    const fps = editor.get().project.fps;
+    setPlayhead(Math.floor(getPlayhead() * fps + 1e-6) / fps);
     this.scheduled?.stop();
     this.scheduled = null;
     for (const v of this.videos.values()) v.pause();
@@ -209,12 +225,23 @@ class Player {
       if (active && playing && !hold) {
         const sp = speedAt(c, t);
         const rate = Math.min(16, Math.max(0.0625, Math.round(sp * 100) / 100));
-        if (Math.abs(v.playbackRate - rate) > 0.005) v.playbackRate = rate;
         if (v.paused) {
-          v.currentTime = target;
+          // A clip coming up was parked on its first frame: start it from there without another seek.
+          if (Math.abs(v.currentTime - target) > 0.1 * Math.max(1, sp)) v.currentTime = target;
+          if (Math.abs(v.playbackRate - rate) > 0.005) v.playbackRate = rate;
           void v.play().catch(() => {});
-        } else if (Math.abs(v.currentTime - target) > 0.2 * Math.max(1, sp)) {
-          v.currentTime = target;
+        } else {
+          // The sound clock leads; the picture follows it. A big gap is a jump, a small one is closed by playing the
+          // video a little faster or slower, so pictures and sound stay within a frame of each other without stutter.
+          const drift = v.currentTime - target;
+          if (Math.abs(drift) > 0.25 * Math.max(1, sp)) {
+            v.currentTime = target;
+            v.playbackRate = rate;
+          } else {
+            const fix = Math.abs(drift) < 0.012 ? 0 : Math.max(-0.1, Math.min(0.1, drift * 1.5));
+            const want = Math.min(16, Math.max(0.0625, rate * (1 - fix)));
+            if (Math.abs(v.playbackRate - want) > 0.004) v.playbackRate = want;
+          }
         }
       } else {
         if (!v.paused) v.pause();
@@ -224,6 +251,8 @@ class Player {
         const at = Math.min(target + FRAME_NUDGE, end);
         if (!v.seeking && Math.abs(v.currentTime - at) > 1e-4) v.currentTime = at;
       }
+      // A seek started just now counts too, so this frame holds the last picture instead of drawing a stale one.
+      if (active && v.seeking) this.pending = true;
     }
     for (const [id, v] of this.videos) {
       if (live.has(id)) continue;
@@ -270,14 +299,27 @@ class Player {
     }
     this.syncVideos(p, t, s.playing);
     if (!this.dirty || !this.canvas || !this.ctx2d) return;
-    this.dirty = s.playing;
     const c = this.canvas;
-    if (c.width !== p.width / 2 || c.height !== p.height / 2) {
-      // Preview renders at half the project's base resolution; plenty for the player's size.
-      c.width = p.width / 2;
-      c.height = p.height / 2;
+    // While a video is still seeking it has no picture to give; drawing then would flash black. Keep the last frame on
+    // screen until the new one is ready (for up to half a second, so a file that never loads can't freeze the view).
+    const now = performance.now();
+    if (this.pending && this.drawn) {
+      if (!this.holdSince) this.holdSince = now;
+      if (now - this.holdSince < 500) return;
+    }
+    this.holdSince = 0;
+    this.dirty = s.playing;
+    // The preview renders at the size it is shown at on this screen (counting the screen's pixel density), between
+    // half and the full project size: sharp in a big or full-screen player, light in a small one.
+    const k = Math.max(0.5, Math.min(1, (this.shownWidth * (window.devicePixelRatio || 1)) / p.width));
+    const W = Math.max(2, Math.round((p.width * k) / 2) * 2);
+    const H = Math.max(2, Math.round((p.height * k) / 2) * 2);
+    if (c.width !== W || c.height !== H) {
+      c.width = W;
+      c.height = H;
     }
     renderFrame(this.ctx2d, p, t, c.width, c.height, this.source);
+    this.drawn = true;
     // While a seek is pending, keep drawing so the frame appears as soon as it is ready.
     if (this.pending) this.dirty = true;
   };

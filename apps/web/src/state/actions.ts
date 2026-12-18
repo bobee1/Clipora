@@ -17,6 +17,7 @@ import {
   type Project,
   type Ratio,
   type TextStyle,
+  toFrame,
 } from '@clipora/core';
 import { createStore, useStore } from './createStore';
 import { closeAllCompounds, edit, editor, getPlayhead, loadProject, onProjectChange, rootProject, select, setPlayhead, toast } from './editor';
@@ -302,7 +303,8 @@ export async function loadSampleProject(): Promise<void> {
 // ---------- editing commands ----------
 
 export function splitAtPlayhead(): void {
-  const t = getPlayhead();
+  // Cuts land on a whole frame, so both halves start and end on frames that exist in the video.
+  const t = toFrame(getPlayhead(), editor.get().project.fps);
   const sel = editor.get().selection;
   let made = 0;
   edit((p) => {

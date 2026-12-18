@@ -60,6 +60,23 @@ await page.waitForTimeout(300);
 ok(await page.locator('.look-btn').count() >= 12, 'text panel shows the looks');
 ok(await page.locator('button[role="switch"]').count() === 4, 'outline, background, shadow and glow have switches');
 
+// typing shows on the clip at once, is kept when another clip is clicked, and is one undo step
+const typedBefore = (await T()).content;
+await page.locator('textarea[aria-label="Text"]').click();
+await page.keyboard.press('Control+a');
+await page.keyboard.type('Live words', { delay: 10 });
+ok((await T()).content === 'Live words', 'typed words reach the clip while typing, before leaving the box');
+const otherId = await page.evaluate((tid) => window.__clipora.editor.get().project.clips.find((c) => c.kind === 'video' && c.id !== tid)?.id, text.id);
+await page.click(`[data-clip="${otherId}"]`, { position: { x: 30, y: 20 } });
+await page.waitForTimeout(200);
+ok((await T()).content === 'Live words', 'clicking another clip keeps what was typed');
+await page.keyboard.press('Control+z');
+ok((await T()).content === typedBefore, 'one undo takes the whole typing back');
+await seek(text.start + 1);
+await page.click(`[data-clip="${text.id}"]`, { position: { x: 8, y: 20 } });
+await seek(text.start + 1);
+await page.waitForTimeout(300);
+
 // case
 const w0 = (await boxSize()).w;
 await page.click('button[aria-label="All capitals"]');

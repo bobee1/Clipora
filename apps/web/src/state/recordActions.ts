@@ -160,11 +160,17 @@ function cleanup(): void {
 
 /** A timer in a worker, so frames keep coming while the person is in another tab (the browser slows page timers there). */
 function startTicker(fn: () => void): void {
-  const src = `let id=setInterval(()=>postMessage(0),${Math.round(1000 / FPS)});onmessage=()=>clearInterval(id);`;
+  const every = Math.round(1000 / FPS);
+  const src = `let id=setInterval(()=>postMessage(Date.now()),${every});onmessage=()=>clearInterval(id);`;
   const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
   ticker = new Worker(url);
   URL.revokeObjectURL(url);
-  ticker.onmessage = fn;
+  // On a slow machine drawing a frame can take longer than the gap between ticks. Ticks that waited in the queue
+  // are dropped, so they don't pile up and freeze the page (the Stop button stays usable).
+  ticker.onmessage = (e: MessageEvent<number>) => {
+    if (Date.now() - e.data > every * 1.5) return;
+    fn();
+  };
 }
 
 function draw(ctx: CanvasRenderingContext2D, s: RecordState): void {

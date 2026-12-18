@@ -24,7 +24,7 @@ import {
   type TextStyle,
 } from '@clipora/core';
 import { SpeechSource, TtsSection } from './TtsPanel';
-import { editor, edit, getPlayhead, onPlayhead, toast, useEditor } from '../state/editor';
+import { beginGesture, editor, edit, endGesture, getPlayhead, gestureUpdate, onPlayhead, toast, useEditor } from '../state/editor';
 import { deleteSelection } from '../state/actions';
 import { keyCaps, openShortcutSheet, shortcutById, withKeys } from './shortcuts';
 import { CompoundSection } from './CompoundPanel';
@@ -58,7 +58,7 @@ import { CaptionListSection } from './CaptionsPanel';
 import { TemplateSection } from './TextTemplatesPanel';
 import { styleTargets } from '../state/captionActions';
 import { BackgroundEditor, BackgroundSection, FrameSection } from './FramePanel';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { promptDialog } from './dialogs';
 import { saveAsTemplate } from '../state/templateActions';
 import { KeyCurveField } from './CurveEditor';
@@ -382,6 +382,29 @@ function TextSection({ c }: { c: Clip }) {
     };
   const [content, setContent] = useState(s.content);
   useEffect(() => setContent(s.content), [s.content, c.id]);
+  // Typing shows on the canvas as you go, and one typing session is one undo step. The session also ends when the
+  // box goes away (another clip picked, or the timeline clicked), so nothing typed is lost.
+  const typing = useRef(false);
+  const startTyping = () => {
+    beginGesture();
+    typing.current = true;
+  };
+  const stopTyping = () => {
+    if (!typing.current) return;
+    typing.current = false;
+    endGesture();
+  };
+  useEffect(() => stopTyping, [c.id]);
+  const typeText = (v: string) => {
+    setContent(v);
+    if (!typing.current) startTyping();
+    gestureUpdate((d) => {
+      const cc = clipById(d, c.id);
+      if (!cc?.text) return false;
+      cc.text = { ...cc.text, content: v };
+      cc.name = v.split('\n')[0]!.slice(0, 40) || 'Text';
+    });
+  };
   const otherTexts = useEditor((st) => st.project.clips.filter((x) => x.kind === 'text' && x.id !== c.id).length);
   const applyToAll = () => {
     const look = textAppearance(s);
@@ -398,8 +421,9 @@ function TextSection({ c }: { c: Clip }) {
           className="input"
           aria-label="Text"
           value={content}
-          onChange={(e) => setContent(e.target.value)}
-          onBlur={() => content !== s.content && setStyle({ content })}
+          onFocus={startTyping}
+          onChange={(e) => typeText(e.target.value)}
+          onBlur={stopTyping}
           style={{ marginTop: 8 }}
         />
       </div>
