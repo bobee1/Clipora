@@ -362,6 +362,8 @@ export interface Clip {
   retouch?: ClipRetouch;
   /** Relight: a light source added to the picture. */
   relight?: ClipRelight;
+  /** Stylize: the picture drawn as a cartoon, painting or sketch. Video and photos. */
+  stylize?: ClipStylize;
   /** Stabilize: takes the camera's shake out, at this level. Video. */
   stabilize?: StabilizeLevel;
   /** Smooth slow motion: draws in-between frames when the clip is slowed. Video. */
@@ -593,4 +595,11 @@ export interface ClipRelight {
   size: number;
   ambient: number;
   person?: boolean;
+}
+
+/** A style a clip's picture is drawn in (see STYLES), how strongly (0 to 1) and how much fine detail it keeps. */
+export interface ClipStylize {
+  id: string;
+  strength: number;
+  detail: number;
 }

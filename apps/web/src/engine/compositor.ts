@@ -25,11 +25,13 @@ import {
   type Correction,
   type Clip,
   type Project,
+  stylizeOf,
 } from '@clipora/core';
 import { patternById } from './backgrounds';
 import { getMedia } from '../media/library';
 import { layoutText, drawText } from './text';
 import { drawTransition } from './transitions';
+import { stylizePicture } from './stylize';
 import { cssGrade, gradePicture, type Grade, type GradeLightIn } from './grade';
 import { keyOnCpu } from './chroma';
 import { effectPass } from './effects';
@@ -237,7 +239,11 @@ function drawClipNow(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSo
     drawText(ctx, clip.text, k, undefined, box.reveal, !clip.text.highlight ? null : clip.text.karaoke ? karaokeAt(clip, t - clip.start) : spokenRange(clip, t - clip.start));
   } else if (pic0) {
     // Retouch first, on the picture itself, so grading, keys and cut-outs see the touched-up face.
-    const pic = (retouchActive(clip.retouch) && retouched(clip, t, pic0, w, h)) || pic0;
+    const pic1 = (retouchActive(clip.retouch) && retouched(clip, t, pic0, w, h)) || pic0;
+    // Then the style, so grading and keys work on the drawn picture, as a colour grade on a painting would.
+    const st = stylizeOf(clip);
+    const styled = st ? stylizePicture(pic1.el, pic1.w, pic1.h, w, h, st) : null;
+    const pic = styled ? { el: styled, w: styled.width, h: styled.height } : pic1;
     const g: Grade | null = gradeAt(clip, t - clip.start, p);
     if (g?.light?.person) g.light = { ...g.light, mask: lightMask(clip, t) };
     const key = chromaAt(clip);

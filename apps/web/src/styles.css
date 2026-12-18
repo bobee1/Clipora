@@ -6060,3 +6060,41 @@ img.export-preview {
   border: 5px solid transparent;
   border-top: 7px solid var(--accent-2);
 }
+
+/* ---------- step 72: stylize ---------- */
+.stylize-looks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.stylize-look {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.stylize-look i {
+  display: block;
+  width: 100%;
+  height: 26px;
+  border-radius: 5px;
+  background: repeating-linear-gradient(45deg, var(--line) 0 4px, transparent 4px 8px);
+}
+.stylize-look:hover {
+  color: var(--text);
+}
+.stylize-look.on {
+  border-color: var(--accent);
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
