@@ -1,5 +1,8 @@
 /** Audio tools: separating a video's sound, beat marks (by hand and found automatically) and voice-over recording. */
 import {
+  beatSecs,
+  musicBeatTimes,
+  musicById,
   addBeat,
   beatTimes,
   clipById,
@@ -103,6 +106,14 @@ export function autoBeats(id: string, level: 1 | 2 | 0): void {
 export function mediaBeats(mediaId: string, level: 1 | 2 = 1): number[] | undefined {
   const m = getMedia(mediaId);
   if (!m?.audio) return undefined;
+  // A library track's beats are known exactly.
+  const lib = m.asset.music ? musicById(m.asset.music) : undefined;
+  if (lib) {
+    const b = musicBeatTimes(lib);
+    if (level === 1) return b;
+    const half = beatSecs(lib) / 2;
+    return b.flatMap((x) => [x, +(x + half).toFixed(6)]);
+  }
   const key = `${mediaId}:${level}`;
   let all = found.get(key);
   if (!all) {

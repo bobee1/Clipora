@@ -8,7 +8,7 @@ import { addColor, addMediaToTimeline, addText, importFiles, loadSampleProject, 
 import { allMedia, type RuntimeMedia } from '../media/library';
 import { useProxies } from '../media/proxy';
 import { extractFromFiles, extractFromMedia, extractedFrom, videosWithSound } from '../state/extractActions';
-import { sampleMusic } from '../media/samples';
+import { MusicLibrary } from './MusicPanel';
 import {
   IconAdjust,
   IconAudio,
@@ -211,11 +211,11 @@ function MediaTab() {
   );
 }
 
-type AudioNav = 'yours' | 'sfx' | 'samples';
+type AudioNav = 'yours' | 'music' | 'sfx';
 const AUDIO_NAV: { id: AudioNav; label: string }[] = [
   { id: 'yours', label: 'Your audio' },
+  { id: 'music', label: 'Music' },
   { id: 'sfx', label: 'Sound effects' },
-  { id: 'samples', label: 'Sample music' },
 ];
 /** The Audio panel's section, kept while other panels are open. */
 let audioNav: AudioNav = 'yours';
@@ -318,25 +318,7 @@ function AudioTab() {
             ))}
           </>
         ) : (
-          <>
-            <div className="subhead">Made on this device</div>
-            <div className="audio-row" onClick={async () => {
-              const [a] = await importFiles([sampleMusic()]);
-              if (a) addMediaToTimeline(a.id, 0);
-            }} role="button" tabIndex={0}>
-              <span className="wave">
-                <IconAudio size={20} />
-              </span>
-              <span className="meta">
-                <b>Synth loop</b>
-                <span>16.0s · calm, 120 bpm</span>
-              </span>
-              <IconPlus />
-            </div>
-            <p className="muted" style={{ fontSize: 12 }}>
-              A music library with licensed tracks comes with accounts and cloud storage (phase 3 of the roadmap).
-            </p>
-          </>
+          <MusicLibrary />
         )}
       </div>
     </div>

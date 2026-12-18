@@ -3,6 +3,9 @@ import { blendPixel, type BlendMode } from '@clipora/core';
 import { drawTemplate, TEMPLATES } from './texttemplates/library';
 import { renderSfx, SFX } from './media/sfx';
 import { sfxState } from './state/sfxActions';
+import { musicState } from './state/musicActions';
+import { renderTrack } from './media/music';
+import { musicById } from '@clipora/core';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { App } from './ui/App';
@@ -152,6 +155,24 @@ warmDownloads();
   sfxFresh: (id: string) => (window as unknown as { __clipora: { sfxStats: (id: string, f: boolean) => unknown } }).__clipora.sfxStats(id, true),
   sfxDefs: () => SFX.map((d) => ({ id: d.id, duration: d.duration })),
   sfxPlaying: () => sfxState.get().playing,
+  /** The music library: a fresh render of a track (timed), with its loudness. */
+  musicStats: async (id: string) => {
+    const t0 = performance.now();
+    const def = musicById(id)!;
+    const b = await renderTrack(def);
+    const ms = performance.now() - t0;
+    let peak = 0, sum = 0, diff = 0, nan = 0;
+    const L = b.getChannelData(0), R = b.getChannelData(1);
+    for (let i = 0; i < L.length; i++) {
+      const l = L[i]!, r = R[i]!;
+      if (!Number.isFinite(l) || !Number.isFinite(r)) nan++;
+      peak = Math.max(peak, Math.abs(l), Math.abs(r));
+      sum += l * l + r * r;
+      diff += (l - r) * (l - r);
+    }
+    return { ms, duration: b.duration, peak, rms: Math.sqrt(sum / (2 * L.length)), side: Math.sqrt(diff / L.length), nan };
+  },
+  musicState: () => musicState.get(),
   mediaCount: () => allMedia().length,
   mediaAsset: (id: string) => getMedia(id)?.asset,
   /** Every text template drawn at time `t`, as a contact sheet, for checking by eye. */

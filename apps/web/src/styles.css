@@ -5430,3 +5430,36 @@ img.export-preview {
 .eq-band input[type='range'] { writing-mode: vertical-lr; direction: rtl; width: 18px; height: 110px; margin: 0; accent-color: var(--accent); }
 .eq-band .eq-db { font-variant-numeric: tabular-nums; min-height: 12px; }
 .eq-band .eq-freq { opacity: 0.7; }
+
+/* Step 61: music library */
+.music-row {
+  cursor: grab;
+  align-items: flex-start;
+}
+.music-row .meta {
+  flex: 1;
+  min-width: 0;
+}
+.music-row.playing {
+  background: var(--surface-2, #26272e);
+}
+.music-progress {
+  position: relative;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: #3a3b44;
+  cursor: pointer;
+}
+.music-progress > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.music-progress:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

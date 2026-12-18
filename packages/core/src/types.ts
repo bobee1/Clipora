@@ -34,6 +34,8 @@ export interface MediaAsset {
   placeholder?: true;
   /** The sound effect this file was made from, for reusing it. */
   sfx?: string;
+  /** The music library track this file was made from. */
+  music?: string;
   /** Speech made from text by Clipora. */
   tts?: true;
   /** The video this file's sound was taken out of (Extract audio). */

@@ -54,3 +54,5 @@ export * from './equalizer';
 export * from './zip';
 export * from './projectfile';
 export * from './enhance';
+export * from './music';
+export * from './musicsynth';

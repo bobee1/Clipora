@@ -8,6 +8,7 @@ export type DragPayload =
   | { type: 'sticker'; id: string }
   | { type: 'textTemplate'; id: string }
   | { type: 'sfx'; id: string }
+  | { type: 'music'; id: string }
   | { type: 'transition'; id: string }
   | { type: 'filter'; id: string }
   | { type: 'effect'; id: string };

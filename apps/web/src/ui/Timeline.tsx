@@ -39,6 +39,7 @@ import {
 import { deleteSelection, duplicateSelection, importFiles, splitAtPlayhead } from '../state/actions';
 import { addSticker } from '../state/stickerActions';
 import { addTextTemplate } from '../state/textTemplateActions';
+import { addMusic } from '../state/musicActions';
 import { addSfx } from '../state/sfxActions';
 import {
   addMarkerAtPlayhead,
@@ -619,10 +620,12 @@ export function Timeline() {
       else addFilterLayer(payload.id, t, trackId);
       return;
     }
-    if (payload.type === 'sfx') {
+    if (payload.type === 'sfx' || payload.type === 'music') {
       const tracks = editor.get().project.tracks;
       const onTrack = target.kind === 'track' && tracks.find((x) => x.id === target.trackId)?.kind === 'audio' ? target.trackId : undefined;
-      void addSfx(payload.id, t, { trackId: onTrack, newTrack: target.kind === 'new-audio' });
+      const place = { trackId: onTrack, newTrack: target.kind === 'new-audio' };
+      if (payload.type === 'sfx') void addSfx(payload.id, t, place);
+      else void addMusic(payload.id, t, place);
       return;
     }
     if (payload.type === 'sticker' || payload.type === 'textTemplate') {
