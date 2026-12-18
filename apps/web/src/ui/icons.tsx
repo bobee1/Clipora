@@ -153,6 +153,19 @@ export const IconLink = (p: P) => (
     <path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
   </I>
 );
+export const IconPointer = (p: P) => (
+  <I {...p}>
+    <path d="M6 3l12 9-5.5 1 3 6.5-2.5 1.2-3-6.5L6 18z" />
+  </I>
+);
+export const IconBlade = (p: P) => (
+  <I {...p}>
+    <path d="M12 3v18" />
+    <path d="M9 6l3 3 3-3" />
+    <rect x="3" y="11" width="7" height="6" rx="1.2" />
+    <rect x="14" y="11" width="7" height="6" rx="1.2" />
+  </I>
+);
 export const IconSkim = (p: P) => (
   <I {...p}>
     <rect x="3" y="5" width="18" height="10" rx="2" />

@@ -19,6 +19,7 @@ import { pickFiles } from './AssetPanel';
 import { copyAttributes, openPasteAttributes } from '../state/attributeActions';
 import { createStore, useStore } from '../state/createStore';
 import { togglePreviewAxis } from '../state/skim';
+import { getTool, setTool } from '../state/tool';
 import { openSettings } from './SettingsDialog';
 
 /** Whether the shortcut sheet is open. */
@@ -114,7 +115,13 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'paste-attrs', group: 'Editing', label: 'Paste attributes onto the selection', keys: ['Mod+Alt+V'], run: () => openPasteAttributes() },
   { id: 'duplicate', group: 'Editing', label: 'Duplicate', keys: ['Mod+D'], run: () => duplicateSelection() },
   { id: 'select-all', group: 'Editing', label: 'Select all', keys: ['Mod+A'], run: () => selectAll() },
-  { id: 'deselect', group: 'Editing', label: 'Clear the selection', keys: ['Escape'], run: () => select([]) },
+  {
+    id: 'deselect',
+    group: 'Editing',
+    label: 'Clear the selection (or leave the split tool)',
+    keys: ['Escape'],
+    run: () => (getTool() === 'split' ? setTool('select') : select([])),
+  },
   { id: 'delete', group: 'Editing', label: 'Delete', keys: ['Delete', 'Backspace'], run: () => deleteSelection() },
   { id: 'ripple', group: 'Editing', label: 'Delete and close the gap', keys: ['Shift+Delete', 'Shift+Backspace'], run: () => rippleDeleteSelection() },
 
@@ -148,6 +155,9 @@ export const SHORTCUTS: Shortcut[] = [
       toast(on ? 'Snapping on' : 'Snapping off', 1600);
     },
   },
+  { id: 'tool-select', group: 'Timeline', label: 'Select tool', keys: ['A'], run: () => setTool('select') },
+  { id: 'tool-split', group: 'Timeline', label: 'Split tool: click a clip to cut it', keys: ['B'], run: () => setTool('split') },
+  { id: 'tool-split-all', group: 'Timeline', label: 'Cut every track with the split tool', keys: ['Shift+Click'], info: true },
   { id: 'preview-axis', group: 'Timeline', label: 'Preview axis on or off', keys: ['S'], run: () => togglePreviewAxis() },
   {
     id: 'magnet',

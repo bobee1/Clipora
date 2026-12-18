@@ -1,3 +1,4 @@
+import { bladeAt, bladeCut, getTool, setTool, useTool } from '../state/tool';
 import { clipLength, prefs } from '../state/prefs';
 import { openClipMenu } from './ClipMenu';
 import { useCoverPicture } from './CoverDialog';
@@ -83,6 +84,8 @@ import {
   IconMagnet,
   IconLink,
   IconSkim,
+  IconPointer,
+  IconBlade,
   IconMute,
   IconRedo,
   IconSplit,
@@ -330,6 +333,28 @@ export function Timeline() {
     const r = el.getBoundingClientRect();
     return Math.max(0, (clientX - r.left + el.scrollLeft) / editor.get().zoom);
   }, []);
+
+  // The split tool's cut line follows the pointer over clips, on the frame (or snap point) a click would cut at.
+  const tool = useTool();
+  const bladeRef = useRef<HTMLDivElement>(null);
+  const hideBlade = useCallback(() => {
+    if (bladeRef.current) bladeRef.current.style.display = 'none';
+  }, []);
+  const onBladeMove = useCallback(
+    (e: React.PointerEvent) => {
+      const el = bladeRef.current;
+      if (!el) return;
+      if (getTool() !== 'split' || e.buttons !== 0 || !(e.target as HTMLElement).closest('[data-clip]')) return hideBlade();
+      const t = bladeAt(timeAtClientX(e.clientX));
+      el.style.display = 'block';
+      el.style.transform = `translateX(${t * editor.get().zoom}px)`;
+      el.dataset.t = String(t);
+    },
+    [timeAtClientX, hideBlade],
+  );
+  useEffect(() => {
+    if (tool !== 'split') hideBlade();
+  }, [tool, hideBlade]);
   const yAtClientY = useCallback((clientY: number) => {
     const el = scrollRef.current!;
     const r = el.getBoundingClientRect();
@@ -459,6 +484,10 @@ export function Timeline() {
     (e: React.PointerEvent, clip: Clip, part: 'body' | 'l' | 'r') => {
       if (e.button !== 0) return;
       e.stopPropagation();
+      if (getTool() === 'split') {
+        bladeCut(clip.id, bladeAt(timeAtClientX(e.clientX)), e.shiftKey);
+        return;
+      }
       const p = editor.get().project;
       const track = p.tracks.find((t) => t.id === clip.trackId);
       const sel = editor.get().selection;
@@ -730,6 +759,27 @@ export function Timeline() {
   return (
     <section className="timeline" aria-label="Timeline">
       <div className="tl-toolbar">
+        <div className="tool-pick" role="group" aria-label="Timeline tool">
+          <button
+            className={'icon-btn' + (tool === 'select' ? ' on' : '')}
+            aria-pressed={tool === 'select'}
+            aria-label="Select tool"
+            title={withKeys('Select: pick, move and trim clips', 'tool-select')}
+            onClick={() => setTool('select')}
+          >
+            <IconPointer />
+          </button>
+          <button
+            className={'icon-btn' + (tool === 'split' ? ' on' : '')}
+            aria-pressed={tool === 'split'}
+            aria-label="Split tool"
+            title={withKeys('Split tool: click a clip to cut it there (Shift cuts every track)', 'tool-split')}
+            onClick={() => setTool('split')}
+          >
+            <IconBlade />
+          </button>
+        </div>
+        <span className="sep" />
         <button className="icon-btn" disabled={!canUndo} onClick={undo} aria-label="Undo" title={withKeys('Undo', 'undo')}>
           <IconUndo />
         </button>
@@ -870,7 +920,7 @@ export function Timeline() {
           </div>
         </div>
         <div
-          className="tl-scroll"
+          className={'tl-scroll' + (tool === 'split' ? ' blade-mode' : '')}
           ref={scrollRef}
           onDragOver={onDragOver}
           onDragLeave={(e) => {
@@ -881,8 +931,14 @@ export function Timeline() {
             }
           }}
           onDrop={(e) => void onDrop(e)}
-          onPointerMove={onSkimMove}
-          onPointerLeave={() => setSkim(null)}
+          onPointerMove={(e) => {
+            onSkimMove(e);
+            onBladeMove(e);
+          }}
+          onPointerLeave={() => {
+            setSkim(null);
+            hideBlade();
+          }}
           onPointerDownCapture={() => setSkim(null)}
           onContextMenu={(e) => {
             const el = (e.target as HTMLElement).closest('[data-clip]');
@@ -948,6 +1004,7 @@ export function Timeline() {
                 </div>
               )}
             </div>
+            <div className="blade-line" ref={bladeRef} data-testid="blade-line" style={{ height: contentH + RULER_H, display: 'none' }} />
             <div className="skim-line" ref={skimRef} data-testid="skim-line" style={{ height: contentH + RULER_H, display: 'none' }} />
             <div className="playhead" ref={playheadRef} style={{ left: 0, height: contentH + RULER_H }}>
               <div
