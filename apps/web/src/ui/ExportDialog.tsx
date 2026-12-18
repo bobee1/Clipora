@@ -38,6 +38,9 @@ import {
   type VideoCodecId,
 } from '../export/encode';
 import { saveFile } from '../platform/downloads';
+import { coverBitmap, renderCover } from '../export/cover';
+import { useCoverPicture } from './CoverDialog';
+import { coverUi, openCover } from '../state/coverActions';
 import { IconClose, IconExport } from './icons';
 
 type CaptionFormat = 'srt' | 'vtt' | 'txt';
@@ -179,73 +182,25 @@ function Seg<T extends string | number>({
   );
 }
 
-/** The cover picture, with a slider to choose its frame. */
+/** The cover picture, with a button that opens the cover editor. */
 function Cover() {
   const project = useEditor((s) => s.project);
   const duration = projectDuration(project);
-  const t = coverTime(project);
-  const [url, setUrl] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(t);
-  useEffect(() => setDraft(t), [t]);
-  useEffect(() => {
-    let live = true;
-    let made: string | null = null;
-    const timer = setTimeout(async () => {
-      if (duration <= 0) return;
-      const [w, h] = exportSize(project, 240);
-      try {
-        const blob = await renderStill(editor.get().project, draft, w, h);
-        if (!live) return;
-        made = URL.createObjectURL(blob);
-        setUrl(made);
-      } catch {
-        /* keep the last picture */
-      }
-    }, 120);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-      if (made) setTimeout(() => URL.revokeObjectURL(made!), 1000);
-    };
-  }, [draft, project, duration]);
-  const commit = (v: number | null) => edit((p) => setCover(p, v));
+  const url = useCoverPicture(240);
+  const c = project.cover;
+  const tag = c?.mediaId ? 'Your picture' : shortDuration(coverTime(project));
   return (
     <div className="export-cover">
       <div className="export-cover-pic" style={{ aspectRatio: `${project.width} / ${project.height}` }}>
         {url && <img src={url} alt="Cover" data-testid="export-cover" />}
-        <span className="export-cover-tag">Cover · {shortDuration(draft)}</span>
+        <span className="export-cover-tag">
+          Cover · {tag}
+          {c?.first ? ' · first frame' : ''}
+        </span>
       </div>
-      {!editing ? (
-        <button className="btn" onClick={() => setEditing(true)} disabled={duration <= 0}>
-          Edit cover
-        </button>
-      ) : (
-        <div className="export-cover-edit">
-          <input
-            type="range"
-            aria-label="Cover frame"
-            min={0}
-            max={Math.max(0, duration - 1 / project.fps)}
-            step={1 / project.fps}
-            value={draft}
-            onChange={(e) => setDraft(Number(e.target.value))}
-            onPointerUp={() => commit(draft)}
-            onKeyUp={() => commit(draft)}
-          />
-          <div className="export-cover-btns">
-            <button className="btn" onClick={() => commit(getPlayhead())}>
-              Use playhead
-            </button>
-            <button className="btn" onClick={() => commit(null)}>
-              First frame
-            </button>
-            <button className="btn" onClick={() => setEditing(false)}>
-              Done
-            </button>
-          </div>
-        </div>
-      )}
+      <button className="btn" onClick={openCover} disabled={duration <= 0}>
+        Edit cover
+      </button>
     </div>
   );
 }
@@ -364,6 +319,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           audio: sound,
           onProgress: progress,
           isCancelled: () => cancelled.current,
+          firstFrame: p.cover?.first ? await coverBitmap(p, w, h) : null,
         });
         add('video', `${base}.${video.container}`, video.blob);
       }
@@ -387,7 +343,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
       }
       if (s.video || s.gif) {
         const [cw, ch] = s.video ? [w, h] : [gw, gh];
-        add('cover', `${base} cover.jpg`, await renderStill(p, coverTime(p), cw, ch));
+        add('cover', `${base} cover.jpg`, await renderCover(p, cw, ch));
       }
       setPhase({ kind: 'done', files, video, seconds: (performance.now() - t0) / 1000 });
     } catch (e) {
@@ -431,6 +387,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // the cover editor opened from here closes first
+      if (coverUi.get().open) return;
       e.preventDefault();
       e.stopPropagation();
       onEscape.current();

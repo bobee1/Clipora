@@ -5,7 +5,7 @@ import { styleTargets } from '../state/captionActions';
 import { ColorField, SliderField } from './controls';
 
 /** A small "Aa" in a word art style, drawn the way the video draws it: 3D side, outer outline, outline, fill. */
-function ArtIcon({ l }: { l: WordArtLook }) {
+export function ArtIcon({ l }: { l: WordArtLook }) {
   const gid = useId().replace(/:/g, '');
   const fill = l.fill ? `url(#g${gid})` : l.color;
   const sw = l.strokeWidth * 0.5;

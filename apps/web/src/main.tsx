@@ -22,7 +22,9 @@ import { ttsJob, ttsPrefs } from './state/ttsActions';
 import { allMedia, getMedia } from './media/library';
 import { extractFromMedia } from './state/extractActions';
 import { player } from './engine/player';
-import { encodeMp4, lastExportReading, mixProjectAudio, renderStill } from './export/encode';
+import { encodeMp4, exportProject, exportSize, lastExportReading, mixProjectAudio, renderStill } from './export/encode';
+import { coverBitmap, renderCover } from './export/cover';
+import { seekExact } from './export/encode';
 import { STICKERS } from './stickers/library';
 import { drawSticker } from './stickers/render';
 import { cutoutJob } from './state/cutoutActions';
@@ -210,6 +212,29 @@ warmDownloads();
   stockDefs: () => STOCK.map((d) => ({ id: d.id, duration: d.duration, seamless: d.seamless, kind: d.kind })),
   stockFile: async (id: string) => (await makeStockFile(id)).size,
   shortsState: () => shortsJob.get(),
+  /** Average colour of the cover picture, [r, g, b]. */
+  coverMean: async () => {
+    const p = editor.get().project;
+    const [w, h] = exportSize(p, 180);
+    return meanRgb(await createImageBitmap(await renderCover(p, w, h, 'image/png')), w, h);
+  },
+  /** Exports a small video as Export does, and returns the average colour of its first and second frames and of frame 0 of the timeline. */
+  exportFirstFrames: async () => {
+    const p = editor.get().project;
+    const [w, h] = exportSize(p, 180);
+    const r = await exportProject(p, { width: w, height: h, fps: 30, audio: null, firstFrame: p.cover?.first ? await coverBitmap(p, w, h) : null });
+    const v = document.createElement('video');
+    v.muted = true;
+    v.src = URL.createObjectURL(r.blob);
+    await new Promise((ok, bad) => ((v.onloadeddata = ok), (v.onerror = bad)));
+    await seekExact(v, 0.5 / 30);
+    const first = meanRgb(v, w, h);
+    await seekExact(v, 1.5 / 30);
+    const second = meanRgb(v, w, h);
+    URL.revokeObjectURL(v.src);
+    const timeline = meanRgb(await createImageBitmap(await renderStill(p, 0, w, h, 'image/png')), w, h);
+    return { first, second, timeline };
+  },
   /**
    * Makes and imports a long test video: a still, quiet scene, with loud moving parts in `hot` ([from, to] seconds)
    * and a change of scene at each of `cuts`. Returns the new media id.
@@ -298,6 +323,16 @@ warmDownloads();
 
 void loadMyFonts();
 startProxies();
+
+function meanRgb(src: CanvasImageSource, w: number, h: number): number[] {
+  const c = new OffscreenCanvas(w, h);
+  const x = c.getContext('2d', { willReadFrequently: true })!;
+  x.drawImage(src, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data;
+  const m = [0, 0, 0];
+  for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) m[k]! += d[i + k]!;
+  return m.map((v) => v / (d.length / 4));
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

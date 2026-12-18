@@ -58,3 +58,4 @@ export * from './music';
 export * from './musicsynth';
 export * from './stock';
 export * from './shorts';
+export * from './cover';

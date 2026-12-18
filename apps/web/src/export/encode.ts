@@ -477,6 +477,8 @@ export interface ExportOptions {
   onStage?: (stage: string) => void;
   onProgress?: (fraction: number) => void;
   isCancelled?: () => boolean;
+  /** Drawn as the first frame in place of the video's own (the cover, when it is set to show first). */
+  firstFrame?: ImageBitmap | null;
 }
 
 /** Exports the whole project to a video file (MP4 unless WebM is asked for). */
@@ -505,7 +507,11 @@ export async function exportProject(p: Project, o: ExportOptions): Promise<Encod
       container: o.container,
       onProgress: o.onProgress,
       isCancelled: o.isCancelled,
-      draw: async (ctx, _i, t) => {
+      draw: async (ctx, i, t) => {
+        if (i === 0 && o.firstFrame) {
+          ctx.drawImage(o.firstFrame, 0, 0, o.width, o.height);
+          return;
+        }
         const a = performance.now();
         await src.prepare(p, t);
         const b = performance.now();

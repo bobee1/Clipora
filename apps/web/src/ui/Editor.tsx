@@ -12,6 +12,7 @@ import { Inspector } from './Inspector';
 import { Timeline } from './Timeline';
 import { ExportDialog } from './ExportDialog';
 import { CropHost } from './CropDialog';
+import { CoverHost } from './CoverDialog';
 import { ReplaceHost } from './Templates';
 import { currentDrag } from './dnd';
 
@@ -143,6 +144,7 @@ export function Editor() {
       </div>
       {exporting && <ExportDialog onClose={() => setExporting(false)} />}
       <CropHost />
+      <CoverHost />
       <ReplaceHost />
       {sheet && <ShortcutSheet onClose={() => setSheet(false)} />}
       <RecordWindow />

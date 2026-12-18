@@ -84,12 +84,11 @@ await page.click(partSeg('Captions', 'Format', 'SRT'));
 await page.waitForSelector('[data-testid="export-cover"]', { timeout: 15000 });
 ok(true, 'the cover picture shows');
 await page.click('.modal button:has-text("Edit cover")');
-await page.$eval('.modal input[aria-label="Cover frame"]', (el) => {
-  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-  set.call(el, '6');
-  el.dispatchEvent(new Event('input', { bubbles: true }));
-  el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
-});
+await page.waitForSelector('[data-testid=cover-dialog]');
+await page.fill('[data-testid=cover-dialog] input[aria-label="Cover frame value"]', '6');
+await page.press('[data-testid=cover-dialog] input[aria-label="Cover frame value"]', 'Enter');
+await wait(300);
+await page.click('[data-testid=cover-dialog] button:has-text("Done")');
 await wait(600);
 ok(Math.abs(((await P()).cover?.t ?? 0) - 6) < 0.05, 'choosing a cover frame saves it in the project');
 ok(/Cover · 6\.0s/.test(await page.textContent('.export-cover-tag')), 'the cover shows its time');

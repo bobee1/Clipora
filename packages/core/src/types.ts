@@ -491,6 +491,28 @@ export interface Track {
   muted: boolean;
 }
 
+/** A title written over the cover picture. */
+export interface CoverTitle {
+  text: string;
+  /** A word art style, or null for plain white letters with a shadow. */
+  look: string | null;
+  font: string;
+  /** Letter size at 1080 short side. */
+  size: number;
+  /** Where its middle sits, from the top (0) to the bottom (1). */
+  y: number;
+}
+
+export interface ProjectCover {
+  /** The frame of the video used; 0 is the first frame. */
+  t: number;
+  /** A picture of the user's used instead of a frame of the video. */
+  mediaId?: string;
+  title?: CoverTitle;
+  /** Shows the cover as the video's first frame in exports, so apps that show the first frame show it. */
+  first?: true;
+}
+
 export type Ratio = '16:9' | '9:16' | '1:1' | '4:3' | '3:4' | '4:5' | '21:9' | '2:1';
 
 export interface Background {
@@ -520,8 +542,8 @@ export interface Project {
   markers?: Marker[];
   /** False lets the main track keep gaps: clips stay where they are put. Missing means on. */
   mainMagnet?: false;
-  /** The frame used as the video's cover picture. Missing uses the first frame. */
-  cover?: { t: number };
+  /** The video's cover picture: a frame of the video (or a picture of the user's), with an optional title. */
+  cover?: ProjectCover;
   /** Set while the project is a template being filled in. */
   template?: { name: string };
   /** Colour lookup tables imported from .cube files, stored once and shared by clips. */

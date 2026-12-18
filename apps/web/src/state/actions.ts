@@ -1,3 +1,4 @@
+import { coverSceneOf } from '../export/cover';
 import {
   addClip,
   backgroundUsesMedia,
@@ -51,6 +52,12 @@ function drawThumb(p: Project): HTMLCanvasElement {
   c.width = w;
   c.height = h;
   const ctx = c.getContext('2d')!;
+  if (p.cover) {
+    // the project's cover, as on the export
+    const s = coverSceneOf(p);
+    renderFrame(ctx, s.project, s.t, w, h, player.source);
+    return c;
+  }
   const t = Math.min(projectDuration(p) / 3, 1);
   renderFrame(ctx, p, t, w, h, player.source);
   return c;

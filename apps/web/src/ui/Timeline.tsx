@@ -1,4 +1,6 @@
 import { openClipMenu } from './ClipMenu';
+import { useCoverPicture } from './CoverDialog';
+import { openCover } from '../state/coverActions';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   addClip,
@@ -146,6 +148,17 @@ function Ruler({ zoom, fps, scrollLeft, width, onSeekStart }: { zoom: number; fp
   );
 }
 
+/** The cover at the start of the main track: a small picture of it that opens the cover editor. */
+function CoverButton() {
+  const url = useCoverPicture(64);
+  const set = useEditor((s) => !!s.project.cover);
+  return (
+    <button className={'tl-cover' + (set ? ' set' : '')} aria-label="Edit cover" title="Edit cover" onClick={openCover} style={{ backgroundImage: url ? `url(${url})` : undefined }}>
+      <span>Cover</span>
+    </button>
+  );
+}
+
 function TrackHead({ row, index, counts }: { row: Row; index: number; counts: { overlay: number; audio: number; effect: number } }) {
   const t = row.track;
   void index;
@@ -161,6 +174,7 @@ function TrackHead({ row, index, counts }: { row: Row; index: number; counts: { 
     });
   return (
     <div className="tl-head" style={{ top: row.y, height: row.h }}>
+      {t.kind === 'main' && <CoverButton />}
       <span className="label">
         <Icon size={14} /> {label}
       </span>

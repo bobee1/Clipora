@@ -59,10 +59,19 @@ export function coverTime(p: Project): number {
   return Math.max(0, Math.min(t, Math.max(0, d - 1 / Math.max(1, p.fps))));
 }
 
-/** Sets the cover frame; null goes back to the first frame. */
+/** Sets the cover frame; null goes back to the first frame. A picture of the user's chosen for the cover is let go. */
 export function setCover(p: Project, t: number | null): void {
-  if (t === null || t <= 0) delete p.cover;
-  else p.cover = { t: Math.round(t * 1000) / 1000 };
+  const c = { ...(p.cover ?? { t: 0 }) };
+  c.t = t === null || t <= 0 ? 0 : Math.round(t * 1000) / 1000;
+  delete c.mediaId;
+  p.cover = c;
+  tidyCover(p);
+}
+
+/** Drops a cover that is only the first frame, so projects without a cover stay as they were. */
+export function tidyCover(p: Project): void {
+  const c = p.cover;
+  if (c && !c.t && !c.mediaId && !c.title && !c.first) delete p.cover;
 }
 
 function textClips(p: Project): Clip[] {
