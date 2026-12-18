@@ -36,6 +36,8 @@ export interface MediaAsset {
   sfx?: string;
   /** The music library track this file was made from. */
   music?: string;
+  /** Set when the file is a clip from the library: which one. */
+  stock?: string;
   /** Speech made from text by Clipora. */
   tts?: true;
   /** The video this file's sound was taken out of (Extract audio). */

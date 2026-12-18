@@ -9,6 +9,7 @@ import { allMedia, type RuntimeMedia } from '../media/library';
 import { useProxies } from '../media/proxy';
 import { extractFromFiles, extractFromMedia, extractedFrom, videosWithSound } from '../state/extractActions';
 import { MusicLibrary } from './MusicPanel';
+import { StockLibrary } from './StockPanel';
 import {
   IconAdjust,
   IconAudio,
@@ -140,13 +141,16 @@ function MediaTab() {
   useEditor((s) => s.mediaVersion);
   const project = useEditor((s) => s.project);
   const used = useMemo(() => new Set(sceneClips(project).map((x) => x.clip.mediaId)), [project]);
-  const [nav, setNav] = useState<'import' | 'colors' | 'record' | 'auto'>('import');
+  const [nav, setNav] = useState<'import' | 'library' | 'colors' | 'record' | 'auto'>('import');
   const items = allMedia().filter((m) => m.asset.kind !== 'audio' && !m.asset.derived);
   return (
     <div className="asset-body">
       <nav className="asset-nav">
         <button className={nav === 'import' ? 'on' : ''} onClick={() => setNav('import')}>
           Your files
+        </button>
+        <button className={nav === 'library' ? 'on' : ''} onClick={() => setNav('library')}>
+          Library
         </button>
         <button className={nav === 'colors' ? 'on' : ''} onClick={() => setNav('colors')}>
           Solid color
@@ -161,6 +165,8 @@ function MediaTab() {
       <div className="asset-content">
         {nav === 'auto' ? (
           <AutoEditPanel />
+        ) : nav === 'library' ? (
+          <StockLibrary />
         ) : nav === 'record' ? (
           <RecordPanel />
         ) : nav === 'import' ? (

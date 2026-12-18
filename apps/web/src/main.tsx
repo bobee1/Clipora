@@ -4,8 +4,10 @@ import { drawTemplate, TEMPLATES } from './texttemplates/library';
 import { renderSfx, SFX } from './media/sfx';
 import { sfxState } from './state/sfxActions';
 import { musicState } from './state/musicActions';
+import { stockState } from './state/stockActions';
+import { drawStock, makeStockFile } from './media/stock';
 import { renderTrack } from './media/music';
-import { musicById } from '@clipora/core';
+import { musicById, STOCK } from '@clipora/core';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { App } from './ui/App';
@@ -173,6 +175,39 @@ warmDownloads();
     return { ms, duration: b.duration, peak, rms: Math.sqrt(sum / (2 * L.length)), side: Math.sqrt(diff / L.length), nan };
   },
   musicState: () => musicState.get(),
+  /** The library: a frame of a clip drawn at 320x180 (average and spread of its brightness, colour count). */
+  stockFrame: (id: string, t: number) => {
+    const c = new OffscreenCanvas(320, 180);
+    const x = c.getContext('2d')!;
+    drawStock(id, x, 320, 180, t);
+    const d = x.getImageData(0, 0, 320, 180).data;
+    let sum = 0, sq = 0, sat = 0;
+    const n = d.length / 4;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = (d[i]! + d[i + 1]! + d[i + 2]!) / 3;
+      sum += v;
+      sq += v * v;
+      sat += Math.max(d[i]!, d[i + 1]!, d[i + 2]!) - Math.min(d[i]!, d[i + 1]!, d[i + 2]!);
+    }
+    const mean = sum / n;
+    return { mean, spread: Math.sqrt(Math.max(0, sq / n - mean * mean)), colour: sat / n };
+  },
+  /** How much two frames of a library clip differ (0 to 255 on average). */
+  stockDiff: (id: string, a: number, b: number) => {
+    const grab = (t: number) => {
+      const c = new OffscreenCanvas(320, 180);
+      const x = c.getContext('2d')!;
+      drawStock(id, x, 320, 180, t);
+      return x.getImageData(0, 0, 320, 180).data;
+    };
+    const A = grab(a), B = grab(b);
+    let s = 0;
+    for (let i = 0; i < A.length; i += 4) s += (Math.abs(A[i]! - B[i]!) + Math.abs(A[i + 1]! - B[i + 1]!) + Math.abs(A[i + 2]! - B[i + 2]!)) / 3;
+    return s / (A.length / 4);
+  },
+  stockState: () => stockState.get(),
+  stockDefs: () => STOCK.map((d) => ({ id: d.id, duration: d.duration, seamless: d.seamless, kind: d.kind })),
+  stockFile: async (id: string) => (await makeStockFile(id)).size,
   mediaCount: () => allMedia().length,
   mediaAsset: (id: string) => getMedia(id)?.asset,
   /** Every text template drawn at time `t`, as a contact sheet, for checking by eye. */

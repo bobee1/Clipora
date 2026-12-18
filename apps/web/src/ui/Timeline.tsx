@@ -40,6 +40,7 @@ import { deleteSelection, duplicateSelection, importFiles, splitAtPlayhead } fro
 import { addSticker } from '../state/stickerActions';
 import { addTextTemplate } from '../state/textTemplateActions';
 import { addMusic } from '../state/musicActions';
+import { addStock } from '../state/stockActions';
 import { addSfx } from '../state/sfxActions';
 import {
   addMarkerAtPlayhead,
@@ -544,7 +545,7 @@ export function Timeline() {
   // ---------- drop from the asset panel or from the desktop ----------
   const dropTime = (clientX: number, payload: DragPayload | null) => {
     let t = timeAtClientX(clientX);
-    if (payload?.type === 'media' && editor.get().snapping) {
+    if ((payload?.type === 'media' || payload?.type === 'stock') && editor.get().snapping) {
       const s = snap(t, snapPoints(editor.get().project, [], getPlayhead()), snapThreshold());
       t = s.t;
     }
@@ -626,6 +627,13 @@ export function Timeline() {
       const place = { trackId: onTrack, newTrack: target.kind === 'new-audio' };
       if (payload.type === 'sfx') void addSfx(payload.id, t, place);
       else void addMusic(payload.id, t, place);
+      return;
+    }
+    if (payload.type === 'stock') {
+      const tracks = editor.get().project.tracks;
+      const tk = target.kind === 'track' ? tracks.find((x) => x.id === target.trackId) : undefined;
+      if (tk && tk.kind !== 'main' && tk.kind !== 'overlay') return;
+      void addStock(payload.id, t, { trackId: tk?.id, newOverlay: target.kind === 'new-overlay', toMain: tk ? tk.kind === 'main' : undefined });
       return;
     }
     if (payload.type === 'sticker' || payload.type === 'textTemplate') {

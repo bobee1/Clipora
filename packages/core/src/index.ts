@@ -56,3 +56,4 @@ export * from './projectfile';
 export * from './enhance';
 export * from './music';
 export * from './musicsynth';
+export * from './stock';
