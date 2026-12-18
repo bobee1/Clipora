@@ -1,4 +1,5 @@
 import { BlendSection } from './BlendPanel';
+import { BubbleSection } from './BubblePanel';
 import { TabStrip } from './TabStrip';
 import {
   RATIO_LIST,
@@ -595,6 +596,7 @@ function tabsFor(c: Clip): TabDef[] {
       return [
         { id: 'text', label: 'Text' },
         ...(c.caption ? [{ id: 'captions', label: 'Captions' }] : []),
+        { id: 'bubble', label: 'Bubble' },
         { id: 'anim', label: 'Animation' },
         { id: 'tts', label: 'Text to speech' },
         { id: 'video', label: 'Basic' },
@@ -692,6 +694,7 @@ export function Inspector() {
           </>
         )}
         {clip && active === 'text' && clip.text && <TextSection c={clip} />}
+        {clip && active === 'bubble' && clip.text && <BubbleSection c={clip} />}
         {clip && active === 'compound' && clip.kind === 'compound' && <CompoundSection key={clip.id} c={clip} />}
         {clip && active === 'template' && clip.textTemplate && <TemplateSection c={clip} />}
         {clip && active === 'captions' && clip.caption && <CaptionListSection c={clip} />}

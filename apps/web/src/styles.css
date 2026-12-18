@@ -5269,3 +5269,56 @@ img.export-preview {
   margin-top: 8px;
   font-size: 11px;
 }
+
+/* ---------- step 54: text bubbles ---------- */
+.bubble-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.bubble-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px 5px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: repeating-conic-gradient(#202127 0% 25%, #1b1c21 0% 50%) 0 0 / 10px 10px;
+  color: var(--text-2);
+  font-size: 10.5px;
+  min-width: 0;
+}
+.bubble-tile:hover {
+  color: var(--text);
+  border-color: var(--text-3);
+}
+.bubble-tile.on {
+  color: var(--text);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+.bubble-tile svg {
+  display: block;
+  max-width: 100%;
+}
+.bubble-none {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  font-size: 20px;
+  color: var(--text-3);
+}
+.bubble-name {
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.bubble-props {
+  margin-top: 10px;
+}
+.bubble-hint {
+  margin-top: 8px;
+  font-size: 11px;
+}

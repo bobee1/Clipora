@@ -1,4 +1,4 @@
-import { applyTextCase, rgba, type TextStyle } from '@clipora/core';
+import { applyTextCase, bubbleBox, bubbleDef, bubblePath, rgba, type TextBubble, type TextStyle } from '@clipora/core';
 
 /** One letter placed on a curve, relative to the text's centre. */
 export interface Glyph {
@@ -20,6 +20,8 @@ export interface TextLayout {
   padY: number;
   /** Set when the text is curved: each letter's place and turn. */
   glyphs?: Glyph[];
+  /** Set when the text has a bubble: the body's size and the tail below it, in output pixels. */
+  bubble?: { bw: number; bh: number; tail: number };
 }
 
 export function fontString(s: TextStyle, px: number): string {
@@ -92,6 +94,12 @@ function curveGlyphs(ctx: Ctx2D, lines: string[], s: TextStyle, spacing: number,
 /** Measures text in output pixels. `k` converts project pixels to output pixels. */
 export function layoutText(ctx: Ctx2D, s: TextStyle, k: number): TextLayout {
   const px = s.size * k;
+  if (s.bubble && bubbleDef(s.bubble.id)) {
+    // The bubble's body sits round the text, with its tail below; the block is the whole bubble.
+    const base = layoutText(ctx, { ...s, bubble: null, background: null }, k);
+    const g = bubbleBox(s.bubble.id, base.width, base.height, px);
+    return { ...base, width: g.bw, height: g.bh + g.tail, padX: (g.bw - base.width) / 2, padY: (g.bh - base.height) / 2, bubble: g };
+  }
   const font = fontString(s, px);
   ctx.font = font;
   const spacing = s.letterSpacing * k;
@@ -123,6 +131,61 @@ export function layoutText(ctx: Ctx2D, s: TextStyle, k: number): TextLayout {
  * the layout stays that of the whole text so nothing shifts as letters appear.
  */
 export function drawText(
+  ctx: Ctx2D,
+  s: TextStyle,
+  k: number,
+  L: TextLayout = layoutText(ctx, s, k),
+  reveal = 1,
+  mark: [number, number] | { from: number; to: number; frac: number } | null = null,
+): void {
+  if (!L.bubble || !s.bubble) return drawLetters(ctx, s, k, L, reveal, mark);
+  drawBubble(ctx, s.bubble, L.bubble, k);
+  ctx.save();
+  ctx.translate(0, -L.bubble.tail / 2);
+  drawLetters(ctx, { ...s, background: null }, k, { ...L, height: L.bubble.bh }, reveal, mark);
+  ctx.restore();
+}
+
+/** A colour made darker, for the turned-down corner of a note. */
+function shade(hex: string, by = 0.8): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1]!, 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v * by));
+  return `rgb(${c.join(',')})`;
+}
+
+/** Draws a bubble centred on (0,0): body and tail filled, then outlined; a flipped bubble is mirrored. */
+function drawBubble(ctx: Ctx2D, b: TextBubble, g: { bw: number; bh: number; tail: number }, k: number): void {
+  const def = bubbleDef(b.id);
+  if (!def) return;
+  const p = bubblePath(b.id, g.bw, g.bh, g.tail);
+  ctx.save();
+  ctx.translate(-g.bw / 2, -(g.bh + g.tail) / 2);
+  if (b.flip) {
+    ctx.translate(g.bw, 0);
+    ctx.scale(-1, 1);
+  }
+  const body = new Path2D(p.body);
+  const extra = p.extra ? new Path2D(p.extra) : null;
+  ctx.fillStyle = b.fill;
+  ctx.fill(body);
+  if (extra) {
+    ctx.fillStyle = b.id === 'note' ? shade(b.fill) : b.fill;
+    ctx.fill(extra);
+  }
+  if (b.line > 0) {
+    ctx.lineWidth = b.line * k;
+    ctx.strokeStyle = b.stroke;
+    ctx.lineJoin = 'round';
+    if (def.dash) ctx.setLineDash([b.line * k * 2.4, b.line * k * 1.8]);
+    ctx.stroke(body);
+    if (extra) ctx.stroke(extra);
+  }
+  ctx.restore();
+}
+
+function drawLetters(
   ctx: Ctx2D,
   s: TextStyle,
   k: number,

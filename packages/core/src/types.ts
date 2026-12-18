@@ -152,8 +152,24 @@ export interface TextStyle {
   curve: number;
   /** Captions: the word being spoken is drawn in this colour; null is off. */
   highlight: string | null;
+  /** A speech bubble or label shape behind the text, in place of the plain box. */
+  bubble?: TextBubble | null;
   /** Captions with a highlight: the colour fills each word as it's sung, and stays on the words already sung. */
   karaoke?: boolean;
+}
+
+export type BubbleId = 'speech' | 'round' | 'thought' | 'shout' | 'box' | 'chat' | 'callout' | 'whisper' | 'pill' | 'tag' | 'note';
+
+export interface TextBubble {
+  id: BubbleId;
+  fill: string;
+  /** Outline colour, and its width in project pixels (0 for none). */
+  stroke: string;
+  line: number;
+  /** Puts the tail on the other side. */
+  flip?: boolean;
+  /** The text colour and box from before the bubble, put back when it's removed. */
+  was?: { color: string; background: string | null };
 }
 
 export type TextCase = 'none' | 'upper' | 'lower' | 'title';
