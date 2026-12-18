@@ -5872,3 +5872,91 @@ img.export-preview {
   color: var(--text);
   white-space: nowrap;
 }
+
+/* Step 69: projects list */
+.projects-section {
+  margin-top: 36px;
+}
+.projects-head {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.projects-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.projects-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.projects-tools input[type='search'] {
+  width: 200px;
+}
+.projects-tools select {
+  width: auto;
+}
+.bin-link {
+  gap: 6px;
+}
+.pick-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  font-size: 13px;
+}
+.pick-bar .grow {
+  flex: 1;
+}
+.project-thumb {
+  position: relative;
+}
+.project-length {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(10, 10, 12, 0.75);
+  font-size: 11px;
+  font-family: var(--mono);
+  color: var(--text);
+}
+.pick-dot {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(10, 10, 12, 0.45);
+}
+.pick-dot.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 3px #16171b;
+}
+.project-card.picked {
+  border-color: var(--accent);
+}
+.project-card.in-bin {
+  cursor: default;
+}
+.project-card.in-bin .project-thumb {
+  opacity: 0.6;
+}
+.projects-tools .btn.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}

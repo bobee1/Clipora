@@ -25,6 +25,8 @@ class Player {
   private lastProject: Project | null = null;
   private lastMediaVersion = -1;
   private pending = false;
+  /** A clip's video is still opening for the first time (no picture yet), so the last frame is held a little longer. */
+  private opening = false;
   private drawn = false;
   private holdSince = 0;
 
@@ -210,6 +212,7 @@ class Player {
   private syncVideos(p: Project, t: number, playing: boolean): void {
     const live = new Set<string>();
     this.pending = false;
+    this.opening = false;
     // Clips inside compound clips play too, each with its own element named by its path ("outer/inner").
     const all = sceneClips(p);
     for (const sc of all) {
@@ -227,6 +230,7 @@ class Player {
       const hold = active && (raw < 0 || raw > end - 0.05);
       const target = active ? Math.max(0, Math.min(raw, end)) : c.inPoint;
       if (active && (v.seeking || v.readyState < 2)) this.pending = true;
+      if (active && v.readyState < 2 && !v.error) this.opening = true;
       if (active && playing && !hold) {
         const sp = speedAt(c, t);
         const rate = Math.min(16, Math.max(0.0625, Math.round(sp * 100) / 100));
@@ -310,11 +314,12 @@ class Player {
     if (!this.dirty || !this.canvas || !this.ctx2d) return;
     const c = this.canvas;
     // While a video is still seeking it has no picture to give; drawing then would flash black. Keep the last frame on
-    // screen until the new one is ready (for up to half a second, so a file that never loads can't freeze the view).
+    // screen until the new one is ready (for up to half a second, or a little longer while a newly added video opens, so a
+    // file that never loads can't freeze the view).
     const now = performance.now();
     if (this.pending && this.drawn) {
       if (!this.holdSince) this.holdSince = now;
-      if (now - this.holdSince < 500) return;
+      if (now - this.holdSince < (this.opening ? 2500 : 500)) return;
     }
     this.holdSince = 0;
     this.dirty = s.playing;

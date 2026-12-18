@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { RATIOS, type Ratio } from '@clipora/core';
-import * as db from '../storage/db';
-import { app, duplicateProject, loadSampleProject, newProject, openProject } from '../state/actions';
-import { toast } from '../state/editor';
-import { Logo, IconMore, IconPackage, IconPlus, IconSparkle, IconUpload } from './icons';
-import { openProjectFile, saveProjectFile } from '../state/projectFile';
-import { RatioShape, usePopup } from './controls';
-import { confirmDialog } from './dialogs';
+import { app, loadSampleProject, newProject } from '../state/actions';
+import { Logo, IconPackage, IconSparkle, IconUpload } from './icons';
+import { openProjectFile } from '../state/projectFile';
+import { RatioShape } from './controls';
+import { ProjectsSection } from './Projects';
 import { TemplatesSection } from './Templates';
 
 const PICKS: [Ratio, string][] = [
@@ -17,26 +15,10 @@ const PICKS: [Ratio, string][] = [
   ['21:9', 'Cinema'],
 ];
 
-function ago(ts: number): string {
-  const s = (Date.now() - ts) / 1000;
-  if (s < 60) return 'just now';
-  if (s < 3600) return Math.floor(s / 60) + ' min ago';
-  if (s < 86400) return Math.floor(s / 3600) + ' h ago';
-  return new Date(ts).toLocaleDateString();
-}
-
 export function Home() {
-  const [list, setList] = useState<db.ProjectRecord[] | null>(null);
-  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
-  const close = useCallback(() => setMenu(null), []);
-  const ref = usePopup(!!menu, close);
-
-  const refresh = useCallback(() => {
-    db.listProjects()
-      .then(setList)
-      .catch(() => setList([]));
-  }, []);
-  useEffect(refresh, [refresh]);
+  // Bumped to reload the projects list after a project file is opened into this browser.
+  const [version, setVersion] = useState(0);
+  const refresh = () => setVersion((v) => v + 1);
 
   const startSample = async () => {
     // show the wait at once: the new project is saved before the sample clips start
@@ -134,85 +116,8 @@ export function Home() {
 
         <TemplatesSection />
 
-        <div className="section-title" style={{ marginTop: 36 }}>
-          <h2>Your projects</h2>
-          <span className="muted">Saved in this browser</span>
-        </div>
-        {list && list.length === 0 && (
-          <div className="empty-projects">
-            <p style={{ margin: '0 0 12px' }}>No projects yet. They save automatically as you edit.</p>
-            <button className="btn primary" onClick={() => void newProject('16:9')}>
-              <IconPlus size={16} /> New project
-            </button>
-          </div>
-        )}
-        <div className="projects">
-          {list?.map((r) => (
-            <div
-              key={r.id}
-              className="project-card"
-              role="button"
-              tabIndex={0}
-              onClick={() => void openProject(r.id)}
-              onKeyDown={(e) => e.key === 'Enter' && void openProject(r.id)}
-            >
-              <div className="project-thumb" style={{ backgroundImage: r.thumb ? `url(${r.thumb})` : undefined }} />
-              <div className="project-meta">
-                <b>{r.project.name}</b>
-                <span>
-                  {r.project.ratio} · edited {ago(r.updatedAt)}
-                </span>
-              </div>
-              <button
-                className="icon-btn card-menu"
-                aria-label="Project options"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const b = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                  setMenu({ id: r.id, x: b.right - 170, y: b.bottom + 4 });
-                }}
-              >
-                <IconMore />
-              </button>
-            </div>
-          ))}
-        </div>
+        <ProjectsSection key={version} />
       </main>
-      {menu && (
-        <div className="menu" ref={ref} style={{ left: menu.x, top: menu.y }}>
-          <button onClick={() => (close(), void openProject(menu.id))}>Open</button>
-          <button
-            onClick={async () => {
-              close();
-              await duplicateProject(menu.id);
-              refresh();
-              toast('Project copied');
-            }}
-          >
-            Make a copy
-          </button>
-          <button onClick={() => (close(), void saveProjectFile(menu.id))}>Save project file</button>
-          <button
-            className="danger"
-            onClick={async () => {
-              const rec = list?.find((x) => x.id === menu.id);
-              close();
-              const ok = await confirmDialog({
-                title: `Delete "${rec?.project.name ?? 'this project'}"?`,
-                body: 'The project and its imported files are removed from this browser. This can\'t be undone.',
-                action: 'Delete',
-                danger: true,
-              });
-              if (!ok) return;
-              await db.deleteProject(menu.id);
-              refresh();
-              toast('Project deleted');
-            }}
-          >
-            Delete
-          </button>
-        </div>
-      )}
     </div>
   );
 }

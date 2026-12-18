@@ -11,6 +11,8 @@ export interface ProjectRecord {
   /** Small JPEG data URL of the first frame. */
   thumb: string;
   updatedAt: number;
+  /** When it was moved to Recently deleted; it is removed for good after TRASH_DAYS. */
+  deletedAt?: number;
 }
 
 /** A template the user saved from one of their projects. Its media are linked under the key 'tpl:' + id. */
@@ -136,6 +138,16 @@ export async function getProject(id: string): Promise<ProjectRecord | undefined>
 
 export async function putProject(rec: ProjectRecord): Promise<void> {
   await wrap((await store('projects', 'readwrite')).put(rec));
+}
+
+/** Moves a project to Recently deleted, or back out of it (null). Its media stay until it is deleted for good. */
+export async function setProjectDeleted(id: string, deletedAt: number | null): Promise<void> {
+  const rec = await getProject(id);
+  if (!rec) return;
+  const next: ProjectRecord = { ...rec };
+  if (deletedAt === null) delete next.deletedAt;
+  else next.deletedAt = deletedAt;
+  await putProject(next);
 }
 
 export async function deleteProject(id: string): Promise<void> {

@@ -1,3 +1,4 @@
+import { nextProjectName } from '@clipora/core';
 import { clipLength, prefs } from './prefs';
 import { coverSceneOf } from '../export/cover';
 import {
@@ -135,7 +136,7 @@ export async function newProject(ratio: Ratio = '16:9'): Promise<void> {
   player.pause();
   clearLibrary();
   const list = await db.listProjects().catch(() => []);
-  const p = createProject(`Project ${list.length + 1}`, ratio);
+  const p = createProject(nextProjectName(list.map((r) => r.project.name)), ratio);
   loadProject(p);
   lastSaved = '';
   await saveNow();
@@ -185,6 +186,14 @@ export async function renameProject(name: string): Promise<void> {
   edit((p) => {
     p.name = name.trim() || 'Untitled project';
   });
+}
+
+/** Renames a saved project from the projects list (the open project is renamed in the top bar). */
+export async function renameSavedProject(id: string, name: string): Promise<void> {
+  const rec = await db.getProject(id);
+  if (!rec) return;
+  const clean = name.trim() || 'Untitled project';
+  await db.putProject({ ...rec, project: { ...rec.project, name: clean } });
 }
 
 export async function duplicateProject(id: string): Promise<void> {
