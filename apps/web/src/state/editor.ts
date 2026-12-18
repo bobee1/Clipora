@@ -9,6 +9,7 @@ import {
   projectDuration,
   type Id,
   type Project,
+  followMain,
 } from '@clipora/core';
 import { createStore, useStore } from './createStore';
 
@@ -137,7 +138,7 @@ interface Level {
 let levels: Level[] = [];
 
 /** Settings of the whole project that can be changed while a compound is open, carried back out. */
-const PROJECT_KEYS = ['name', 'ratio', 'width', 'height', 'fps', 'background', 'mainMagnet', 'luts'] as const;
+const PROJECT_KEYS = ['name', 'ratio', 'width', 'height', 'fps', 'background', 'mainMagnet', 'linkClips', 'luts'] as const;
 
 /** The parent timeline with the open compound's edits written back into it. */
 function merged(lv: Level, inner: Project): Project {
@@ -250,6 +251,7 @@ export function edit(fn: (draft: Project) => boolean | void, selection?: Id[]): 
   const before = editor.get().project;
   const draft = clone(before);
   if (fn(draft) === false) return false;
+  followMain(before, draft);
   const a = JSON.stringify(before);
   const b = JSON.stringify(draft);
   if (a === b) {
@@ -279,6 +281,7 @@ export function gestureUpdate(fn: (draft: Project) => boolean | void): void {
   if (!gestureBase) beginGesture();
   const draft = clone(gestureBase!);
   if (fn(draft) === false) return;
+  followMain(gestureBase!, draft);
   gestureChanged = true;
   share(editor.get().project, draft);
   editor.set({ project: draft, selection: pruneSelection(draft, editor.get().selection), transitionSel: pruneCut(draft) });

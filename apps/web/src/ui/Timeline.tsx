@@ -11,6 +11,7 @@ import {
   clipsInRange,
   freeKindFor,
   magnetOn,
+  linkOn,
   moveClip,
   moveClips,
   projectDuration,
@@ -50,6 +51,7 @@ import {
   freezeFrame,
   selectMarker,
   toggleMainMagnet,
+  toggleLinkClips,
   stopReverse,
   toggleReverse,
   useReverseJob,
@@ -78,6 +80,7 @@ import {
   IconLayers,
   IconLock,
   IconMagnet,
+  IconLink,
   IconMute,
   IconRedo,
   IconSplit,
@@ -686,6 +689,7 @@ export function Timeline() {
   const recording = useRec((s) => s.phase !== 'idle');
   const canSeparateNow = canSeparate(soundClipAt(project, getPlayhead(), 'video'));
   const mainMagnet = magnetOn(project);
+  const linked = linkOn(project);
   const reversing = useReverseJob((s) => s.phase === 'working');
   const selClip = selection.length === 1 ? project.clips.find((c) => c.id === selection[0]) : undefined;
   const reverseLabel = selClip?.reversed ? 'Play forwards' : 'Reverse';
@@ -771,6 +775,15 @@ export function Timeline() {
           onClick={toggleMainMagnet}
         >
           <IconMainMagnet />
+        </button>
+        <button
+          className={'icon-btn' + (linked ? ' on' : '')}
+          aria-pressed={linked}
+          aria-label="Link clips to the main track"
+          title={linked ? 'Linked clips on: text, overlays and sound move with the main clip they sit on' : 'Linked clips off: clips on other tracks stay put when the main track changes'}
+          onClick={toggleLinkClips}
+        >
+          <IconLink />
         </button>
         <button
           className={'icon-btn' + (snapping ? ' on' : '')}

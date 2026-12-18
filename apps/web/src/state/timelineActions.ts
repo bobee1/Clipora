@@ -14,6 +14,8 @@ import {
   removeMarker,
   rippleDelete,
   setMainMagnet,
+  linkOn,
+  setLinkClips,
   sourceTime,
   splitClip,
   trackById,
@@ -146,6 +148,14 @@ export function toggleMainMagnet(): void {
   const on = !magnetOn(editor.get().project);
   edit((p) => setMainMagnet(p, on));
   toast(on ? 'Main track magnet on: clips close up with no gaps' : 'Main track magnet off: clips stay where you put them');
+}
+
+// ---------- linked clips ----------
+
+export function toggleLinkClips(): void {
+  const on = !linkOn(editor.get().project);
+  edit((p) => setLinkClips(p, on));
+  toast(on ? 'Linked clips on: text, overlays and sound move with the main clip they sit on' : 'Linked clips off: other tracks stay where they are');
 }
 
 // ---------- markers ----------

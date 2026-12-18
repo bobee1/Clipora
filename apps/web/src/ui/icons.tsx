@@ -147,6 +147,12 @@ export const IconCopy = (p: P) => (
     <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
   </I>
 );
+export const IconLink = (p: P) => (
+  <I {...p}>
+    <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" />
+    <path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
+  </I>
+);
 export const IconMagnet = (p: P) => (
   <I {...p}>
     <path d="M6 4v8a6 6 0 0 0 12 0V4" />

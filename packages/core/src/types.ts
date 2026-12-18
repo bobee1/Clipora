@@ -544,6 +544,8 @@ export interface Project {
   markers?: Marker[];
   /** False lets the main track keep gaps: clips stay where they are put. Missing means on. */
   mainMagnet?: false;
+  /** True: clips on other tracks move with the main-track clip they sit on. */
+  linkClips?: true;
   /** The video's cover picture: a frame of the video (or a picture of the user's), with an optional title. */
   cover?: ProjectCover;
   /** Set while the project is a template being filled in. */

@@ -60,3 +60,4 @@ export * from './stock';
 export * from './shorts';
 export * from './cover';
 export * from './brand';
+export * from './linkage';
