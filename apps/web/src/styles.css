@@ -6545,3 +6545,9 @@ img.export-preview {
 .cv-pen-mid:hover {
   background: #ffd84a;
 }
+
+/* ---------- step 86: copy and paste keyframes ---------- */
+.clip-kf.on {
+  background: #ffd84a;
+  box-shadow: 0 0 0 2px rgba(255, 216, 74, 0.45);
+}

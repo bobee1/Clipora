@@ -76,3 +76,4 @@ export * from './panzoom';
 export * from './meters';
 export * from './scroll';
 export * from './textspans';
+export * from './keyclip';

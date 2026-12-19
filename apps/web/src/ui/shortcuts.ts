@@ -1,3 +1,4 @@
+import { copyKeyframes, pasteKeyframes } from '../state/keyClipboard';
 import { projectDuration, moveClips, applyKeyChanges, assignKeys, keymapChanges, type Keymap } from '@clipora/core';
 import { edit, editor, getPlayhead, redo, select, toast, undo } from '../state/editor';
 import { addText, deleteSelection, duplicateSelection, importFiles, saveNow, selectAll, splitAtPlayhead } from '../state/actions';
@@ -113,6 +114,8 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'paste', group: 'Editing', label: 'Paste at the playhead', keys: ['Mod+V'], run: () => pasteClipboard() },
   { id: 'copy-attrs', group: 'Editing', label: 'Copy attributes', keys: ['Mod+Alt+C'], run: () => void copyAttributes() },
   { id: 'paste-attrs', group: 'Editing', label: 'Paste attributes onto the selection', keys: ['Mod+Alt+V'], run: () => openPasteAttributes() },
+  { id: 'copy-keys', group: 'Editing', label: 'Copy keyframes (Shift-click marks to copy only those)', keys: ['Mod+Shift+C'], run: () => void copyKeyframes() },
+  { id: 'paste-keys', group: 'Editing', label: 'Paste keyframes at the playhead', keys: ['Mod+Shift+V'], run: () => void pasteKeyframes() },
   { id: 'duplicate', group: 'Editing', label: 'Duplicate', keys: ['Mod+D'], run: () => duplicateSelection() },
   { id: 'select-all', group: 'Editing', label: 'Select all', keys: ['Mod+A'], run: () => selectAll() },
   {

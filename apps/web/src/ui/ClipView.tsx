@@ -1,3 +1,4 @@
+import { clearKeyMarks, toggleKeyMark, useKeySelection } from '../state/keyClipboard';
 import { useProcessJob, useStabilizeJob } from '../state/motionActions';
 import { pausesOf, useSilences } from '../state/silenceActions';
 import { memo, useMemo, useRef, useState } from 'react';
@@ -163,11 +164,19 @@ function PauseMarks({ clip, zoom }: { clip: Clip; zoom: number }) {
 /** Keyframe marks on a selected clip. Click one to move the playhead to it; drag it to retime it. */
 function KeyMarks({ clip, zoom, locked }: { clip: Clip; zoom: number; locked: boolean }) {
   const times = clipKeyTimes(clip);
+  const chosen = useKeySelection();
   if (!times.length) return null;
+  const isOn = (t: number) => chosen.clipId === clip.id && chosen.times.some((x) => Math.abs(x - t) < 1e-6);
   const down = (e: React.PointerEvent, t0: number) => {
     if (e.button !== 0) return;
     e.stopPropagation();
     e.preventDefault();
+    // Shift-click chooses marks to copy; a plain click starts afresh.
+    if (e.shiftKey) {
+      toggleKeyMark(clip.id, t0);
+      return;
+    }
+    clearKeyMarks();
     const x0 = e.clientX;
     let moved = false;
     let last = t0;
@@ -207,10 +216,11 @@ function KeyMarks({ clip, zoom, locked }: { clip: Clip; zoom: number; locked: bo
       {times.map((t) => (
         <div
           key={t}
-          className="clip-kf"
+          className={'clip-kf' + (isOn(t) ? ' on' : '')}
+          aria-pressed={isOn(t)}
           style={{ left: Math.min(Math.max(t * zoom, 7), clip.duration * zoom - 7) }}
           data-kf={t.toFixed(3)}
-          title={`Keyframe at ${t.toFixed(2)}s. Click to go there, drag to move it.`}
+          title={`Keyframe at ${t.toFixed(2)}s. Click to go there, drag to move it, Shift-click to choose it for copying.`}
           onPointerDown={(e) => down(e, t)}
         />
       ))}

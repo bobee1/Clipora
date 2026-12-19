@@ -1,3 +1,5 @@
+import { copyKeyframes, hasKeyClipboard, pasteKeyframes } from '../state/keyClipboard';
+import { clipKeyTimes } from '@clipora/core';
 import { addVisualizer, hasSound } from '../state/visualizerActions';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ATTR_GROUPS, attrGroupsOf, canTakeAttr, clipById, type Clip } from '@clipora/core';
@@ -71,6 +73,8 @@ function clipItems(c: Clip, selected: Clip[]): Item[][] {
     [
       { id: 'split', label: 'Split at the playhead', keys: keysOf('split'), disabled: !under, run: run('split') },
       { id: 'copy-attrs', label: 'Copy attributes', keys: keysOf('copy-attrs'), disabled: selected.length !== 1, run: () => void copyAttributes(c.id) },
+      { id: 'copy-keys', label: 'Copy keyframes', keys: keysOf('copy-keys'), disabled: selected.length !== 1 || !clipKeyTimes(c).length, run: () => void copyKeyframes(c.id) },
+      { id: 'paste-keys', label: 'Paste keyframes', keys: keysOf('paste-keys'), disabled: !hasKeyClipboard(), run: () => void pasteKeyframes(selected.map((x) => x.id)) },
       {
         id: 'paste-attrs',
         label: 'Paste attributes…',
