@@ -44,6 +44,7 @@ export * from './upscale';
 export * from './volumeline';
 export * from './makeup';
 export * from './captionkeys';
+export * from './wordanim';
 export * from './proxy';
 export * from './guides';
 export * from './captions';

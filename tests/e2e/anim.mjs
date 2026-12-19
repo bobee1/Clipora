@@ -65,11 +65,17 @@ const inTiles = await page.locator('.anim-tile').count();
 ok(inTiles >= 14, `In shows None and the presets (${inTiles} tiles)`);
 ok(await page.locator('.anim-tile[aria-label="In animation: Typewriter"]').count() === 0, 'text-only presets are not offered for video');
 
+// The preview is short, and a slow machine can freeze past its end, so note that playback started.
+await page.evaluate(() => {
+  const ed = window.__clipora.editor;
+  window.__sawPlay = false;
+  const off = ed.subscribe(() => { if (ed.get().playing) { window.__sawPlay = true; off(); } });
+});
 await page.click('.anim-tile[aria-label="In animation: Slide left"]');
 await page.waitForTimeout(150);
 let c = await clip(ocean.id);
 ok(c.anim?.in?.id === 'slide-left' && c.anim.in.duration === 0.5, 'picking Slide left sets a half-second in animation');
-ok(await playing(), 'picking a preset plays it in the preview');
+ok(await page.evaluate(() => window.__sawPlay), 'picking a preset plays it in the preview');
 await page.waitForTimeout(1400);
 ok(!(await playing()), 'the preview stops after the animation');
 

@@ -2,6 +2,7 @@
 
 import type { ClipCaption } from './captions';
 import type { ClipMakeup } from './makeup';
+import type { WordAnim } from './wordanim';
 import type { ClipMask, MaskKey } from './mask';
 import type { ClipChroma } from './chroma';
 import type { SpeedCurve } from './speed';
@@ -168,6 +169,8 @@ export interface TextStyle {
   karaoke?: boolean;
   /** Captions: the colour of each line's key words; null or missing draws them like the rest. */
   keyColor?: string | null;
+  /** Captions: words show one by one as they're spoken (see wordanim.ts); null or missing shows the whole line. */
+  wordAnim?: WordAnim | null;
   /** A colour gradient across the letters in place of the one text colour; null or missing is solid. */
   fill?: TextFill | null;
   /** A second outline round the first one. */

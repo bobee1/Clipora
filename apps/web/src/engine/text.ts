@@ -1,4 +1,4 @@
-import { applyTextCase, bubbleBox, bubbleDef, bubblePath, extrudeSteps, gradientLine, rgba, type TextBubble, type TextStyle } from '@clipora/core';
+import { applyTextCase, bubbleBox, bubbleDef, bubblePath, extrudeSteps, gradientLine, rgba, WORD_IN, wordEntrance, wordIndexAt, type TextBubble, type TextStyle, type WordAnim, type WordSpan } from '@clipora/core';
 
 /** One letter placed on a curve, relative to the text's centre. */
 export interface Glyph {
@@ -138,12 +138,14 @@ export function drawText(
   reveal = 1,
   mark: [number, number] | { from: number; to: number; frac: number } | null = null,
   keys: [number, number][] | null = null,
+  /** Only the letters in [start, end) of the typed content (line breaks counted), for word-by-word captions. */
+  win: [number, number] | null = null,
 ): void {
-  if (!L.bubble || !s.bubble) return drawLetters(ctx, s, k, L, reveal, mark, keys);
+  if (!L.bubble || !s.bubble) return drawLetters(ctx, s, k, L, reveal, mark, keys, win);
   drawBubble(ctx, s.bubble, L.bubble, k);
   ctx.save();
   ctx.translate(0, -L.bubble.tail / 2);
-  drawLetters(ctx, { ...s, background: null }, k, { ...L, height: L.bubble.bh }, reveal, mark, keys);
+  drawLetters(ctx, { ...s, background: null }, k, { ...L, height: L.bubble.bh }, reveal, mark, keys, win);
   ctx.restore();
 }
 
@@ -199,10 +201,25 @@ function drawLetters(
   mark: [number, number] | { from: number; to: number; frac: number } | null = null,
   /** The key words of a caption, as ranges like the mark's, drawn in the key word colour. */
   keys: [number, number][] | null = null,
+  win: [number, number] | null = null,
 ): void {
   const total = L.glyphs ? L.glyphs.length : L.lines.reduce((n, l) => n + [...l].length, 0);
-  const shown = reveal >= 1 ? total : Math.floor(total * Math.max(0, reveal) + 1e-9);
-  if (shown <= 0) return;
+  let shown = reveal >= 1 ? total : Math.floor(total * Math.max(0, reveal) + 1e-9);
+  // A window of the typed content, as letters (line breaks aren't letters).
+  let lo = 0;
+  if (win) {
+    const toLetter = (ci: number) => ci - (L.lines.join('\n').slice(0, Math.max(0, ci)).match(/\n/g)?.length ?? 0);
+    lo = Math.max(0, toLetter(win[0]));
+    shown = Math.min(shown, toLetter(win[1]));
+    const clip = (r: [number, number]): [number, number] | null => {
+      const a = Math.max(r[0], win[0]), b = Math.min(r[1], win[1]);
+      return b > a ? [a, b] : null;
+    };
+    keys = keys ? (keys.map(clip).filter(Boolean) as [number, number][]) : null;
+    if (mark && Array.isArray(mark)) mark = clip(mark);
+  }
+  const empty = shown <= lo;
+  if (empty && !win) return;
   const px = s.size * k;
   const spacing = s.letterSpacing * k;
   ctx.font = L.font;
@@ -215,6 +232,8 @@ function drawLetters(
     (ctx as CanvasRenderingContext2D).roundRect(-L.width / 2, -L.height / 2, L.width, L.height, Math.max(0, r));
     ctx.fill();
   }
+  // A window with no letters yet still has the box behind the line.
+  if (empty) return;
 
   const left = -L.width / 2 + L.padX;
   const right = L.width / 2 - L.padX;
@@ -226,7 +245,7 @@ function drawLetters(
     if (L.glyphs) {
       ctx.textAlign = 'center';
       setSpacing(ctx, 0);
-      for (const g of L.glyphs.slice(0, shown)) {
+      for (const g of L.glyphs.slice(lo, shown)) {
         ctx.save();
         ctx.translate(g.x, g.y);
         ctx.rotate(g.rot);
@@ -240,25 +259,26 @@ function drawLetters(
     setSpacing(ctx, spacing);
     // Canvas adds the spacing after every letter, the last one too; move centred and right-aligned lines back by it.
     const shift = spacing === 0 ? 0 : s.align === 'center' ? spacing / 2 : s.align === 'right' ? spacing : 0;
-    let left2 = shown;
+    let g0 = 0;
     L.lines.forEach((line, i) => {
-      if (left2 <= 0) return;
       const chars = [...line];
+      const a = Math.max(lo, g0) - g0;
+      const b = Math.min(shown, g0 + chars.length) - g0;
+      g0 += chars.length;
+      if (b <= a) return;
       const y = top + i * L.lineHeight;
-      if (chars.length <= left2) {
-        left2 -= chars.length;
+      if (a === 0 && b === chars.length) {
         if (mode === 'fill') ctx.fillText(line, xFor + shift, y);
         else ctx.strokeText(line, xFor + shift, y);
         return;
       }
-      // Part of a line: draw from where the whole line's first letter sits.
-      const part = chars.slice(0, left2).join('');
-      left2 = 0;
+      // Part of a line: draw from where that letter sits in the whole line.
       const ink = L.widths[i]! - spacing;
       const x0 = s.align === 'left' ? left : s.align === 'right' ? right - ink : -ink / 2;
+      const before = a > 0 ? ctx.measureText(chars.slice(0, a).join('')).width : 0;
       ctx.textAlign = 'left';
-      if (mode === 'fill') ctx.fillText(part, x0, y);
-      else ctx.strokeText(part, x0, y);
+      if (mode === 'fill') ctx.fillText(chars.slice(a, b).join(''), x0 + before, y);
+      else ctx.strokeText(chars.slice(a, b).join(''), x0 + before, y);
       ctx.textAlign = s.align;
     });
   };
@@ -487,5 +507,88 @@ function karaokeFill(
       off += chars.length + 1;
     });
   }
+  ctx.restore();
+}
+
+/** Where part of the text sits, [start, end) in the typed content: its middle, in the text's own drawing space. */
+function rangeMiddle(ctx: Ctx2D, s: TextStyle, k: number, L: TextLayout, start: number, end: number): { x: number; y: number } {
+  const lift = L.bubble ? -L.bubble.tail / 2 : 0;
+  const H = L.bubble ? L.bubble.bh : L.height;
+  const top = -H / 2 + L.padY + L.lineHeight / 2 + lift;
+  if (L.glyphs) {
+    const toLetter = (ci: number) => ci - (L.lines.join('\n').slice(0, ci).match(/\n/g)?.length ?? 0);
+    const gs = L.glyphs.slice(toLetter(start), toLetter(end));
+    if (!gs.length) return { x: 0, y: top };
+    return { x: gs.reduce((a, g) => a + g.x, 0) / gs.length, y: gs.reduce((a, g) => a + g.y, 0) / gs.length + lift };
+  }
+  const spacing = s.letterSpacing * k;
+  ctx.font = L.font;
+  setSpacing(ctx, spacing);
+  let off = 0;
+  let out = { x: 0, y: top };
+  L.lines.forEach((line, i) => {
+    const chars = [...line];
+    if (start >= off && start <= off + chars.length) {
+      const left = -L.width / 2 + L.padX;
+      const right = L.width / 2 - L.padX;
+      const ink = L.widths[i]! - spacing;
+      const x0 = s.align === 'left' ? left : s.align === 'right' ? right - ink : -ink / 2;
+      const a = start - off, b = Math.min(chars.length, end - off);
+      const before = a > 0 ? ctx.measureText(chars.slice(0, a).join('')).width : 0;
+      const w = ctx.measureText(chars.slice(a, b).join('')).width - spacing;
+      out = { x: x0 + before + w / 2, y: top + i * L.lineHeight };
+    }
+    off += chars.length + 1;
+  });
+  setSpacing(ctx, 0);
+  return out;
+}
+
+/**
+ * A caption drawn word by word: the words already spoken, then the word being spoken with its entrance (it pops,
+ * rises or fades in); or, with `one`, only the word being spoken, on its own. Nothing shows before the first word.
+ */
+export function drawWordByWord(
+  ctx: Ctx2D,
+  s: TextStyle,
+  k: number,
+  spans: WordSpan[],
+  local: number,
+  anim: WordAnim,
+  mark: [number, number] | { from: number; to: number; frac: number } | null,
+  keys: [number, number][] | null,
+): void {
+  const i = wordIndexAt(spans, local);
+  if (i < 0 || !spans.length) return;
+  const w = spans[i]!;
+  const e = wordEntrance(anim.style, (local - w.t0) / WORD_IN);
+  const px = s.size * k;
+  if (anim.one) {
+    const key = keys?.some((r) => r[0] <= w.start && r[1] >= w.end);
+    const one: TextStyle = { ...s, content: s.content.slice(w.start, w.end), color: key && s.keyColor ? s.keyColor : s.color, curve: 0, fill: key ? null : s.fill };
+    const spoken = !!mark && s.highlight;
+    if (spoken) one.color = s.highlight!;
+    ctx.save();
+    ctx.translate(0, e.dy * px);
+    ctx.scale(e.scale, e.scale);
+    ctx.globalAlpha *= e.alpha;
+    drawText(ctx, one, k);
+    ctx.restore();
+    return;
+  }
+  const L = layoutText(ctx, s, k);
+  if (w.start > 0) drawText(ctx, s, k, L, 1, mark, keys, [0, w.start]);
+  else if (s.background || s.bubble) drawText(ctx, s, k, L, 1, null, null, [0, 0]);
+  const m = rangeMiddle(ctx, s, k, L, w.start, w.end);
+  ctx.save();
+  ctx.translate(m.x, m.y + e.dy * px);
+  ctx.scale(e.scale, e.scale);
+  ctx.translate(-m.x, -m.y);
+  ctx.globalAlpha *= e.alpha;
+  // The box or bubble is drawn once, with the words before; the word itself goes over it.
+  if (L.bubble && s.bubble) {
+    ctx.translate(0, -L.bubble.tail / 2);
+    drawLetters(ctx, { ...s, background: null }, k, { ...L, height: L.bubble.bh }, 1, mark, keys, [w.start, w.end]);
+  } else drawLetters(ctx, { ...s, background: null }, k, L, 1, mark, keys, [w.start, w.end]);
   ctx.restore();
 }

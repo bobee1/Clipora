@@ -22,6 +22,7 @@ import {
   retouchActive,
   makeupActive,
   keywordRanges,
+  wordSpans,
   FACE_POINT_NAMES,
   COMPOUND_DEPTH,
   innerScene,
@@ -33,7 +34,7 @@ import {
 } from '@clipora/core';
 import { patternById } from './backgrounds';
 import { getMedia } from '../media/library';
-import { layoutText, drawText } from './text';
+import { layoutText, drawText, drawWordByWord } from './text';
 import { drawTransition } from './transitions';
 import { stylizePicture } from './stylize';
 import { cssGrade, gradePicture, type Grade, type GradeLightIn } from './grade';
@@ -240,7 +241,10 @@ function drawClipNow(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSo
   } else if (clip.kind === 'text' && clip.text) {
     const scale = box.w / Math.max(1, baseSize(p, clip, null).w);
     ctx.scale(scale, scale);
-    drawText(ctx, clip.text, k, undefined, box.reveal, !clip.text.highlight ? null : clip.text.karaoke ? karaokeAt(clip, t - clip.start) : spokenRange(clip, t - clip.start), clip.text.keyColor && clip.caption?.keywords ? keywordRanges(clip.text.content, clip.caption.keywords) : null);
+    const mark = !clip.text.highlight ? null : clip.text.karaoke ? karaokeAt(clip, t - clip.start) : spokenRange(clip, t - clip.start);
+    const keys = clip.text.keyColor && clip.caption?.keywords ? keywordRanges(clip.text.content, clip.caption.keywords) : null;
+    if (clip.caption && clip.text.wordAnim) drawWordByWord(ctx, clip.text, k, wordSpans(clip), t - clip.start, clip.text.wordAnim, mark, keys);
+    else drawText(ctx, clip.text, k, undefined, box.reveal, mark, keys);
   } else if (pic0) {
     // Retouch first, on the picture itself, so grading, keys and cut-outs see the touched-up face.
     const pic1 = ((retouchActive(clip.retouch) || makeupActive(clip.makeup)) && retouched(clip, t, pic0, w, h)) || pic0;

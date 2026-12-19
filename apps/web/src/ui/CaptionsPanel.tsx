@@ -19,7 +19,7 @@ import { ColorField } from './controls';
 import { IconExport, IconUpload } from './icons';
 import { CAPTION_FORMATS, downloadCaptions } from '../state/captionExport';
 import { autoLyrics, setLyricsText, startTapping, useLyrics } from '../state/lyricsActions';
-import { autoKeywords, captionLanguage, captionSets, clearKeywords, isKeyword, KEYWORD_COLOR, lyricLines, textWords, toggleKeyword, TRANSLATE_LANGUAGES, translationRoute } from '@clipora/core';
+import { WORD_ANIMS, autoKeywords, captionLanguage, captionSets, clearKeywords, isKeyword, KEYWORD_COLOR, lyricLines, textWords, toggleKeyword, TRANSLATE_LANGUAGES, translationRoute } from '@clipora/core';
 import { stopTranslating, translateCaptions, useTranslateJob, type TranslateMode } from '../state/translateActions';
 
 function Progress({ pct, label, onStop }: { pct: number; label: string; onStop: () => void }) {
@@ -160,6 +160,7 @@ export function CaptionListSection({ c }: { c: Clip }) {
           </>
         )}
       </div>
+      <WordAnimSection c={c} />
       <KeywordSection c={c} />
       <TranslateSection group={group} />
       <CaptionExportSection group={group} />
@@ -438,6 +439,53 @@ function KeywordSection({ c }: { c: Clip }) {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** Word by word: each word shows when it's spoken, with an entrance, or the caption shows one word at a time. */
+function WordAnimSection({ c }: { c: Clip }) {
+  const a = c.text?.wordAnim ?? null;
+  const timed = !!c.caption?.words?.length;
+  return (
+    <div className="insp-section" data-testid="word-anim">
+      <h4>Word by word</h4>
+      <div className="retouch-looks" role="group" aria-label="Word by word">
+        <button type="button" className={'retouch-look' + (!a ? ' on' : '')} aria-pressed={!a} onClick={() => styleCaptionGroup(c.id, { wordAnim: null })}>
+          Off
+        </button>
+        {WORD_ANIMS.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            className={'retouch-look' + (a?.style === x.id ? ' on' : '')}
+            aria-pressed={a?.style === x.id}
+            data-anim={x.id}
+            title={x.hint}
+            onClick={() => styleCaptionGroup(c.id, { wordAnim: { style: x.id, one: a?.one } })}
+          >
+            {x.name}
+          </button>
+        ))}
+      </div>
+      {a && (
+        <div className="field switch-field" style={{ marginTop: 6 }}>
+          <span>One word at a time</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!!a.one}
+            aria-label="One word at a time"
+            className={'switch' + (a.one ? ' on' : '')}
+            onClick={() => styleCaptionGroup(c.id, { wordAnim: { style: a.style, one: !a.one || undefined } })}
+          >
+            <span />
+          </button>
+        </div>
+      )}
+      <p className="kf-hint">
+        {timed ? 'Each word shows as it is spoken.' : 'These captions have no word times, so their words are spread over each line by length.'}
+      </p>
     </div>
   );
 }
