@@ -1,3 +1,4 @@
+import { upscalePicture } from './upscale';
 import {
   blendOf,
   animAt,
@@ -26,6 +27,7 @@ import {
   type Clip,
   type Project,
   stylizeOf,
+  upscaleOf,
 } from '@clipora/core';
 import { patternById } from './backgrounds';
 import { getMedia } from '../media/library';
@@ -241,9 +243,13 @@ function drawClipNow(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSo
     // Retouch first, on the picture itself, so grading, keys and cut-outs see the touched-up face.
     const pic1 = (retouchActive(clip.retouch) && retouched(clip, t, pic0, w, h)) || pic0;
     // Then the style, so grading and keys work on the drawn picture, as a colour grade on a painting would.
+    // A picture drawn bigger than it is gets the sharp upscale next, so the style and the grade work on the larger one.
+    const up = upscaleOf(clip);
+    const big = up ? upscalePicture(pic1.el, pic1.w, pic1.h, w, h, up) : null;
+    const pic2 = big ? { el: big, w: big.width, h: big.height } : pic1;
     const st = stylizeOf(clip);
-    const styled = st ? stylizePicture(pic1.el, pic1.w, pic1.h, w, h, st) : null;
-    const pic = styled ? { el: styled, w: styled.width, h: styled.height } : pic1;
+    const styled = st ? stylizePicture(pic2.el, pic2.w, pic2.h, w, h, st) : null;
+    const pic = styled ? { el: styled, w: styled.width, h: styled.height } : pic2;
     const g: Grade | null = gradeAt(clip, t - clip.start, p);
     if (g?.light?.person) g.light = { ...g.light, mask: lightMask(clip, t) };
     const key = chromaAt(clip);

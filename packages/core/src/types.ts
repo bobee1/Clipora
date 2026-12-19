@@ -364,6 +364,8 @@ export interface Clip {
   relight?: ClipRelight;
   /** Stylize: the picture drawn as a cartoon, painting or sketch. Video and photos. */
   stylize?: ClipStylize;
+  /** Sharper enlarging when the clip is drawn bigger than it is (see upscale.ts). */
+  upscale?: ClipUpscale;
   /** Stabilize: takes the camera's shake out, at this level. Video. */
   stabilize?: StabilizeLevel;
   /** Smooth slow motion: draws in-between frames when the clip is slowed. Video. */
@@ -602,4 +604,9 @@ export interface ClipStylize {
   id: string;
   strength: number;
   detail: number;
+}
+
+/** Upscale is on; how much the enlarged picture is sharpened, 0 to 1. */
+export interface ClipUpscale {
+  sharpness: number;
 }

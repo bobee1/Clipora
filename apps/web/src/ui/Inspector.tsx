@@ -59,6 +59,7 @@ import { QualitySection } from './QualityPanel';
 import { RetouchSection } from './RetouchPanel';
 import { RelightSection } from './RelightPanel';
 import { StylizeSection } from './StylizePanel';
+import { UpscaleSection } from './UpscalePanel';
 import { CaptionListSection } from './CaptionsPanel';
 import { TemplateSection } from './TextTemplatesPanel';
 import { styleTargets } from '../state/captionActions';
@@ -683,6 +684,7 @@ export function Inspector() {
             {clip.kind === 'video' && <StabilizeSection key={'st' + clip.id} c={clip} />}
             {clip.kind === 'video' && <MotionBlurSection key={'mb' + clip.id} c={clip} />}
             {clip.kind === 'video' && <QualitySection key={'q' + clip.id} c={clip} />}
+            {(clip.kind === 'video' || clip.kind === 'image') && <UpscaleSection key={'up' + clip.id} c={clip} />}
             {(clip.kind === 'video' || clip.kind === 'image') && <StylizeSection key={'sy' + clip.id} c={clip} />}
             {(clip.kind === 'video' || clip.kind === 'image') && <ReframeSection key={clip.id} c={clip} />}
             {clip.kind === 'image' && <AnimatedPicSection key={'ap' + clip.id} c={clip} />}
