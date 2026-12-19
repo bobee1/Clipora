@@ -41,6 +41,7 @@ export * from './separation';
 export * from './relight';
 export * from './stylize';
 export * from './upscale';
+export * from './volumeline';
 export * from './proxy';
 export * from './guides';
 export * from './captions';

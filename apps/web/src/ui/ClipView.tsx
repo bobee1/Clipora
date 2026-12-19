@@ -1,9 +1,9 @@
 import { useProcessJob, useStabilizeJob } from '../state/motionActions';
 import { pausesOf, useSilences } from '../state/silenceActions';
-import { memo, useMemo } from 'react';
-import { ANIMATED_PROPS, animById, beatTimes, curveById, sourceTime, voiceById, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, type Clip, type Track } from '@clipora/core';
+import { memo, useMemo, useRef, useState } from 'react';
+import { ANIMATED_PROPS, animById, beatTimes, curveById, sourceTime, voiceById, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, addVolumeKey, lineToVolume, offsetVolume, removeKey, setKey, volumeLabel, volumeLinePath, volumeToLine, VOL_DB_FLOOR, VOL_DB_TOP, type Animated, type Clip, type Track } from '@clipora/core';
 import { getMedia, soundMediaId } from '../media/library';
-import { beginGesture, editor, endGesture, gestureUpdate, useEditor } from '../state/editor';
+import { beginGesture, edit, editor, endGesture, gestureUpdate, getPlayhead, useEditor } from '../state/editor';
 import { player } from '../engine/player';
 import { duckAmountFor, duckGainAt, duckGains } from '../engine/ducking';
 import { stickerById } from '../stickers/library';
@@ -235,6 +235,137 @@ function Fades({ clip, zoom }: { clip: Clip; zoom: number }) {
   );
 }
 
+/**
+ * The volume line across a clip's sound: drag it up or down to set the volume (in decibels, snapping to 100%), and on a
+ * clip with volume keyframes the whole line moves together. Each key is a dot on the line that drags up and down on its
+ * own. Double-click the line to add a key there, double-click a dot to take it away. Arrow keys move it by 1 dB. The
+ * line takes the pointer only once its clip is selected, so a first press still picks up and moves the clip.
+ */
+function VolumeLine({ clip, zoom, locked, height, selected }: { clip: Clip; zoom: number; locked: boolean; height: string; selected: boolean }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [tip, setTip] = useState<{ x: number; text: string } | null>(null);
+  const a = clip.volume;
+  const keyed = hasKeys(a);
+  const fps = editor.get().project.fps;
+  const frac = (clientY: number) => {
+    const b = wrap.current!.getBoundingClientRect();
+    return 1 - (clientY - b.top) / Math.max(1, b.height);
+  };
+  const timeAt = (clientX: number) => {
+    const b = wrap.current!.getBoundingClientRect();
+    return Math.min(clip.duration, Math.max(0, Math.round(((clientX - b.left) / zoom) * fps) / fps));
+  };
+  const drag = (e: React.PointerEvent, keyT: number | null) => {
+    if (e.button !== 0 || e.detail > 1) return;
+    e.stopPropagation();
+    e.preventDefault();
+    if (!editor.get().selection.includes(clip.id)) editor.set({ selection: [clip.id] });
+    if (locked) return;
+    const y0 = e.clientY;
+    const f0 = frac(y0);
+    const a0: Animated = JSON.parse(JSON.stringify(a));
+    const tipX = e.clientX - wrap.current!.getBoundingClientRect().left;
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.abs(ev.clientY - y0) < 2) return;
+      if (!moved) {
+        moved = true;
+        beginGesture();
+      }
+      const f = frac(ev.clientY);
+      let next: Animated;
+      if (keyT !== null) next = setKey(a0, keyT, lineToVolume(f));
+      else if (hasKeys(a0)) next = offsetVolume(a0, (Math.max(0, Math.min(1, f)) - Math.max(0, Math.min(1, f0))) * (VOL_DB_TOP - VOL_DB_FLOOR));
+      else next = { value: lineToVolume(f) };
+      gestureUpdate((d) => {
+        const c = clipById(d, clip.id);
+        if (!c) return false;
+        c.volume = next;
+      });
+      setTip({ x: tipX, text: volumeLabel(keyT !== null ? valueAt(next, keyT) : hasKeys(next) ? valueAt(next, timeAt(ev.clientX)) : next.value) });
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      if (moved) endGesture();
+      setTip(null);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  const setVol = (fn: (v: Animated) => Animated) =>
+    edit((d) => {
+      const c = clipById(d, clip.id);
+      if (!c) return false;
+      c.volume = fn(c.volume);
+    });
+  const y = (1 - volumeToLine(keyed ? valueAt(a, 0) : a.value)) * 100;
+  const shown = keyed ? valueAt(a, Math.max(0, Math.min(clip.duration, getPlayhead() - clip.start))) : a.value;
+  return (
+    <div className={'vol-line' + (locked ? ' locked' : '') + (selected ? ' active' : '')} ref={wrap} style={{ height }} data-testid="vol-line">
+      <svg viewBox={`0 0 ${clip.duration} 1`} preserveAspectRatio="none" aria-hidden="true">
+        <path d={volumeLinePath(a, clip.duration, Math.min(400, Math.max(8, Math.round(clip.duration * 20))))} vectorEffect="non-scaling-stroke" />
+      </svg>
+      {keyed ? (
+        <svg className="vol-hit" viewBox={`0 0 ${clip.duration} 1`} preserveAspectRatio="none">
+          <path
+            d={volumeLinePath(a, clip.duration, Math.min(400, Math.max(8, Math.round(clip.duration * 20))))}
+            vectorEffect="non-scaling-stroke"
+            onPointerDown={(e) => drag(e, null)}
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              if (!locked) setVol((v) => addVolumeKey(v, timeAt(e.clientX)));
+            }}
+          />
+        </svg>
+      ) : null}
+      <div
+        className="vol-band"
+        role="slider"
+        tabIndex={locked || !selected ? -1 : 0}
+        aria-label={`Volume line of ${clip.name}`}
+        aria-valuemin={0}
+        aria-valuemax={500}
+        aria-valuenow={Math.round(shown * 100)}
+        aria-valuetext={volumeLabel(shown)}
+        title={`${volumeLabel(shown)}. Drag to change, double-click to add a keyframe.`}
+        style={{ top: `${y}%`, display: keyed ? 'none' : undefined }}
+        onPointerDown={(e) => drag(e, null)}
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          if (!locked) setVol((v) => addVolumeKey(v, timeAt(e.clientX)));
+        }}
+        onKeyDown={(e) => {
+          if (locked || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setVol((v) => offsetVolume(v.value <= 0 && !hasKeys(v) ? { value: 0.01 } : v, e.key === 'ArrowUp' ? 1 : -1));
+        }}
+      />
+      {keyed &&
+        a.keys!.filter((k) => k.t >= -1e-6 && k.t <= clip.duration + 1e-6).map((k) => (
+          <span
+            key={k.t}
+            className="vol-key"
+            data-vol-key={k.t.toFixed(3)}
+            style={{ left: k.t * zoom, top: `${(1 - volumeToLine(k.v)) * 100}%` }}
+            title={`Volume keyframe: ${volumeLabel(k.v)}. Drag up or down, double-click to remove.`}
+            onPointerDown={(e) => drag(e, k.t)}
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              if (!locked) setVol((v) => removeKey(v, k.t));
+            }}
+          />
+        ))}
+      {tip && (
+        <span className="vol-tip" data-testid="vol-tip" style={{ left: tip.x }}>
+          {tip.text}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** A row of the sticker's picture along the clip. */
 function StickerStrip({ clip, w }: { clip: Clip; w: number }) {
   const def = stickerById(clip.sticker?.id ?? '');
@@ -324,6 +455,7 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
         <Waveform clip={clip} height={clip.kind === 'video' ? '34%' : '78%'} color={clip.kind === 'video' ? 'rgba(170,220,255,.75)' : 'rgba(150,255,200,.8)'} />
       )}
       {(clip.kind === 'audio' || clip.kind === 'video') && <Fades clip={clip} zoom={zoom} />}
+      {showWave && <VolumeLine clip={clip} zoom={zoom} locked={!!locked} selected={!!p.selected} height={clip.kind === 'video' ? '34%' : '78%'} />}
       {clip.kind !== 'audio' && <AnimMarks clip={clip} zoom={zoom} />}
       {!!clip.beats?.length && <BeatMarks clip={clip} zoom={zoom} />}
       {(clip.kind === 'audio' || clip.kind === 'video') && <PauseMarks clip={clip} zoom={zoom} />}
