@@ -16,6 +16,10 @@ class Player {
   private ctx2d: CanvasRenderingContext2D | null = null;
   private audio: AudioContext | null = null;
   private master: GainNode | null = null;
+  /** After the meters: silences the speakers without silencing the meters. */
+  private out: GainNode | null = null;
+  private meterTaps: [AnalyserNode, AnalyserNode] | null = null;
+  private meterBuf: [Float32Array, Float32Array] | null = null;
   private scheduled: Scheduled | null = null;
   private videos = new Map<string, HTMLVideoElement>();
   private dirty = true;
@@ -84,8 +88,24 @@ class Player {
     if (!this.audio) {
       this.audio = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
       this.master = this.audio.createGain();
-      this.master.gain.value = this.outputMuted ? 0 : 1;
-      this.master.connect(this.audio.destination);
+      // Two channels always, so a mono clip shows on both meters, as it is heard on both speakers.
+      this.master.channelCount = 2;
+      this.master.channelCountMode = 'explicit';
+      this.master.channelInterpretation = 'speakers';
+      this.out = this.audio.createGain();
+      this.out.gain.value = this.outputMuted ? 0 : 1;
+      this.master.connect(this.out);
+      this.out.connect(this.audio.destination);
+      const split = this.audio.createChannelSplitter(2);
+      this.master.connect(split);
+      const tap = (i: number) => {
+        const a = this.audio!.createAnalyser();
+        a.fftSize = 2048;
+        split.connect(a, i);
+        return a;
+      };
+      this.meterTaps = [tap(0), tap(1)];
+      this.meterBuf = [new Float32Array(2048), new Float32Array(2048)];
     }
     return this.audio;
   }
@@ -95,7 +115,15 @@ class Player {
   /** Silences the preview's sound without stopping it, e.g. while a voice-over is recorded. */
   setOutputMuted(m: boolean): void {
     this.outputMuted = m;
-    if (this.master) this.master.gain.value = m ? 0 : 1;
+    if (this.out) this.out.gain.value = m ? 0 : 1;
+  }
+
+  /** The last stretch of sound sent to the speakers, left and right, for the level meters; null before any sound. */
+  meterSamples(): [Float32Array, Float32Array] | null {
+    if (!this.meterTaps || !this.meterBuf) return null;
+    this.meterTaps[0].getFloatTimeDomainData(this.meterBuf[0] as Float32Array<ArrayBuffer>);
+    this.meterTaps[1].getFloatTimeDomainData(this.meterBuf[1] as Float32Array<ArrayBuffer>);
+    return this.meterBuf;
   }
 
   isPlaying(): boolean {

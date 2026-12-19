@@ -6370,3 +6370,110 @@ img.export-preview {
 .pz-view .field {
   margin-top: 6px;
 }
+
+/* ---------- step 82: sound level meters ---------- */
+.player-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  background: #0b0b0d;
+}
+.player-body .player-stage {
+  min-width: 0;
+}
+.meters {
+  width: 46px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 6px 10px 0;
+  font: 9px var(--mono, monospace);
+  color: #8a8f99;
+}
+.meter-lamp {
+  width: 26px;
+  height: 6px;
+  border-radius: 3px;
+  border: none;
+  padding: 0;
+  margin-left: 14px;
+  background: #3a2326;
+  cursor: pointer;
+}
+.meter-lamp.on {
+  background: #ff3b3b;
+  box-shadow: 0 0 6px #ff3b3b;
+}
+.meter-body {
+  flex: 1;
+  min-height: 60px;
+  width: 100%;
+  display: flex;
+  gap: 3px;
+  position: relative;
+}
+.meter-ticks {
+  position: relative;
+  width: 14px;
+  flex: none;
+}
+.meter-ticks span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  line-height: 1;
+}
+.meter-col {
+  position: relative;
+  flex: 1;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #17181c;
+}
+.meter-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #2ecc71 0%, #2ecc71 66.6%, #f5c400 66.7%, #f5c400 91.6%, #ff3b3b 91.7%);
+}
+.meter-cover {
+  position: absolute;
+  inset: 0;
+  background: #17181c;
+  transform-origin: top;
+  transform: scaleY(1);
+}
+.meter-hold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  bottom: 0;
+  opacity: 0;
+  background: #2ecc71;
+}
+.meter-hold[data-zone='warm'] {
+  background: #f5c400;
+}
+.meter-hold[data-zone='hot'] {
+  background: #ff3b3b;
+}
+.meter-names {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+  padding-left: 17px;
+}
+.meter-names span {
+  flex: 1;
+  text-align: center;
+}
+.meter-readout {
+  font-size: 10px;
+  color: #c9ced6;
+  padding-left: 14px;
+}
+.meter-readout[data-zone='hot'] {
+  color: #ff3b3b;
+}

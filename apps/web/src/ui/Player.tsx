@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RATIO_LIST, RATIOS, projectDuration, setRatio, timecode, type Ratio } from '@clipora/core';
 import { edit, getPlayhead, onPlayhead, useEditor } from '../state/editor';
 import { player } from '../engine/player';
-import { IconChevronDown, IconFullscreen, IconNextFrame, IconPause, IconPlay, IconPrevFrame } from './icons';
+import { IconChevronDown, IconFullscreen, IconMeter, IconNextFrame, IconPause, IconPlay, IconPrevFrame } from './icons';
 import { RatioShape, usePopup } from './controls';
 import { CanvasOverlay } from './CanvasOverlay';
 import { VoiceoverOverlay } from './Voiceover';
 import { TemplateBar } from './Templates';
 import { ProxyMenu } from './ProxyMenu';
 import { GuidesMenu, GuidesOverlay, SaveFrameButton } from './Guides';
+import { setMetersShown, SoundMeters, useMetersShown } from './SoundMeters';
 
 export function Player() {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -22,6 +23,7 @@ export function Player() {
   const [ratioOpen, setRatioOpen] = useState(false);
   const closeRatio = useCallback(() => setRatioOpen(false), []);
   const ratioRef = usePopup(ratioOpen, closeRatio);
+  const meters = useMetersShown();
 
   useEffect(() => {
     const c = canvasRef.current!;
@@ -63,6 +65,7 @@ export function Player() {
   return (
     <section className="panel" aria-label="Player">
       <div className="panel-head">Player</div>
+      <div className="player-body">
       <div className="player-stage" ref={stageRef}>
         <div className="player-frame" style={{ width: box.w, height: box.h }}>
           <canvas ref={canvasRef} aria-label="Video preview" />
@@ -79,6 +82,8 @@ export function Player() {
             </div>
           )}
         </div>
+      </div>
+      {meters && <SoundMeters />}
       </div>
       <TemplateBar />
       <div className="player-bar">
@@ -102,6 +107,15 @@ export function Player() {
           </button>
         </div>
         <div className="player-right">
+          <button
+            className={'icon-btn' + (meters ? ' on' : '')}
+            aria-label="Sound level meters"
+            aria-pressed={meters}
+            title={meters ? 'Hide the sound level meters' : 'Show the sound level meters'}
+            onClick={() => setMetersShown(!meters)}
+          >
+            <IconMeter size={16} />
+          </button>
           <ProxyMenu />
           <GuidesMenu />
           <SaveFrameButton />

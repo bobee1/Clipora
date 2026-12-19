@@ -1,3 +1,4 @@
+import { meterReading } from './ui/SoundMeters';
 import { brandState, loadBrand } from './state/brandActions';
 import { StrictMode } from 'react';
 import { blendPixel, type BlendMode } from '@clipora/core';
@@ -56,6 +57,7 @@ warmDownloads();
   editor,
   app,
   getPlayhead,
+  meters: () => meterReading.channels,
   seek: (t: number) => player.seek(t),
   player,
   /** The remove-background job: phase, progress and clip. */
