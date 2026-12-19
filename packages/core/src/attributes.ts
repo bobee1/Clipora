@@ -61,7 +61,7 @@ export function attrGroupsOf(c: Clip): AttrGroup[] {
     animation: !!c.anim && Object.values(c.anim).some(Boolean),
     mask: !!c.mask,
     chroma: !!c.chroma,
-    look: !!c.retouch || !!c.relight || !!c.stylize || !!c.border,
+    look: !!c.retouch || !!c.makeup || !!c.relight || !!c.stylize || !!c.border,
     audio: c.volume.value !== 1 || !!c.volume.keys?.length || c.fadeIn > 0 || c.fadeOut > 0 || !!c.voice || !!c.denoise || !!c.normalize || !!c.eq || !!c.pan || !!c.enhance,
     text: !!c.text,
   };
@@ -142,6 +142,7 @@ export function pasteAttributes(src: Clip, dst: Clip, groups: AttrGroup[]): Attr
         break;
       case 'look':
         set(dst, 'retouch', clone(src.retouch));
+        if (PICTURE.has(dst.kind)) set(dst, 'makeup', clone(src.makeup));
         set(dst, 'relight', clone(src.relight));
         if (PICTURE.has(dst.kind)) set(dst, 'stylize', clone(src.stylize));
         set(dst, 'border', clone(src.border));

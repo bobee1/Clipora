@@ -233,6 +233,12 @@ export function loadFaces(mediaId: string): Promise<void> {
     try {
       const rec = await getFaceRecord(mediaId);
       if (!rec || store.has(mediaId)) return;
+      // Faces found before makeup came (step 77) have fewer points: find them again rather than draw makeup from nothing.
+      if (rec.frames.some(([, fs]) => fs.some((f) => f.length < FACE_SIZE))) {
+        await deleteFaceRecord(mediaId).catch(() => undefined);
+        bumpMedia();
+        return;
+      }
       store.set(mediaId, { video: rec.video, frames: new Map(rec.frames.map(([i, fs]) => [i, fs.map((f) => Float32Array.from(f))])) });
       bumpMedia();
     } catch (e) {

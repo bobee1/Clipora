@@ -2,7 +2,7 @@
  * Retouch: its amounts and presets, and finding the faces for the part of the source the clip uses. Faces are found
  * on the device, one clip at a time; the work can be stopped and what's done is kept.
  */
-import { applyRetouchPreset, canRetouch, clearRetouch, clipById, clipEnd, faceRange, FACE_FPS, needsFaces, setRetouch, sourceTime, type Clip, type Project, type RetouchKey } from '@clipora/core';
+import { applyMakeupLook, makeupActive, setMakeup, setMakeupColor, type MakeupPart, applyRetouchPreset, canRetouch, clearRetouch, clipById, clipEnd, faceRange, FACE_FPS, needsFaces, setRetouch, sourceTime, type Clip, type Project, type RetouchKey } from '@clipora/core';
 import { createStore, useStore } from './createStore';
 import { bumpMedia, edit, editor, toast } from './editor';
 import { getMedia } from '../media/library';
@@ -47,7 +47,7 @@ export function facesLoading(c: Clip): boolean {
 
 /** Whether the clip's face tools are set but its faces still need finding, and nothing stops that starting. */
 export function shouldFindFaces(c: Clip): boolean {
-  return needsFaces(c.retouch) && !held.has(c.id) && !faceFinderFailed() && !facesLoading(c) && (facesMissing(c)?.length ?? 0) > 0;
+  return (needsFaces(c.retouch) || makeupActive(c.makeup)) && !held.has(c.id) && !faceFinderFailed() && !facesLoading(c) && (facesMissing(c)?.length ?? 0) > 0;
 }
 
 export function setRetouchValue(d: Project, clipId: string, key: RetouchKey, v: number): boolean {
@@ -73,6 +73,8 @@ export function retouchAll(clipId: string): void {
       if (c.id === src.id || !canRetouch(c)) continue;
       if (src.retouch) c.retouch = { ...src.retouch };
       else delete c.retouch;
+      if (src.makeup) c.makeup = JSON.parse(JSON.stringify(src.makeup));
+      else delete c.makeup;
       n++;
     }
     return n > 0;
@@ -136,4 +138,23 @@ async function runOne(clipId: string): Promise<void> {
   }
   await saveFaces(mediaId);
   bumpMedia();
+}
+
+export function setMakeupValue(d: Project, clipId: string, part: MakeupPart, v: number): boolean {
+  const c = clipById(d, clipId);
+  return c ? setMakeup(c, part, v) : false;
+}
+
+export function setMakeupColour(clipId: string, part: MakeupPart, color: string): void {
+  edit((d) => {
+    const c = clipById(d, clipId);
+    return c ? setMakeupColor(c, part, color) : false;
+  });
+}
+
+export function useMakeupLook(clipId: string, id: string | null): void {
+  edit((d) => {
+    const c = clipById(d, clipId);
+    return c ? applyMakeupLook(c, id) : false;
+  });
 }

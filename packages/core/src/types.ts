@@ -1,6 +1,7 @@
 /** Clipora project model. Times are in seconds unless a name says otherwise. */
 
 import type { ClipCaption } from './captions';
+import type { ClipMakeup } from './makeup';
 import type { ClipMask, MaskKey } from './mask';
 import type { ClipChroma } from './chroma';
 import type { SpeedCurve } from './speed';
@@ -366,6 +367,8 @@ export interface Clip {
   stylize?: ClipStylize;
   /** Sharper enlarging when the clip is drawn bigger than it is (see upscale.ts). */
   upscale?: ClipUpscale;
+  /** Lipstick, blush, brows, eye shadow and eyeliner on the faces (see makeup.ts). */
+  makeup?: ClipMakeup;
   /** Stabilize: takes the camera's shake out, at this level. Video. */
   stabilize?: StabilizeLevel;
   /** Smooth slow motion: draws in-between frames when the clip is slowed. Video. */

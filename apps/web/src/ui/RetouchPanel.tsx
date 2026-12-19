@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { needsFaces, RETOUCH_ITEMS, RETOUCH_PRESETS, retouchPresetOf, type Clip, type RetouchGroup } from '@clipora/core';
+import { MAKEUP_ITEMS, MAKEUP_LOOKS, makeupActive, makeupLookOf, needsFaces, RETOUCH_ITEMS, RETOUCH_PRESETS, retouchPresetOf, type Clip, type RetouchGroup } from '@clipora/core';
 import { useEditor } from '../state/editor';
-import { facesLoading, facesMissing, processFaces, retouchAll, setRetouchValue, shouldFindFaces, stopFaces, useFaceJob, useRetouchPreset } from '../state/retouchActions';
+import { facesLoading, facesMissing, processFaces, retouchAll, setMakeupColour, setMakeupValue, setRetouchValue, shouldFindFaces, stopFaces, useFaceJob, useMakeupLook, useRetouchPreset } from '../state/retouchActions';
 import { faceFinderFailed, faceStats } from '../engine/faces';
 import { retouchOnGpu } from '../engine/retouch';
 import { SliderField } from './controls';
@@ -18,7 +18,7 @@ export function RetouchSection({ c }: { c: Clip }) {
   const job = useFaceJob((s) => (s.clipId === c.id ? Math.round(s.progress * 100) : -1));
   const r = c.retouch ?? {};
   const preset = retouchPresetOf(c.retouch);
-  const wantsFaces = needsFaces(c.retouch);
+  const wantsFaces = needsFaces(c.retouch) || makeupActive(c.makeup);
   const failed = faceFinderFailed();
   const loading = facesLoading(c);
   const missing = job < 0 && !loading ? (facesMissing(c)?.length ?? 0) : 0;
@@ -66,7 +66,7 @@ export function RetouchSection({ c }: { c: Clip }) {
         )}
         {failed && (
           <p className="kf-hint" data-testid="face-unavailable">
-            The face finder couldn't load here, so dark circles, teeth, eyes and face shape have nothing to work on. Skin and body tools still work.
+            The face finder couldn't load here, so dark circles, teeth, eyes, face shape and makeup have nothing to work on. Skin and body tools still work.
           </p>
         )}
         {!failed && wantsFaces && job < 0 && missing > 0 && !shouldFindFaces(c) && !loading && (
@@ -79,7 +79,7 @@ export function RetouchSection({ c }: { c: Clip }) {
         )}
         {noFace && wantsFaces && (
           <p className="kf-hint" data-testid="no-face">
-            No face was found in this clip, so only the skin and body tools change it.
+            No face was found in this clip, so only the skin and body tools change it, and makeup has nothing to go on.
           </p>
         )}
       </div>
@@ -100,6 +100,7 @@ export function RetouchSection({ c }: { c: Clip }) {
           ))}
         </div>
       ))}
+      <MakeupSection c={c} failed={failed} />
       <div className="insp-section">
         <div className="tr-actions">
           <button className="btn" onClick={() => retouchAll(c.id)}>
@@ -111,5 +112,59 @@ export function RetouchSection({ c }: { c: Clip }) {
         </div>
       </div>
     </>
+  );
+}
+
+/** Makeup: one-tap looks, then each part's amount and colour. It is drawn on the faces the face finder found. */
+function MakeupSection({ c, failed }: { c: Clip; failed: boolean }) {
+  const m = c.makeup ?? {};
+  const look = makeupLookOf(c.makeup);
+  return (
+    <div className="insp-section makeup-section" data-testid="makeup">
+      <h4>
+        <span className="h4-title">Makeup</span>
+        {c.makeup && (
+          <button className="reset" onClick={() => useMakeupLook(c.id, null)}>
+            Remove
+          </button>
+        )}
+      </h4>
+      <div className="retouch-looks" role="group" aria-label="Makeup looks">
+        <button type="button" className={'retouch-look' + (!c.makeup ? ' on' : '')} aria-pressed={!c.makeup} onClick={() => useMakeupLook(c.id, null)}>
+          None
+        </button>
+        {MAKEUP_LOOKS.map((l) => (
+          <button key={l.id} type="button" className={'retouch-look' + (look === l.id ? ' on' : '')} aria-pressed={look === l.id} data-look={l.id} onClick={() => useMakeupLook(c.id, l.id)}>
+            {l.name}
+          </button>
+        ))}
+      </div>
+      {MAKEUP_ITEMS.map((i) => {
+        const layer = m[i.key];
+        const col = layer?.color ?? i.color;
+        return (
+          <div key={i.key} className="makeup-part" data-part={i.key}>
+            <SliderField label={i.label} value={layer?.amount ?? 0} min={0} max={100} step={1} disabled={failed && !layer} apply={(d, v) => setMakeupValue(d, c.id, i.key, v)} />
+            <div className="makeup-colors" role="group" aria-label={`${i.label} colours`}>
+              {i.colors.map((x) => (
+                <button
+                  key={x}
+                  type="button"
+                  className={'makeup-swatch' + (layer && col === x ? ' on' : '')}
+                  style={{ background: x }}
+                  aria-label={`${i.label} colour ${x}`}
+                  aria-pressed={!!layer && col === x}
+                  onClick={() => setMakeupColour(c.id, i.key, x)}
+                />
+              ))}
+              <label className="makeup-own" title="Your own colour">
+                <input type="color" aria-label={`${i.label} own colour`} value={col} onChange={(e) => setMakeupColour(c.id, i.key, e.target.value)} />
+              </label>
+            </div>
+          </div>
+        );
+      })}
+      <p className="kf-hint">Drawn on each face Clipora finds, following it as it moves.</p>
+    </div>
   );
 }

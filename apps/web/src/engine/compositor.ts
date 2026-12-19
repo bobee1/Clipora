@@ -20,6 +20,7 @@ import {
   matteKey,
   sourceTime,
   retouchActive,
+  makeupActive,
   FACE_POINT_NAMES,
   COMPOUND_DEPTH,
   innerScene,
@@ -241,7 +242,7 @@ function drawClipNow(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSo
     drawText(ctx, clip.text, k, undefined, box.reveal, !clip.text.highlight ? null : clip.text.karaoke ? karaokeAt(clip, t - clip.start) : spokenRange(clip, t - clip.start));
   } else if (pic0) {
     // Retouch first, on the picture itself, so grading, keys and cut-outs see the touched-up face.
-    const pic1 = (retouchActive(clip.retouch) && retouched(clip, t, pic0, w, h)) || pic0;
+    const pic1 = ((retouchActive(clip.retouch) || makeupActive(clip.makeup)) && retouched(clip, t, pic0, w, h)) || pic0;
     // Then the style, so grading and keys work on the drawn picture, as a colour grade on a painting would.
     // A picture drawn bigger than it is gets the sharp upscale next, so the style and the grade work on the larger one.
     const up = upscaleOf(clip);
@@ -354,7 +355,7 @@ function retouched(clip: Clip, t: number, pic: Picture, w: number, h: number): P
     body = { x: (body.x - c.x) / c.w, halfW: body.halfW / c.w, hipY: (body.hipY - c.y) / c.h };
   }
   body ??= { x: 0.5, halfW: 0.3, hipY: 0.6 };
-  const out = retouchPicture(pic.el, pic.w, pic.h, w, h, clip.retouch!, faces, body);
+  const out = retouchPicture(pic.el, pic.w, pic.h, w, h, clip.retouch ?? {}, faces, body, clip.makeup);
   return out ? { el: out, w: out.width, h: out.height } : null;
 }
 

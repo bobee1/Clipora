@@ -31,7 +31,8 @@ import { drawSticker } from './stickers/render';
 import { cutoutJob } from './state/cutoutActions';
 import { reframeJob } from './state/reframeActions';
 import { faceJob } from './state/retouchActions';
-import { faceStats } from './engine/faces';
+import { faceStats, facesAt } from './engine/faces';
+import { FACE_POINT_NAMES } from '@clipora/core';
 import { processJob, stabilizeJob } from './state/motionActions';
 import { trackJob, trackUi } from './state/trackActions';
 import { sceneJob } from './state/sceneActions';
@@ -107,6 +108,8 @@ warmDownloads();
   /** Extract audio from a project video. */
   extractFromMedia,
   faceStats,
+  /** The faces found in a photo, each as named points (shares of the picture), for the makeup checks. */
+  facePoints: (mediaId: string) => facesAt(mediaId, 0, false).map((f) => Object.fromEntries(FACE_POINT_NAMES.map((n, i) => [n, [f[i * 2], f[i * 2 + 1]]]))),
   /** Captions: the auto-caption job, and the step after the speech model, for tests that bring their own words. */
   captions: captionJob,
   captionsFromWords,

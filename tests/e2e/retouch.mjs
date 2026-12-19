@@ -126,10 +126,10 @@ const pts = {
   await select(photo.id);
   const tab = page.locator('.insp-tab:has-text("Retouch")');
   ok(await tab.count() === 1 && (await tab.getAttribute('aria-selected')) === 'true', 'photos have a Retouch tab');
-  const looks = await page.locator('.retouch-looks button').allTextContents();
+  const looks = await page.locator('.retouch-looks[aria-label="Retouch looks"] button').allTextContents();
   ok(looks.join(',') === 'None,Natural,Glow,Sculpt,Doll', `it offers the looks ${looks.join(', ')}`);
-  ok((await page.locator('.retouch-looks button:has-text("None")').getAttribute('aria-pressed')) === 'true', 'None is on for a new clip');
-  const sliders = await page.locator('.insp-body input[type="range"]').count();
+  ok((await page.locator('.retouch-looks[aria-label="Retouch looks"] button:has-text("None")').getAttribute('aria-pressed')) === 'true', 'None is on for a new clip');
+  const sliders = await page.locator('.insp-body .insp-section:not([data-testid=makeup]) input[type="range"]').count();
   ok(sliders === 12, `and 12 amounts in Skin and features, Face shape and Body (${sliders})`);
   await page.screenshot({ path: out + 'r1-tab.png' });
 
@@ -192,20 +192,20 @@ const pts = {
   ok(change(await again('cheek'), base.cheek) < 1.5 && change(await again('eye'), base.eye) < 1.5, 'with every amount back at 0 the photo is as it was');
 
   // ---- looks ----
-  await page.click('.retouch-looks button:has-text("Glow")');
+  await page.click('.retouch-looks[aria-label="Retouch looks"] button:has-text("Glow")');
   await wait(400);
   let c = (await P()).clips.find((x) => x.id === photo.id);
   ok(JSON.stringify(c.retouch) === JSON.stringify({ smooth: 60, even: 40, shine: 30, circles: 45, teeth: 40, eyes: 35 }), 'the Glow look sets its six amounts');
-  ok((await page.locator('.retouch-looks button:has-text("Glow")').getAttribute('aria-pressed')) === 'true', 'and shows as on');
+  ok((await page.locator('.retouch-looks[aria-label="Retouch looks"] button:has-text("Glow")').getAttribute('aria-pressed')) === 'true', 'and shows as on');
   ok(rough(await again('cheek')) < rough(base.cheek) * 0.85, `and smooths her skin (grain ${f1(rough(base.cheek))} → ${f1(rough(await again('cheek')))})`);
   await page.screenshot({ path: out + 'r2-glow.png', clip: await page.locator('.player-frame').boundingBox() });
   await setNum('Smooth skin', 61);
-  ok((await page.locator('.retouch-looks button[aria-pressed="true"]').count()) === 0, 'changing one amount means no look is on');
-  await page.click('.retouch-looks button:has-text("Sculpt")');
+  ok((await page.locator('.retouch-looks[aria-label="Retouch looks"] button[aria-pressed="true"]').count()) === 0, 'changing one amount means no look is on');
+  await page.click('.retouch-looks[aria-label="Retouch looks"] button:has-text("Sculpt")');
   await wait(400);
   ok(change(await again('contour'), base.contour) > 3, 'Sculpt reshapes the face');
   await page.screenshot({ path: out + 'r3-sculpt.png', clip: await page.locator('.player-frame').boundingBox() });
-  await page.click('.retouch-looks button:has-text("None")');
+  await page.click('.retouch-looks[aria-label="Retouch looks"] button:has-text("None")');
   await wait(400);
   ok(!(await P()).clips.find((x) => x.id === photo.id).retouch && change(await again('contour'), base.contour) < 1.5, 'None takes the retouch off');
   await page.keyboard.press('Control+z');
@@ -266,7 +266,7 @@ const pts = {
 
     // A plain video of the photo, made with the app's own export.
     await select(photo.id);
-    await page.click('.retouch-looks button:has-text("None")');
+    await page.click('.retouch-looks[aria-label="Retouch looks"] button:has-text("None")');
     await wait(300);
     await page.evaluate(() => window.__clipora.editor.set({ selection: [] }));
     await exportVideo();
@@ -295,7 +295,7 @@ const pts = {
     await h.seek(vid.start + 1);
     const vbase = await patch(pts.contour);
     const t1 = Date.now();
-    await page.click('.retouch-looks button:has-text("Sculpt")');
+    await page.click('.retouch-looks[aria-label="Retouch looks"] button:has-text("Sculpt")');
     await page.waitForFunction(() => window.__clipora.faces.get().progress > 0.05, null, { timeout: 60000 });
     ok(await page.locator('[data-testid="face-progress"]').count() === 1, 'while a video is looked through, the tab shows how far it has got');
     await h.facesIdle();

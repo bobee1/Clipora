@@ -6212,3 +6212,43 @@ img.export-preview {
   stroke-dasharray: 3 2;
   opacity: 0.8;
 }
+
+/* ---------- step 77: makeup ---------- */
+.makeup-part + .makeup-part {
+  margin-top: 6px;
+}
+.makeup-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 4px;
+}
+.makeup-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  padding: 0;
+  cursor: pointer;
+}
+.makeup-swatch.on {
+  box-shadow: 0 0 0 2px var(--bg-1, #111), 0 0 0 3.5px var(--accent);
+}
+.makeup-own {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px dashed var(--text-3, #888);
+  cursor: pointer;
+}
+.makeup-own input {
+  position: absolute;
+  inset: -6px;
+  width: 30px;
+  height: 30px;
+  opacity: 0;
+  cursor: pointer;
+}

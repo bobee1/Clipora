@@ -90,6 +90,17 @@ export const FACE_POINTS = {
   jawRight: 397,
   chin: 152,
   forehead: 10,
+  // Added for makeup (step 77). New points go at the end, so faces found before keep their places for the others.
+  lipOuterLeft: 61,
+  lipOuterRight: 291,
+  lipOuterTop: 0,
+  lipOuterBottom: 17,
+  browAInner: 336,
+  browAMid: 334,
+  browAOuter: 300,
+  browBInner: 107,
+  browBMid: 105,
+  browBOuter: 70,
 } as const;
 export type FacePoint = keyof typeof FACE_POINTS;
 export const FACE_POINT_NAMES = Object.keys(FACE_POINTS) as FacePoint[];

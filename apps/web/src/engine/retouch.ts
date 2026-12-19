@@ -3,7 +3,7 @@
  * skin, eyes and teeth. Faces come in as points (see FACE_POINTS) in the picture's own shares; without faces the
  * skin tools work on all skin-coloured parts of the picture. One small GL canvas is shared and must be used at once.
  */
-import { FACE_POINT_NAMES, MAX_FACES, type ClipRetouch } from '@clipora/core';
+import { FACE_POINT_NAMES, MAKEUP_PARTS, makeupRgb, MAX_FACES, type ClipMakeup, type ClipRetouch } from '@clipora/core';
 
 const N_POINTS = FACE_POINT_NAMES.length;
 const P = Object.fromEntries(FACE_POINT_NAMES.map((n, i) => [n, i])) as Record<(typeof FACE_POINT_NAMES)[number], number>;
@@ -29,6 +29,8 @@ uniform vec2 u_pts[${MAX_FACES * N_POINTS}];
 uniform float u_smooth, u_even, u_shine, u_circles, u_teeth, u_eyes, u_slim, u_jaw, u_big, u_nose, u_body, u_legs;
 uniform float u_bodyX, u_bodyW, u_legY;
 uniform float u_radius;
+uniform float u_mk[5];
+uniform vec3 u_mkc[5];
 in vec2 v_uv;
 out vec4 outColor;
 
@@ -66,6 +68,19 @@ float skin(vec3 c) {
   return a * b * smoothstep(0.08, 0.16, luma(c));
 }
 vec3 at(vec2 p) { return texture(u_tex, p / u_res).rgb; }
+// Distance from p to the segment a-b.
+float seg(vec2 p, vec2 a, vec2 b) {
+  vec2 ab = b - a;
+  float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);
+  return length(p - a - ab * t);
+}
+// A makeup colour laid over the pixel's own light and shade (see tintPixel in the core package).
+vec3 tint(vec3 c, vec3 col, float w) {
+  float l = luma(c);
+  vec3 t = clamp(col * (0.4 + 1.35 * l), 0.0, 1.0);
+  t = mix(t, vec3(1.0), smoothstep(0.78, 0.98, l) * 0.35);
+  return mix(c, t, clamp(w, 0.0, 1.0));
+}
 
 void main() {
   vec2 p = v_uv * u_res;
@@ -112,6 +127,8 @@ void main() {
   float face = u_faces > 0 ? 0.0 : 1.0;
   float features = 0.0;
   float circles = 0.0, teeth = 0.0, eyes = 0.0;
+  float lips = 0.0, blush = 0.0, brows = 0.0, shadow = 0.0, liner = 0.0;
+  bool mk = u_mk[0] + u_mk[1] + u_mk[2] + u_mk[3] + u_mk[4] > 0.0;
   for (int i = 0; i < MAX_FACES; i++) {
     if (i >= u_faces) break;
     vec2 cl = ${pt('cheekLeft')}, cr = ${pt('cheekRight')};
@@ -135,6 +152,29 @@ void main() {
       eyes = max(eyes, eye);
       features = max(features, ellipse(q, ec, ed, ew * 0.7, eh * 1.6, 0.5));
       circles = max(circles, ellipse(q, ec + down * ew * 0.6, ed, ew * 0.72, ew * 0.36, 0.6));
+      if (mk) {
+        vec2 bi = e == 0 ? ${pt('browAInner')} : ${pt('browBInner')};
+        vec2 bm = e == 0 ? ${pt('browAMid')} : ${pt('browBMid')};
+        vec2 bo = e == 0 ? ${pt('browAOuter')} : ${pt('browBOuter')};
+        // Brows: a band along the three brow points, thicker towards the inner end.
+        // The brow points run along its top edge, so the band sits a little towards the eye.
+        float bw = ew * 0.12;
+        vec2 toEye = normalize(ec - bm + vec2(0.0, 1e-4)) * bw * 0.7;
+        vec2 b1 = bi + toEye, b2 = bm + toEye, b3 = bo + toEye * 0.8;
+        float db = min(seg(q, b1, b2) - bw * 0.2, seg(q, b2, b3) + bw * 0.15 * clamp(dot(q - b2, b3 - b2) / max(dot(b3 - b2, b3 - b2), 1.0), 0.0, 1.0));
+        brows = max(brows, 1.0 - smoothstep(bw * 0.35, bw * 1.05, db));
+        // Eye shadow: the lid between the eye and the brow, not the eye itself.
+        float lidH = max(length(bm - t1) * 0.5, ew * 0.12);
+        float sh = ellipse(q, mix(t1, bm, 0.36), ed, ew * 0.74, lidH, 0.85);
+        shadow = max(shadow, sh * (1.0 - smoothstep(0.0, 0.6, eye)));
+        // Eyeliner: along the upper lash line, from the inner corner over the lid to a small wing past the outer one.
+        vec2 lift = -down * ew * 0.025;
+        vec2 wing = o1 + (o1 - i1) * 0.14 - down * ew * 0.08;
+        float dl = min(min(seg(q, i1 + lift, t1 + lift), seg(q, t1 + lift, o1 + lift)), seg(q, o1 + lift, wing));
+        float along = clamp(dot(q - i1, ed) / max(ew, 1.0), 0.0, 1.15);
+        float th = ew * mix(0.025, 0.06, along);
+        liner = max(liner, 1.0 - smoothstep(th * 0.55, th, dl));
+      }
     }
     vec2 ml = ${pt('mouthLeft')}, mr = ${pt('mouthRight')};
     vec2 mt = ${pt('mouthTop')}, mb = ${pt('mouthBottom')};
@@ -142,6 +182,33 @@ void main() {
     float mh = length(mb - mt) * 0.55;
     teeth = max(teeth, ellipse(q, mix(mix(ml, mr, 0.5), mix(mt, mb, 0.5), 0.5), md, length(mr - ml) * 0.5, mh, 0.3));
     features = max(features, ellipse(q, mix(ml, mr, 0.5), md, length(mr - ml) * 0.7, max(mh, fw * 0.05) * 2.2, 0.5));
+    if (mk) {
+      // Lips: the outer lip line as two half ellipses (upper and lower), minus the open mouth.
+      vec2 ol = ${pt('lipOuterLeft')}, orr = ${pt('lipOuterRight')};
+      vec2 ot = ${pt('lipOuterTop')}, ob = ${pt('lipOuterBottom')};
+      vec2 lc = mix(ol, orr, 0.5);
+      vec2 ld = normalize(orr - ol + vec2(1e-4, 0.0));
+      vec2 ln = vec2(-ld.y, ld.x);
+      if (dot(ln, ob - ot) < 0.0) ln = -ln;
+      float la = max(length(orr - ol) * 0.5, 1.0);
+      float up = max(dot(lc - ot, ln), 1.0);
+      float dn = max(dot(ob - lc, ln), 1.0);
+      vec2 dd = q - lc;
+      float u = dot(dd, ld) / la;
+      float v = dot(dd, ln);
+      float outer = 1.0 - smoothstep(0.8, 1.06, length(vec2(u, v < 0.0 ? -v / up : v / dn)));
+      float ih = length(mb - mt) * 0.5;
+      float inner = ih > 1.0 ? ellipse(q, mix(mt, mb, 0.5), md, length(mr - ml) * 0.5, ih, 0.45) : 0.0;
+      lips = max(lips, outer * (1.0 - inner));
+      // Blush: a soft patch on each cheek, below the outer eye corner and out from the mouth.
+      for (int e = 0; e < 2; e++) {
+        vec2 eo = e == 0 ? ${pt('eyeAOuter')} : ${pt('eyeBOuter')};
+        vec2 corner = e == 0 ? orr : ol;
+        vec2 ch = e == 0 ? cr : cl;
+        vec2 bc = mix(mix(eo, corner, 0.42), ch, 0.28);
+        blush = max(blush, ellipse(q, bc, dir, fw * 0.15, fw * 0.11, 0.95));
+      }
+    }
   }
   float sk = skin(c);
   float area = sk * face * (1.0 - features);
@@ -193,6 +260,21 @@ void main() {
     vec3 pop = clamp((c - 0.5) * 1.3 + 0.5 + 0.05, 0.0, 1.0);
     c = mix(c, pop, eyes * u_eyes * 0.8);
   }
+  // Makeup, from the cheeks out to the finest lines, so the liner sits over the shadow.
+  if (u_mk[1] > 0.0 && blush > 0.0) c = mix(c, clamp(c * (0.5 + 0.75 * u_mkc[1]), 0.0, 1.0), blush * u_mk[1] * 0.7);
+  if (u_mk[0] > 0.0 && lips > 0.0) {
+    // Teeth and the bright inside of an open mouth stay as they are: light, and not red like lips.
+    float teethLike = smoothstep(0.42, 0.62, luma(c)) * (1.0 - smoothstep(0.08, 0.2, c.r - c.g));
+    c = tint(c, u_mkc[0], lips * (1.0 - teethLike) * u_mk[0] * 0.85);
+  }
+  if (u_mk[3] > 0.0 && shadow > 0.0) c = mix(c, clamp(c * (0.4 + 0.75 * u_mkc[3]), 0.0, 1.0), shadow * u_mk[3] * 0.85);
+  if (u_mk[2] > 0.0 && brows > 0.0) {
+    // Fills in the brow: stronger where there is already hair (darker), lighter on bare skin.
+    float hair = mix(0.55, 1.0, 1.0 - smoothstep(0.4, 0.75, luma(c)));
+    vec3 b = min(c, u_mkc[2] * (0.6 + 0.55 * luma(c)));
+    c = mix(c, b, brows * hair * u_mk[2] * 0.75);
+  }
+  if (u_mk[4] > 0.0 && liner > 0.0) c = mix(c, u_mkc[4], liner * u_mk[4] * 0.9);
   outColor = vec4(c * src.a, src.a);
 }`;
 
@@ -254,7 +336,7 @@ function init(): GLState | null {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     const loc: Record<string, WebGLUniformLocation | null> = {};
-    for (const n of ['u_tex', 'u_res', 'u_faces', 'u_pts', 'u_bodyX', 'u_bodyW', 'u_legY', 'u_radius', ...Object.values(AMOUNTS)]) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['u_tex', 'u_res', 'u_faces', 'u_pts', 'u_bodyX', 'u_bodyW', 'u_legY', 'u_radius', 'u_mk', 'u_mkc', ...Object.values(AMOUNTS)]) loc[n] = gl.getUniformLocation(prog, n);
     gl.uniform1i(loc.u_tex!, 0);
     return { canvas, gl, tex, loc };
   } catch (e) {
@@ -277,6 +359,8 @@ export interface BodyGuide {
 
 const MAX_SIDE = 2048;
 const pts = new Float32Array(MAX_FACES * N_POINTS * 2);
+const mkAmounts = new Float32Array(MAKEUP_PARTS.length);
+const mkColors = new Float32Array(MAKEUP_PARTS.length * 3);
 
 /**
  * Retouches a picture into the shared GL canvas at about outW x outH. Faces are in shares of this picture.
@@ -291,6 +375,7 @@ export function retouchPicture(
   r: ClipRetouch,
   faces: Float32Array[],
   body: BodyGuide,
+  makeup?: ClipMakeup,
 ): GLCanvas | null {
   if (state === undefined) state = init();
   if (!state || !srcW || !srcH) return null;
@@ -321,6 +406,14 @@ export function retouchPicture(
   gl.uniform1f(loc.u_bodyX!, body.x * w);
   gl.uniform1f(loc.u_bodyW!, body.halfW * w);
   gl.uniform1f(loc.u_legY!, body.hipY * h);
+  // Makeup has nothing to go on without faces.
+  for (let i = 0; i < MAKEUP_PARTS.length; i++) {
+    const m = makeup?.[MAKEUP_PARTS[i]!];
+    mkAmounts[i] = n && m ? m.amount / 100 : 0;
+    mkColors.set(makeupRgb(m?.color ?? '#000000'), i * 3);
+  }
+  gl.uniform1fv(loc.u_mk!, mkAmounts);
+  gl.uniform3fv(loc.u_mkc!, mkColors);
   // The blur reaches a set share of the face (or of the picture, with no faces), so it looks the same at any size.
   let radius = Math.min(w, h) * 0.012;
   if (n) {

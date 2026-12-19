@@ -42,6 +42,7 @@ export * from './relight';
 export * from './stylize';
 export * from './upscale';
 export * from './volumeline';
+export * from './makeup';
 export * from './proxy';
 export * from './guides';
 export * from './captions';
