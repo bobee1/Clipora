@@ -36,7 +36,7 @@ const nClips = p.clips.length;
 // the section
 await page.click('.asset-tab:has-text("Audio")');
 const sections = await page.locator('nav[aria-label="Audio sections"] button').allTextContents();
-ok(sections.join('|') === 'Your audio|Music|Sound effects', `the Audio panel has three sections (${sections.join(', ')})`);
+ok(sections.join('|') === 'Your audio|Music|Sound effects|Visualizer', `the Audio panel has four sections (${sections.join(', ')})`);
 await page.click('nav[aria-label="Audio sections"] button:has-text("Sound effects")');
 await page.waitForSelector('[data-testid="sound-effects"] .sfx-row');
 const all = await rows();

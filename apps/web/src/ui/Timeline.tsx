@@ -1,3 +1,4 @@
+import { addVisualizer } from '../state/visualizerActions';
 import { bladeAt, bladeCut, getTool, setTool, useTool } from '../state/tool';
 import { clipLength, prefs } from '../state/prefs';
 import { openClipMenu } from './ClipMenu';
@@ -713,6 +714,12 @@ export function Timeline() {
       const tk = target.kind === 'track' ? tracks.find((x) => x.id === target.trackId) : undefined;
       if (tk && tk.kind !== 'main' && tk.kind !== 'overlay') return;
       void addStock(payload.id, t, { trackId: tk?.id, newOverlay: target.kind === 'new-overlay', toMain: tk ? tk.kind === 'main' : undefined });
+      return;
+    }
+    if (payload.type === 'visualizer') {
+      const tracks = editor.get().project.tracks;
+      const onTrack = target.kind === 'track' && tracks.find((x) => x.id === target.trackId)?.kind === 'overlay' ? target.trackId : undefined;
+      addVisualizer(payload.style, { at: t, trackId: onTrack, newTrack: target.kind === 'new-overlay' });
       return;
     }
     if (payload.type === 'sticker' || payload.type === 'textTemplate') {

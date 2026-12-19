@@ -42,6 +42,7 @@ import { keyOnCpu } from './chroma';
 import { effectPass } from './effects';
 import { featherPx, maskPath, paintMask } from './mask';
 import { drawStickerClip, stickerAspect } from '../stickers/render';
+import { drawVisualizer, visualizerSize } from './visualizer';
 import { drawTemplate, templateById } from '../texttemplates/library';
 import { matteAt, mattePicture } from './mattes';
 import { facesAt } from './faces';
@@ -94,6 +95,7 @@ export function baseSize(p: Project, clip: Clip, pic: { w: number; h: number } |
     const L = layoutText(measurer(), clip.text, 1);
     return { w: L.width, h: L.height };
   }
+  if (clip.kind === 'visualizer') return visualizerSize(p, clip);
   if (clip.kind === 'sticker') {
     // A sticker starts at about four tenths of the frame's short side.
     // Wide ones (labels, banners) keep about the same area as a square one.
@@ -232,6 +234,8 @@ function drawClipNow(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSo
     ctx.fillRect(-w / 2, -h / 2, w, h);
   } else if (clip.kind === 'sticker') {
     drawStickerClip(ctx, clip.sticker, t - clip.start, w, h);
+  } else if (clip.kind === 'visualizer') {
+    drawVisualizer(ctx, p, clip, t, w, h);
   } else if (clip.kind === 'text' && clip.text && clip.textTemplate) {
     const def = templateById(clip.textTemplate.id);
     if (def) {

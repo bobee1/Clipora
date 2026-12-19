@@ -3,8 +3,8 @@ import { createStore, useStore } from './createStore';
 import { edit, editor, getPlayhead, toast } from './editor';
 import { player } from '../engine/player';
 
-const FLIPPABLE = new Set(['video', 'image', 'sticker']);
-const TURNABLE = new Set(['video', 'image', 'sticker', 'text', 'color']);
+const FLIPPABLE = new Set(['video', 'image', 'sticker', 'visualizer']);
+const TURNABLE = new Set(['video', 'image', 'sticker', 'text', 'color', 'visualizer']);
 
 /** Selected clips of the given kinds, or else the main track's picture under the playhead. */
 function targets(kinds: Set<string>): Clip[] {

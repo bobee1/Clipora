@@ -24,7 +24,7 @@ export const ATTR_GROUPS: { id: AttrGroup; label: string }[] = [
 ];
 
 const PICTURE = new Set(['video', 'image']);
-const VISUAL = new Set(['video', 'image', 'text', 'sticker', 'color', 'compound']);
+const VISUAL = new Set(['video', 'image', 'text', 'sticker', 'color', 'compound', 'visualizer']);
 const SOUND = new Set(['video', 'audio']);
 
 /** Whether a clip of this kind can take a group at all. */

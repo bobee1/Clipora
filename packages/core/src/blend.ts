@@ -36,7 +36,7 @@ export function blendLabel(m: BlendMode | undefined): string {
 }
 
 /** Clip kinds that draw a picture of their own and so can blend. */
-const BLENDS = new Set<ClipKind>(['video', 'image', 'text', 'sticker', 'color', 'compound']);
+const BLENDS = new Set<ClipKind>(['video', 'image', 'text', 'sticker', 'color', 'compound', 'visualizer']);
 export function canBlend(kind: ClipKind): boolean {
   return BLENDS.has(kind);
 }

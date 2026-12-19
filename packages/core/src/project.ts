@@ -1,4 +1,5 @@
 import type { Background, Clip, ClipEffect, ClipKind, ClipSticker, Project, Ratio, TextStyle, Track, TrackKind, Transform } from './types';
+import { normalizeVisualizer, type ClipVisualizer } from './visualizer';
 import { constant } from './keyframes';
 import { uid } from './time';
 
@@ -145,6 +146,7 @@ const DEFAULT_NAMES: Record<ClipKind, string> = {
   filter: 'Filter',
   adjust: 'Adjust',
   compound: 'Compound clip',
+  visualizer: 'Visualizer',
 };
 
 export interface ClipInit {
@@ -158,6 +160,7 @@ export interface ClipInit {
   sticker?: ClipSticker;
   effect?: ClipEffect;
   filter?: { id: string; intensity: number };
+  visualizer?: Partial<ClipVisualizer>;
 }
 
 export function createClip(kind: ClipKind, init: ClipInit = {}): Clip {
@@ -178,6 +181,7 @@ export function createClip(kind: ClipKind, init: ClipInit = {}): Clip {
   if (init.mediaId) clip.mediaId = init.mediaId;
   if (kind === 'text') clip.text = normalizeText(init.text ?? {});
   if (kind === 'color') clip.color = init.color ?? '#000000';
+  if (kind === 'visualizer') clip.visualizer = normalizeVisualizer(init.visualizer);
   if (kind === 'sticker') clip.sticker = { ...(init.sticker ?? { id: 'smile' }) };
   if (kind === 'effect') clip.effect = { ...(init.effect ?? { id: 'blur', intensity: 0.5, speed: 0.5 }) };
   if (kind === 'filter') clip.filter = { id: init.filter?.id ?? 'vivid', intensity: { value: init.filter?.intensity ?? 0.8 } };

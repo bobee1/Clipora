@@ -3,6 +3,7 @@
 import type { ClipCaption } from './captions';
 import type { ClipMakeup } from './makeup';
 import type { WordAnim } from './wordanim';
+import type { ClipVisualizer } from './visualizer';
 import type { ClipMask, MaskKey } from './mask';
 import type { ClipChroma } from './chroma';
 import type { SpeedCurve } from './speed';
@@ -250,7 +251,7 @@ export type BlendMode =
   | 'color'
   | 'luminosity';
 
-export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'color' | 'sticker' | 'effect' | 'filter' | 'adjust' | 'compound';
+export type ClipKind = 'video' | 'image' | 'audio' | 'text' | 'color' | 'sticker' | 'effect' | 'filter' | 'adjust' | 'compound' | 'visualizer';
 
 /** A compound clip's own small timeline: its tracks and clips, timed from its own zero. */
 export interface ClipCompound {
@@ -338,6 +339,8 @@ export interface Clip {
   color?: string;
   /** Set on a text clip that is a caption. */
   caption?: ClipCaption;
+  /** For a visualizer clip: its look and the sound it follows (see visualizer.ts). */
+  visualizer?: ClipVisualizer;
   /** For sticker clips: which sticker and how it moves. */
   sticker?: ClipSticker;
   /** Set on a text clip made from a text template; its text style gives the font and the main colour. */

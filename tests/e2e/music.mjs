@@ -26,7 +26,7 @@ await page.waitForFunction(() => !window.__clipora.app.get().busy, null, { timeo
 await wait(600);
 await page.click('.asset-tab:has-text("Audio")');
 const navs = await page.$$eval('.asset-nav button', (b) => b.map((x) => x.textContent.trim()));
-ok(navs.join('|') === 'Your audio|Music|Sound effects', `the Audio panel has Your audio, Music and Sound effects (${navs.join(', ')})`);
+ok(navs.join('|') === 'Your audio|Music|Sound effects|Visualizer', `the Audio panel has Your audio, Music, Sound effects and Visualizer (${navs.join(', ')})`);
 await page.click('.asset-nav button:has-text("Music")');
 const lib = page.locator('[data-testid=music-library]');
 await lib.waitFor();

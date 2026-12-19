@@ -69,6 +69,11 @@ export const IconSticker = (p: P) => (
     <path d="M9 10h.01M14 10h.01M9 14c.8.8 1.8 1.2 3 1.2" />
   </I>
 );
+export const IconVisualizer = (p: P) => (
+  <I {...p}>
+    <path d="M5 14v4M9 9v9M13 5v13M17 11v7M21 14v4" />
+  </I>
+);
 export const IconEffects = (p: P) => (
   <I {...p}>
     <path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z" />

@@ -8,7 +8,7 @@ import { player } from '../engine/player';
 import { duckAmountFor, duckGainAt, duckGains } from '../engine/ducking';
 import { stickerById } from '../stickers/library';
 import { StickerCanvas } from './StickersPanel';
-import { IconAdjust, IconCompound, IconEffects, IconFilter, IconFreeze, IconMute, IconReverse, IconSpeed, IconSticker, IconText } from './icons';
+import { IconAdjust, IconCompound, IconEffects, IconFilter, IconFreeze, IconMute, IconReverse, IconSpeed, IconSticker, IconVisualizer, IconText } from './icons';
 import { useReverseJob } from '../state/timelineActions';
 import { useCutoutJob } from '../state/cutoutActions';
 import { editCompound } from '../state/compoundActions';
@@ -533,6 +533,7 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
       )}
       {clip.kind === 'color' && <div className="clip-strip" style={{ background: clip.color, opacity: 0.85, margin: '18px 4px 4px', borderRadius: 4 }} />}
       {clip.kind === 'sticker' && <StickerStrip clip={clip} w={w} />}
+      {clip.kind === 'visualizer' && <div className="clip-vis" aria-hidden="true" />}
       {clip.kind === 'compound' && <CompoundStrip clip={clip} zoom={zoom} />}
       {showWave && (
         <Waveform clip={clip} height={clip.kind === 'video' ? '34%' : '78%'} color={clip.kind === 'video' ? 'rgba(170,220,255,.75)' : 'rgba(150,255,200,.8)'} />
@@ -545,6 +546,7 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
       <div className="clip-label">
         {clip.kind === 'text' && <IconText size={12} />}
         {clip.kind === 'sticker' && <IconSticker size={12} />}
+        {clip.kind === 'visualizer' && <IconVisualizer size={12} />}
         {clip.kind === 'effect' && <IconEffects size={12} />}
         {clip.kind === 'filter' && <IconFilter size={12} />}
         {clip.kind === 'adjust' && <IconAdjust size={12} />}

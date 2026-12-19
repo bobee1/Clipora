@@ -76,7 +76,7 @@ export function setCrop(p: Project, id: Id, crop: ClipCrop | null): boolean {
   return true;
 }
 
-const FLIPPABLE = new Set(['video', 'image', 'sticker']);
+const FLIPPABLE = new Set(['video', 'image', 'sticker', 'visualizer']);
 
 /** Mirrors the clips left to right ('h') or turns them upside down ('v'). Toggles each clip. */
 export function toggleFlip(p: Project, ids: Id[], axis: 'h' | 'v'): number {
@@ -102,7 +102,7 @@ function turn(a: Animated, deg: number): Animated {
   return { value: r(a.value), ...(a.keys ? { keys: a.keys.map((k) => ({ ...k, v: k.v + deg })) } : {}) };
 }
 
-const TURNABLE = new Set(['video', 'image', 'sticker', 'text', 'color']);
+const TURNABLE = new Set(['video', 'image', 'sticker', 'text', 'color', 'visualizer']);
 
 /** Turns the clips a quarter turn clockwise (or by `deg`), keyframes included. */
 export function rotateClips(p: Project, ids: Id[], deg = 90): number {

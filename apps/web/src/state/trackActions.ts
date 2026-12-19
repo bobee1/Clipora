@@ -78,7 +78,7 @@ export function setBox(b: DrawnBox): void {
   trackUi.set({ box: { w, h, u: Math.max(-0.5 + w / 2, Math.min(0.5 - w / 2, b.u)), v: Math.max(-0.5 + h / 2, Math.min(0.5 - h / 2, b.v)) } });
 }
 
-const VISUAL = new Set(['video', 'image', 'text', 'sticker', 'compound', 'color']);
+const VISUAL = new Set(['video', 'image', 'text', 'sticker', 'compound', 'color', 'visualizer']);
 
 /** Clips that can be pinned to something in `c`: on screen at some time with it, and not on its track. */
 export function followers(p: Project, c: Clip): Clip[] {

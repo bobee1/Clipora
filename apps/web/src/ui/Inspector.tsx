@@ -38,6 +38,7 @@ import { getMedia, mediaDuration } from '../media/library';
 import { SpeedSection } from './SpeedPanel';
 import { SoundSwitch, SoundTools } from './AudioPanel';
 import { StickerSection } from './StickersPanel';
+import { VisualizerSection } from './VisualizerPanel';
 import { FontField } from './FontPanel';
 import { ColorField, Field, KeyButton, RatioShape, SliderField, type KeyframeControl } from './controls';
 import { player } from '../engine/player';
@@ -585,6 +586,11 @@ function tabsFor(c: Clip): TabDef[] {
         { id: 'video', label: 'Color' },
         { id: 'anim', label: 'Animation' },
       ];
+    case 'visualizer':
+      return [
+        { id: 'visualizer', label: 'Visualizer' },
+        { id: 'anim', label: 'Animation' },
+      ];
     case 'sticker':
       return [
         { id: 'sticker', label: 'Sticker' },
@@ -690,6 +696,15 @@ export function Inspector() {
             {clip.kind === 'image' && <AnimatedPicSection key={'ap' + clip.id} c={clip} />}
             {(clip.kind === 'image' || clip.kind === 'color' || clip.kind === 'text') && <DurationSection c={clip} />}
             <BackgroundSection c={clip} />
+          </>
+        )}
+        {clip && active === 'visualizer' && clip.kind === 'visualizer' && (
+          <>
+            <VisualizerSection key={clip.id} c={clip} />
+            <TransformSection c={clip} t={t} />
+            <BlendSection c={clip} />
+            <FrameSection c={clip} />
+            <DurationSection c={clip} />
           </>
         )}
         {clip && active === 'sticker' && (

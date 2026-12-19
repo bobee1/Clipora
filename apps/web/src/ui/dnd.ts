@@ -6,6 +6,7 @@ export type DragPayload =
   | { type: 'text'; style: Partial<TextStyle> }
   | { type: 'color'; color: string }
   | { type: 'sticker'; id: string }
+  | { type: 'visualizer'; style: import('@clipora/core').VisualizerStyle }
   | { type: 'textTemplate'; id: string }
   | { type: 'sfx'; id: string }
   | { type: 'music'; id: string }

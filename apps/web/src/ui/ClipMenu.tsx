@@ -1,3 +1,4 @@
+import { addVisualizer, hasSound } from '../state/visualizerActions';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ATTR_GROUPS, attrGroupsOf, canTakeAttr, clipById, type Clip } from '@clipora/core';
 import { createStore, useStore } from '../state/createStore';
@@ -84,6 +85,9 @@ function clipItems(c: Clip, selected: Clip[]): Item[][] {
     clipTools.push({ id: 'separate', label: 'Separate audio', keys: keysOf('separate'), disabled: !canSeparate(c), run: run('separate') });
     clipTools.push({ id: 'freeze', label: 'Freeze frame', keys: keysOf('freeze'), disabled: !(t > c.start && t < c.start + c.duration), run: run('freeze') });
     clipTools.push({ id: 'reverse', label: c.reversed ? 'Play forwards again' : 'Reverse', run: () => void toggleReverse() });
+  }
+  if ((c.kind === 'audio' || (c.kind === 'video' && !!c.mediaId && hasSound(c.mediaId))) && !c.muted) {
+    clipTools.push({ id: 'visualizer', label: 'Add visualizer', run: () => addVisualizer('bars', { follow: c.id }) });
   }
   if (picture) {
     clipTools.push({ id: 'crop', label: 'Crop', keys: keysOf('crop'), run: run('crop') });

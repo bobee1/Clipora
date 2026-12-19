@@ -1,3 +1,4 @@
+import { VisualizerGallery } from './VisualizerPanel';
 import { clipLength } from '../state/prefs';
 import { TabStrip } from './TabStrip';
 import { AutoEditPanel } from './AutoEditPanel';
@@ -227,11 +228,12 @@ function MediaTab() {
   );
 }
 
-type AudioNav = 'yours' | 'music' | 'sfx';
+type AudioNav = 'yours' | 'music' | 'sfx' | 'visualizer';
 const AUDIO_NAV: { id: AudioNav; label: string }[] = [
   { id: 'yours', label: 'Your audio' },
   { id: 'music', label: 'Music' },
   { id: 'sfx', label: 'Sound effects' },
+  { id: 'visualizer', label: 'Visualizer' },
 ];
 /** The Audio panel's section, kept while other panels are open. */
 let audioNav: AudioNav = 'yours';
@@ -297,7 +299,9 @@ function AudioTab() {
         ))}
       </nav>
       <div className="asset-content">
-        {nav === 'sfx' ? (
+        {nav === 'visualizer' ? (
+          <VisualizerGallery />
+        ) : nav === 'sfx' ? (
           <SoundEffects />
         ) : nav === 'yours' ? (
           <>

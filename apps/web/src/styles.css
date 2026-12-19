@@ -6278,3 +6278,57 @@ img.export-preview {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
   font-weight: 600;
 }
+
+/* ---------- step 80: audio visualizer ---------- */
+.clip.visualizer {
+  background: linear-gradient(90deg, #3a3f9e, #7a4bc4);
+}
+.clip-vis {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 4px;
+  top: 20px;
+  pointer-events: none;
+  opacity: 0.55;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.75) 0 3px, transparent 3px 7px);
+  clip-path: polygon(0 60%, 10% 30%, 20% 55%, 30% 15%, 40% 50%, 50% 25%, 60% 60%, 70% 20%, 80% 45%, 90% 35%, 100% 55%, 100% 100%, 0 100%);
+}
+.vis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+.vis-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+}
+.vis-tile:hover,
+.vis-tile:focus-visible {
+  background: rgba(255, 255, 255, 0.09);
+}
+.vis-swatches {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.vis-swatch {
+  width: 26px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+}
+.vis-swatch.on {
+  outline: 2px solid var(--accent, #5ad1ff);
+  outline-offset: 1px;
+}
