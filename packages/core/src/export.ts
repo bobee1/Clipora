@@ -1,5 +1,7 @@
 import type { Clip, Project } from './types';
 import { projectDuration } from './timeline';
+import { captionClips, captionGroups } from './captions';
+import { captionLanguage, languageName } from './translate';
 
 /** Output sizes the export window offers, by short side. */
 export const EXPORT_RESOLUTIONS = [
@@ -85,6 +87,88 @@ export function hasCaptions(p: Project): boolean {
   return textClips(p).length > 0;
 }
 
+/**
+ * Which lines a caption file holds: one caption set (group), optionally with a second set's line under each of its
+ * lines (both languages of bilingual captions in one file), or every text clip on a track that shows when no set is
+ * named.
+ */
+export interface CaptionPick {
+  group?: string;
+  second?: string;
+}
+
+/** One line of a caption file, with each language on its own line of text. */
+export interface CaptionCue {
+  start: number;
+  end: number;
+  lines: string[];
+}
+
+/** A caption set as the export choices name it. */
+export interface CaptionSet {
+  group: string;
+  lang: string;
+  label: string;
+  count: number;
+  /** The set this one was translated from, or one translated from it: the other half of bilingual captions. */
+  partner?: string;
+}
+
+const tidyText = (s: string) =>
+  s
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join('\n');
+
+/** The caption sets of a project, oldest first, each named by its language ("English captions"). */
+export function captionSets(p: Project): CaptionSet[] {
+  const groups = captionGroups(p);
+  const sets = groups.map((g) => {
+    const lines = captionClips(p, g);
+    const lang = captionLanguage(p, g);
+    const from = lines.find((c) => c.caption?.from)?.caption?.from;
+    const child = groups.find((o) => o !== g && captionClips(p, o).some((c) => c.caption?.from === g));
+    return { group: g, lang, label: `${languageName(lang)} captions`, count: lines.length, partner: from && groups.includes(from) ? from : child };
+  });
+  // Two sets in one language get numbers.
+  for (const s of sets) {
+    const same = sets.filter((o) => o.label === s.label);
+    if (same.length > 1) same.forEach((o, i) => (o.label = `${languageName(o.lang)} captions ${i + 1}`));
+  }
+  return sets;
+}
+
+/** The lines a caption file holds, in time order, for a pick (see CaptionPick). */
+export function captionCues(p: Project, pick: CaptionPick = {}): CaptionCue[] {
+  const hidden = new Set(p.tracks.filter((t) => t.hidden).map((t) => t.id));
+  const src = pick.group ? captionClips(p, pick.group) : textClips(p).filter((c) => !hidden.has(c.trackId));
+  const second = pick.second && pick.second !== pick.group ? captionClips(p, pick.second) : [];
+  const cues: CaptionCue[] = [];
+  for (const c of src) {
+    const text = tidyText(c.text?.content ?? '');
+    const start = Math.max(0, c.start);
+    const end = c.start + c.duration;
+    if (!text || end - start < 0.001) continue;
+    const lines = [text];
+    if (second.length) {
+      let best: Clip | undefined;
+      let most = 0;
+      for (const o of second) {
+        const overlap = Math.min(end, o.start + o.duration) - Math.max(start, o.start);
+        if (overlap > most) {
+          most = overlap;
+          best = o;
+        }
+      }
+      const t2 = best ? tidyText(best.text?.content ?? '').replace(/\n/g, ' ') : '';
+      if (t2) lines.push(t2);
+    }
+    cues.push({ start, end, lines });
+  }
+  return cues.sort((a, b) => a.start - b.start);
+}
+
 function stamp(t: number, sep: ',' | '.'): string {
   const ms = Math.max(0, Math.round(t * 1000));
   const h = Math.floor(ms / 3600000);
@@ -94,26 +178,35 @@ function stamp(t: number, sep: ',' | '.'): string {
   return `${pad(h)}:${pad(m)}:${pad(s)}${sep}${pad(ms % 1000, 3)}`;
 }
 
-/** Every text clip as SubRip (.srt) captions, in time order. */
-export function captionsSrt(p: Project): string {
-  return textClips(p)
-    .map((c, i) => `${i + 1}\n${stamp(c.start, ',')} --> ${stamp(c.start + c.duration, ',')}\n${c.text!.content.trim()}\n`)
+// An arrow inside a line would read as a new time line.
+const noArrow = (s: string) => s.replace(/-->/g, '->');
+
+/** Captions as SubRip (.srt), in time order: every shown text clip, or the lines of a pick. */
+export function captionsSrt(p: Project, pick: CaptionPick = {}): string {
+  return captionCues(p, pick)
+    .map((c, i) => `${i + 1}\n${stamp(c.start, ',')} --> ${stamp(c.end, ',')}\n${noArrow(c.lines.join('\n'))}\n`)
     .join('\n');
 }
 
-/** Every text clip as WebVTT (.vtt) captions. */
-export function captionsVtt(p: Project): string {
+// WebVTT reads & and < as markup; > is fine on its own.
+const vttText = (s: string) => noArrow(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/** Captions as WebVTT (.vtt), with the language in the header when the pick is one caption set. */
+export function captionsVtt(p: Project, pick: CaptionPick = {}): string {
+  const lang = pick.group && !pick.second ? captionLanguage(p, pick.group) : '';
   return (
-    'WEBVTT\n\n' +
-    textClips(p)
-      .map((c) => `${stamp(c.start, '.')} --> ${stamp(c.start + c.duration, '.')}\n${c.text!.content.trim()}\n`)
+    'WEBVTT\n' +
+    (lang ? `Kind: captions\nLanguage: ${lang}\n` : '') +
+    '\n' +
+    captionCues(p, pick)
+      .map((c) => `${stamp(c.start, '.')} --> ${stamp(c.end, '.')}\n${vttText(c.lines.join('\n'))}\n`)
       .join('\n')
   );
 }
 
-/** Every text clip as plain text, one per line, in time order. */
-export function captionsText(p: Project): string {
-  return textClips(p)
-    .map((c) => c.text!.content.trim().replace(/\s*\n\s*/g, ' '))
-    .join('\n') + '\n';
+/** Captions as plain text: one line each in time order, or with both languages, a pair of lines each. */
+export function captionsText(p: Project, pick: CaptionPick = {}): string {
+  const cues = captionCues(p, pick);
+  const two = cues.some((c) => c.lines.length > 1);
+  return cues.map((c) => c.lines.map((l) => l.replace(/\s*\n\s*/g, ' ')).join('\n')).join(two ? '\n\n' : '\n') + '\n';
 }

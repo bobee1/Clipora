@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BITRATE_LEVELS,
-  captionsSrt,
-  captionsText,
-  captionsVtt,
+  captionCues,
+  captionSets,
+  type CaptionPick,
   coverTime,
   estimateBytes,
   EXPORT_FRAME_RATES,
@@ -38,17 +38,12 @@ import {
   type VideoCodecId,
 } from '../export/encode';
 import { saveFile } from '../platform/downloads';
+import { CAPTION_FORMATS, captionBlob, captionFileName, type CaptionFormat } from '../state/captionExport';
 import { coverBitmap, renderCover } from '../export/cover';
 import { useCoverPicture } from './CoverDialog';
 import { coverUi, openCover } from '../state/coverActions';
 import { IconClose, IconExport } from './icons';
 
-type CaptionFormat = 'srt' | 'vtt' | 'txt';
-const CAPTION_FORMATS: { id: CaptionFormat; label: string }[] = [
-  { id: 'srt', label: 'SRT' },
-  { id: 'vtt', label: 'VTT' },
-  { id: 'txt', label: 'TXT' },
-];
 const AUDIO_BPS = 192000;
 const GIF_FPS = 10;
 
@@ -218,6 +213,12 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const supported = canExport();
   const duration = projectDuration(project);
   const captionsAvailable = hasCaptions(project);
+  const sets = useMemo(() => captionSets(project), [project]);
+  const [capSet, setCapSet] = useState<string>(() => sets[0]?.group ?? 'all');
+  const [capBoth, setCapBoth] = useState(false);
+  const capPartner = sets.find((x) => x.group === capSet)?.partner;
+  const capPick: CaptionPick = capSet === 'all' ? {} : { group: capSet, second: capBoth && capPartner ? capPartner : undefined };
+  const capCount = useMemo(() => (captionsAvailable ? captionCues(project, capPick).length : 0), [project, capSet, capBoth, captionsAvailable]); // eslint-disable-line react-hooks/exhaustive-deps
   const put = (patch: Partial<Settings>) =>
     setS((old) => {
       const next = { ...old, ...patch };
@@ -338,8 +339,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
       if (cancelled.current) throw new Cancelled();
       stageOf('Saving cover');
       if (wantCaptions) {
-        const text = s.captionFormat === 'srt' ? captionsSrt(p) : s.captionFormat === 'vtt' ? captionsVtt(p) : captionsText(p);
-        add('captions', `${base}.${s.captionFormat}`, new Blob([text], { type: s.captionFormat === 'vtt' ? 'text/vtt' : 'text/plain' }));
+        add('captions', captionFileName(p, base, capPick, s.captionFormat), captionBlob(p, capPick, s.captionFormat));
       }
       if (s.video || s.gif) {
         const [cw, ch] = s.video ? [w, h] : [gw, gh];
@@ -490,8 +490,34 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
                     </p>
                   </Part>
                   <Part title="Captions" on={wantCaptions} disabled={!captionsAvailable} set={(v) => put({ captions: v })}>
+                    {sets.length > 0 && (
+                      <Seg
+                        label="Lines"
+                        value={capSet}
+                        options={[...sets.map((x) => ({ id: x.group, label: x.label })), { id: 'all', label: 'All text' }]}
+                        set={(v) => setCapSet(v)}
+                      />
+                    )}
+                    {capSet !== 'all' && capPartner && (
+                      <div className="field switch-field">
+                        <span>Both languages</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={capBoth}
+                          aria-label="Both languages in one file"
+                          className={'switch' + (capBoth ? ' on' : '')}
+                          onClick={() => setCapBoth(!capBoth)}
+                        >
+                          <span />
+                        </button>
+                      </div>
+                    )}
                     <Seg label="Format" value={s.captionFormat} options={CAPTION_FORMATS} set={(v) => put({ captionFormat: v })} />
-                    <p className="kf-hint export-line">Every text clip, with its start and end times.</p>
+                    <p className="kf-hint export-line" data-testid="export-captions-line">
+                      {capCount} {capCount === 1 ? 'line' : 'lines'}
+                      {capSet === 'all' ? ' from every text that shows, with start and end times.' : capBoth && capPartner ? ', each with its translation under it.' : ', with start and end times.'}
+                    </p>
                   </Part>
                   {!captionsAvailable && <p className="kf-hint export-line">Add text to the timeline to export captions.</p>}
                 </div>

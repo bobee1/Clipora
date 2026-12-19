@@ -16,9 +16,10 @@ import {
 import { autoCaptions, CAPTION_LANGUAGES, CAPTION_SOURCES, stopCaptions, useCaptionJob, type CaptionSource } from '../state/speechActions';
 import { pickFiles } from './AssetPanel';
 import { ColorField } from './controls';
-import { IconUpload } from './icons';
+import { IconExport, IconUpload } from './icons';
+import { CAPTION_FORMATS, downloadCaptions } from '../state/captionExport';
 import { autoLyrics, setLyricsText, startTapping, useLyrics } from '../state/lyricsActions';
-import { captionLanguage, lyricLines, TRANSLATE_LANGUAGES, translationRoute } from '@clipora/core';
+import { captionLanguage, captionSets, lyricLines, TRANSLATE_LANGUAGES, translationRoute } from '@clipora/core';
 import { stopTranslating, translateCaptions, useTranslateJob, type TranslateMode } from '../state/translateActions';
 
 function Progress({ pct, label, onStop }: { pct: number; label: string; onStop: () => void }) {
@@ -160,6 +161,7 @@ export function CaptionListSection({ c }: { c: Clip }) {
         )}
       </div>
       <TranslateSection group={group} />
+      <CaptionExportSection group={group} />
       <div className="insp-section">
         <h4>Timing</h4>
         <div className="tr-actions caption-shift" role="group" aria-label="Move all captions">
@@ -343,6 +345,36 @@ function TranslateSection({ group }: { group: string }) {
             ? 'Pick another language to translate to.'
             : 'The translation model runs on this device. Translate hides these captions and puts the new language in their place; Bilingual shows both.'}
       </p>
+    </div>
+  );
+}
+
+/** Saves this caption set as a subtitle file, with its translation under each line when it has one. */
+function CaptionExportSection({ group }: { group: string }) {
+  const project = useEditor((s) => s.project);
+  const set = useMemo(() => captionSets(project).find((x) => x.group === group), [project, group]);
+  const [both, setBoth] = useState(false);
+  if (!set) return null;
+  const partner = set.partner ? captionSets(project).find((x) => x.group === set.partner) : undefined;
+  return (
+    <div className="insp-section" data-testid="caption-export">
+      <h4>Save as a file</h4>
+      {partner && (
+        <div className="field switch-field">
+          <span>With {partner.label.replace(/ captions( \d+)?$/, '')} under each line</span>
+          <button type="button" role="switch" aria-checked={both} aria-label="Both languages in one file" className={'switch' + (both ? ' on' : '')} onClick={() => setBoth(!both)}>
+            <span />
+          </button>
+        </div>
+      )}
+      <div className="tr-actions" role="group" aria-label="Save captions as">
+        {CAPTION_FORMATS.map((f) => (
+          <button key={f.id} className="btn small" aria-label={`Save as ${f.label}`} onClick={() => void downloadCaptions(group, f.id, both && !!partner)}>
+            <IconExport size={14} /> {f.label}
+          </button>
+        ))}
+      </div>
+      <p className="kf-hint">SRT and VTT work on YouTube and most video sites and players; TXT is the words alone.</p>
     </div>
   );
 }
