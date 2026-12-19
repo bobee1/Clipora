@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { baseSize, clipBox } from '../engine/compositor';
-import { clipById, hasArea, isLayerKind, maskAt, maskById, matteIndex, sourceTime, visualStackAt, type Clip, type MaskKey, type Project } from '@clipora/core';
+import { clipById, hasArea, isLayerKind, maskAt, maskById, matteIndex, PEN_MIN, setPenPoint, sourceTime, visualStackAt, type Clip, type MaskKey, type Project } from '@clipora/core';
 import { maskPath } from '../engine/mask';
 import { beginGesture, editor, endGesture, gestureUpdate, getPlayhead, onPlayhead, select, useEditor } from '../state/editor';
 import { setPropAt } from '../state/keys';
@@ -9,6 +9,7 @@ import { player } from '../engine/player';
 import { sampleClipColor, setKeyColor, stopPicking, usePicker } from '../state/chromaActions';
 import { boxFor, setBox, trackUi, useTrackJob, useTrackUi, type DrawnBox } from '../state/trackActions';
 import { clickCutout, useCutoutJob, useCutoutUi } from '../state/cutoutActions';
+import { addPenPoint, deletePenPoint, finishPen, stopPenDraw, usePenDraw } from '../state/penActions';
 
 /** Natural picture size used for on-canvas boxes (the stored size of the media file). */
 function picSize(c: Clip): { w: number; h: number } | null {
@@ -69,6 +70,7 @@ export function CanvasOverlay({ width }: { width: number }) {
   const selection = useEditor((s) => s.selection);
   const inspectorTab = useEditor((s) => s.inspectorTab);
   const pickId = usePicker((s) => s.clipId);
+  const penId = usePenDraw();
   const [loupe, setLoupe] = useState<{ x: number; y: number; color: string | null } | null>(null);
   const [, tick] = useReducer((n: number) => n + 1, 0);
   const [guides, setGuides] = useState<Guides>({ v: false, h: false, angle: null });
@@ -129,7 +131,10 @@ export function CanvasOverlay({ width }: { width: number }) {
     window.addEventListener('keydown', key, true);
     return () => window.removeEventListener('keydown', key, true);
   }, [picking]);
-  const mask = box && sel && inspectorTab === 'mask' ? maskAt(sel, Math.min(Math.max(0, t - sel.start), sel.duration)) : null;
+  // Drawing a pen mask: chosen and not drawn yet, or Draw again pressed.
+  const penDrawing =
+    !!box && !!sel && !locked && inspectorTab === 'mask' && sel.mask?.shape === 'pen' && (penId === sel.id || (sel.mask.points?.length ?? 0) < PEN_MIN);
+  const mask = box && sel && inspectorTab === 'mask' && !penDrawing ? maskAt(sel, Math.min(Math.max(0, t - sel.start), sel.duration)) : null;
   const tracking = !!box && sel?.kind === 'video' && inspectorTab === 'track';
   const objectPicking = !!box && !!sel?.cutout?.target && inspectorTab === 'cutout' && !locked;
 
@@ -303,6 +308,15 @@ export function CanvasOverlay({ width }: { width: number }) {
     });
   };
 
+  /** Drags one corner of a pen mask. */
+  const startPenPoint = (e: React.PointerEvent, c: Clip, i: number) => {
+    const { m, mx, my, S, R } = maskFrame(c);
+    drag(e, c.id, (pt, _ev, _d, cc) => {
+      const q = inMask(pt, mx, my, R);
+      setPenPoint(cc, i, { x: q.u / (m.width * S), y: q.v / (m.height * S) });
+    });
+  };
+
   const onBackgroundDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     commitFocusedField();
@@ -405,8 +419,12 @@ export function CanvasOverlay({ width }: { width: number }) {
           <div className="cv-picker-tip">Click the colour to remove</div>
         </div>
       )}
+      {penDrawing && sel && box && <PenDrawLayer key={sel.id} clipId={sel.id} k={k} box={box} toProject={toProject} redraw={(sel.mask?.points?.length ?? 0) >= PEN_MIN} />}
       {mask && sel && box && (
         <MaskOutline
+          onPoint={(e, i) => startPenPoint(e, sel, i)}
+          onPointRemove={(i) => deletePenPoint(sel.id, i)}
+          onPointAdd={(i) => addPenPoint(sel.id, i)}
           k={k}
           box={box}
           m={mask}
@@ -435,6 +453,9 @@ function MaskOutline({
   onWidth,
   onHeight,
   onFeather,
+  onPoint,
+  onPointRemove,
+  onPointAdd,
 }: {
   k: number;
   box: { cx: number; cy: number; w: number; h: number; rotation: number };
@@ -445,6 +466,9 @@ function MaskOutline({
   onWidth: Down;
   onHeight: Down;
   onFeather: Down;
+  onPoint: (e: React.PointerEvent, i: number) => void;
+  onPointRemove: (i: number) => void;
+  onPointAdd: (i: number) => void;
 }) {
   const cr = (box.rotation * Math.PI) / 180;
   const ox = m.x * box.w;
@@ -502,6 +526,46 @@ function MaskOutline({
       ))}
       {sized && h('size w', at(halfW, 0), onWidth, 'Mask width')}
       {(sized || m.shape === 'mirror') && h('size h', at(0, halfH), onHeight, m.shape === 'mirror' ? 'Band thickness' : 'Mask height')}
+      {m.shape === 'pen' &&
+        !locked &&
+        (m.points ?? []).map((p, i, all) => {
+          const q = all[(i + 1) % all.length]!;
+          const w = m.width * S;
+          const hh = m.height * S;
+          const pos = at(p.x * w, p.y * hh);
+          const mid = at(((p.x + q.x) / 2) * w, ((p.y + q.y) / 2) * hh);
+          return (
+            <span key={i}>
+              <div
+                className="cv-pen-point"
+                data-point={i}
+                style={{ left: pos.left, top: pos.top }}
+                aria-label={`Mask corner ${i + 1}: drag to move, double-click to take it out`}
+                title="Drag to move this corner; double-click to take it out"
+                onPointerDown={(e) => {
+                  if (e.button !== 0) return;
+                  onPoint(e, i);
+                }}
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  onPointRemove(i);
+                }}
+              />
+              <div
+                className="cv-pen-mid"
+                data-mid={i}
+                style={{ left: mid.left, top: mid.top }}
+                aria-label={`Add a corner after corner ${i + 1}`}
+                title="Click to add a corner here"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (e.button === 0) onPointAdd(i);
+                }}
+              />
+            </span>
+          );
+        })}
       {h('feather', at(0, halfH + featherOff), onFeather, 'Feather: drag to soften the edge', (
         <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
           <path d="M6 1.5v9M3 4l3-2.5L9 4M3 8l3 2.5L9 8" />
@@ -625,3 +689,97 @@ function ObjectPickView({ c, t, k, w, h, rotation }: { c: Clip; t: number; k: nu
   );
 }
 
+
+/**
+ * Drawing a pen mask: each click on the preview adds a corner; clicking the first corner again, double-clicking or
+ * pressing Enter closes the shape (it needs three corners or more). Backspace takes the last corner back, Escape
+ * stops. The corners are kept in the clip's own frame, so the shape sits where it was drawn on the clip.
+ */
+function PenDrawLayer({
+  clipId,
+  k,
+  box,
+  toProject,
+  redraw,
+}: {
+  clipId: string;
+  k: number;
+  box: { cx: number; cy: number; w: number; h: number; rotation: number };
+  toProject: (x: number, y: number) => { x: number; y: number };
+  redraw: boolean;
+}) {
+  const [pts, setPts] = useState<{ x: number; y: number }[]>([]);
+  const r = (box.rotation * Math.PI) / 180;
+  /** Project point to the clip's own frame (from its middle, before it is turned). */
+  const local = (p: { x: number; y: number }) => {
+    const dx = p.x - box.cx;
+    const dy = p.y - box.cy;
+    return { x: dx * Math.cos(-r) - dy * Math.sin(-r), y: dx * Math.sin(-r) + dy * Math.cos(-r) };
+  };
+  const screen = (p: { x: number; y: number }) => ({ x: (box.cx + p.x * Math.cos(r) - p.y * Math.sin(r)) * k, y: (box.cy + p.x * Math.sin(r) + p.y * Math.cos(r)) * k });
+  const close = (list = pts) => {
+    if (list.length < PEN_MIN) return false;
+    return finishPen(clipId, list, box.w, box.h);
+  };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const tgt = e.target as HTMLElement | null;
+      if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA')) return;
+      if (e.key === 'Enter') close();
+      else if (e.key === 'Backspace' || e.key === 'Delete') setPts((p) => p.slice(0, -1));
+      else if (e.key === 'Escape') {
+        setPts([]);
+        stopPenDraw();
+      } else return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  });
+  const sp = pts.map(screen);
+  return (
+    <div
+      className="cv-pen"
+      data-testid="pen-draw"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.button !== 0) return;
+        player.pause();
+        const pt = local(toProject(e.clientX, e.clientY));
+        const first = sp[0];
+        if (first && pts.length >= PEN_MIN) {
+          const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+          if (Math.hypot(e.clientX - rect.left - first.x, e.clientY - rect.top - first.y) < 10) {
+            close();
+            return;
+          }
+        }
+        setPts((p) => [...p, pt]);
+      }}
+      onDoubleClick={(e) => {
+        e.preventDefault();
+        // The double-click's two presses each added a corner; the second is the same spot.
+        const list = pts.slice(0, -1);
+        if (!close(list)) setPts(list);
+      }}
+    >
+      <svg width="100%" height="100%" aria-hidden="true">
+        {sp.length > 1 && <polyline points={sp.map((p) => `${p.x},${p.y}`).join(' ')} className="cv-pen-line" />}
+        {sp.map((p, i) => (
+          <circle key={i} cx={p.x} cy={p.y} r={i === 0 && sp.length >= PEN_MIN ? 7 : 4.5} className={'cv-pen-dot' + (i === 0 ? ' first' : '')} />
+        ))}
+      </svg>
+      <div className="cv-pen-tip">
+        {pts.length === 0
+          ? redraw
+            ? 'Click on the clip to draw the mask again. Escape keeps the old one.'
+            : 'Click on the clip to place the mask\'s corners.'
+          : pts.length < PEN_MIN
+            ? `${PEN_MIN - pts.length} more ${PEN_MIN - pts.length === 1 ? 'corner' : 'corners'} to make a shape.`
+            : 'Click the first corner or press Enter to close the shape.'}
+      </div>
+    </div>
+  );
+}

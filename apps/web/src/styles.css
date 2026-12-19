@@ -6477,3 +6477,71 @@ img.export-preview {
 .meter-readout[data-zone='hot'] {
   color: #ff3b3b;
 }
+
+/* ---------- step 85: pen mask ---------- */
+.cv-pen {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  z-index: 5;
+}
+.cv-pen svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.cv-pen-line {
+  fill: none;
+  stroke: #ffd84a;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.cv-pen-dot {
+  fill: #ffd84a;
+  stroke: #1b1c20;
+  stroke-width: 1;
+}
+.cv-pen-dot.first {
+  fill: #fff;
+  stroke: #ffd84a;
+  stroke-width: 2;
+}
+.cv-pen-tip {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.cv-pen-point {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: #ffd84a;
+  border: 1.5px solid #1b1c20;
+  cursor: move;
+  z-index: 4;
+  touch-action: none;
+}
+.cv-pen-mid {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: rgba(255, 216, 74, 0.35);
+  border: 1px solid #ffd84a;
+  cursor: copy;
+  z-index: 4;
+}
+.cv-pen-mid:hover {
+  background: #ffd84a;
+}

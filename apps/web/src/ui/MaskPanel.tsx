@@ -1,4 +1,5 @@
-import { MASKS, MASK_KEYS, maskAt, maskById, setMaskShape, type Clip, type MaskKey, type MaskShape } from '@clipora/core';
+import { MASKS, MASK_KEYS, maskAt, maskById, PEN_MIN, setMaskShape, type Clip, type MaskKey, type MaskShape } from '@clipora/core';
+import { startPenDraw, usePenDraw } from '../state/penActions';
 import { edit, getPlayhead, useEditor } from '../state/editor';
 import { setPropAt } from '../state/keys';
 import { maskPath } from '../engine/mask';
@@ -15,7 +16,19 @@ function ShapeIcon({ shape }: { shape: MaskShape | null }) {
         <path d="M-6.4 6.4L6.4 -6.4" stroke="currentColor" strokeWidth="1.6" />
       </svg>
     );
-  const m = { shape, invert: false, x: 0, y: 0, rotation: 0, width: shape === 'rect' ? 0.9 : 0.8, height: shape === 'mirror' ? 0.4 : shape === 'rect' ? 0.62 : 0.8, feather: 0, round: 0.25 };
+  const m = {
+    shape,
+    invert: false,
+    x: 0,
+    y: 0,
+    rotation: 0,
+    width: shape === 'rect' ? 0.9 : 0.8,
+    height: shape === 'mirror' ? 0.4 : shape === 'rect' ? 0.62 : 0.8,
+    feather: 0,
+    round: shape === 'pen' ? 0.6 : 0.25,
+    // A free shape for the Pen button's picture.
+    points: shape === 'pen' ? [{ x: -0.5, y: 0.1 }, { x: -0.2, y: -0.5 }, { x: 0.35, y: -0.3 }, { x: 0.5, y: 0.25 }, { x: 0, y: 0.5 }] : undefined,
+  };
   const d = maskPath(m, 20, 10);
   return (
     <svg viewBox="-12 -12 24 24" width="22" height="22" aria-hidden="true">
@@ -53,7 +66,13 @@ export function MaskSection({ c, t }: { c: Clip; t: number }) {
             </button>
           ))}
         </div>
-        {!m && <p className="kf-hint">Pick a shape to show only part of this clip. You can then drag the mask on the preview.</p>}
+        {!m && c.mask?.shape === 'pen' ? (
+          <p className="kf-hint" data-testid="pen-hint">
+            Click on the preview to place the corners of the part to keep, then click the first corner or press Enter to close the shape.
+          </p>
+        ) : (
+          !m && <p className="kf-hint">Pick a shape to show only part of this clip. You can then drag the mask on the preview.</p>
+        )}
       </div>
       {m && def && c.mask && (
         <>
@@ -92,6 +111,9 @@ export function MaskSection({ c, t }: { c: Clip; t: number }) {
             {c.mask.shape === 'mirror' && (
               <SliderField label="Band" value={m.height} min={0.01} max={2} {...pct} apply={set('maskHeight')} keyframe={kfControl(c, 'maskHeight', t, fps)} />
             )}
+            {c.mask.shape === 'pen' && (
+              <SliderField label="Smooth" value={m.round} min={0} max={1} {...pct} apply={set('maskRound')} keyframe={kfControl(c, 'maskRound', t, fps)} />
+            )}
             {c.mask.shape === 'rect' && (
               <SliderField label="Round corners" value={m.round} min={0} max={1} {...pct} apply={set('maskRound')} keyframe={kfControl(c, 'maskRound', t, fps)} />
             )}
@@ -117,10 +139,22 @@ export function MaskSection({ c, t }: { c: Clip; t: number }) {
               <button className="btn" onClick={() => pick(null)}>
                 Remove mask
               </button>
+              {c.mask.shape === 'pen' && (c.mask.points?.length ?? 0) >= PEN_MIN && (
+                <PenRedraw id={c.id} />
+              )}
             </div>
           </div>
         </>
       )}
     </>
+  );
+}
+
+function PenRedraw({ id }: { id: string }) {
+  const drawing = usePenDraw() === id;
+  return (
+    <button className="btn" onClick={() => startPenDraw(id)} disabled={drawing} title="Draw the shape again on the preview">
+      {drawing ? 'Drawing…' : 'Draw again'}
+    </button>
   );
 }

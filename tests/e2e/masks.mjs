@@ -61,7 +61,7 @@ const plainCorner = await lumaAt(0.08, 0.1), plainCentre = await lumaAt(0.5, 0.5
 await page.click(`[data-clip="${c1.id}"]`, { position: { x: 30, y: 20 } });
 await seek(T);
 await page.click('.insp-tab:has-text("Mask")');
-ok(await page.locator('.mask-btn').count() === 7, 'video clips have a Mask tab with None and six shapes');
+ok(await page.locator('.mask-btn').count() === 8, 'video clips have a Mask tab with None, six shapes and Pen');
 
 // circle
 await page.click('.mask-btn[data-mask="circle"]');

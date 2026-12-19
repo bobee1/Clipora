@@ -43,6 +43,29 @@ function roundRect(w: number, h: number, r: number): string {
 }
 
 /**
+ * A drawn shape through its corners, w by h. With `smooth` above 0 the corners turn into curves through every point
+ * (a closed Catmull-Rom curve, as Bezier pieces), 1 being fully rounded.
+ */
+export function penPath(points: { x: number; y: number }[], w: number, h: number, smooth: number): string {
+  const P = points.map((p) => ({ x: p.x * w, y: p.y * h }));
+  const n = P.length;
+  if (n < 3) return '';
+  if (smooth <= 0.001) return P.map((p, i) => `${i ? 'L' : 'M'}${f(p.x)} ${f(p.y)}`).join('') + 'Z';
+  const k = smooth / 6;
+  let d = `M${f(P[0]!.x)} ${f(P[0]!.y)}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = P[(i - 1 + n) % n]!;
+    const p1 = P[i]!;
+    const p2 = P[(i + 1) % n]!;
+    const p3 = P[(i + 2) % n]!;
+    const c1 = { x: p1.x + (p2.x - p0.x) * k, y: p1.y + (p2.y - p0.y) * k };
+    const c2 = { x: p2.x - (p3.x - p1.x) * k, y: p2.y - (p3.y - p1.y) * k };
+    d += `C${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(p2.x)} ${f(p2.y)}`;
+  }
+  return d + 'Z';
+}
+
+/**
  * The shape's path for a clip whose shorter side is S pixels. `far` is how far the open shapes (linear, mirror)
  * reach, so they cover the whole clip at any angle.
  */
@@ -63,6 +86,8 @@ export function maskPath(m: MaskState, S: number, far: number): string {
       return heart(w, h);
     case 'star':
       return star(w, h);
+    case 'pen':
+      return penPath(m.points ?? [], w, h, m.round);
   }
 }
 
