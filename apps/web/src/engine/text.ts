@@ -137,12 +137,13 @@ export function drawText(
   L: TextLayout = layoutText(ctx, s, k),
   reveal = 1,
   mark: [number, number] | { from: number; to: number; frac: number } | null = null,
+  keys: [number, number][] | null = null,
 ): void {
-  if (!L.bubble || !s.bubble) return drawLetters(ctx, s, k, L, reveal, mark);
+  if (!L.bubble || !s.bubble) return drawLetters(ctx, s, k, L, reveal, mark, keys);
   drawBubble(ctx, s.bubble, L.bubble, k);
   ctx.save();
   ctx.translate(0, -L.bubble.tail / 2);
-  drawLetters(ctx, { ...s, background: null }, k, { ...L, height: L.bubble.bh }, reveal, mark);
+  drawLetters(ctx, { ...s, background: null }, k, { ...L, height: L.bubble.bh }, reveal, mark, keys);
   ctx.restore();
 }
 
@@ -196,6 +197,8 @@ function drawLetters(
    * every letter before `from` and the share `frac` of the letters from `from` to `to`.
    */
   mark: [number, number] | { from: number; to: number; frac: number } | null = null,
+  /** The key words of a caption, as ranges like the mark's, drawn in the key word colour. */
+  keys: [number, number][] | null = null,
 ): void {
   const total = L.glyphs ? L.glyphs.length : L.lines.reduce((n, l) => n + [...l].length, 0);
   const shown = reveal >= 1 ? total : Math.floor(total * Math.max(0, reveal) + 1e-9);
@@ -346,48 +349,9 @@ function drawLetters(
     karaokeFill(ctx, s, L, mark, spacing, left, right, top);
     mark = null;
   }
-  if (mark && Array.isArray(mark) && s.highlight && reveal >= 1) {
-    ctx.save();
-    ctx.fillStyle = s.highlight;
-    // Glyph and line positions count letters without the line breaks; the mark counts them.
-    let off = 0;
-    if (L.glyphs) {
-      ctx.textAlign = 'center';
-      setSpacing(ctx, 0);
-      let g = 0;
-      L.lines.forEach((line, i) => {
-        const chars = [...line];
-        chars.forEach((_, j) => {
-          const at = off + j;
-          const gl = L.glyphs![g++];
-          if (gl && at >= mark[0] && at < mark[1]) {
-            ctx.save();
-            ctx.translate(gl.x, gl.y);
-            ctx.rotate(gl.rot);
-            ctx.fillText(gl.ch, 0, 0);
-            ctx.restore();
-          }
-        });
-        off += chars.length + (i < L.lines.length - 1 ? 1 : 0);
-      });
-    } else {
-      ctx.textAlign = 'left';
-      setSpacing(ctx, spacing);
-      L.lines.forEach((line, i) => {
-        const chars = [...line];
-        const a = Math.max(mark[0] - off, 0);
-        const b = Math.min(mark[1] - off, chars.length);
-        if (b > a) {
-          const ink = L.widths[i]! - spacing;
-          const x0 = s.align === 'left' ? left : s.align === 'right' ? right - ink : -ink / 2;
-          const before = a > 0 ? ctx.measureText(chars.slice(0, a).join('')).width : 0;
-          ctx.fillText(chars.slice(a, b).join(''), x0 + before, top + i * L.lineHeight);
-        }
-        off += chars.length + 1;
-      });
-    }
-    ctx.restore();
-  }
+  // Key words first, then the spoken word over them.
+  if (keys?.length && s.keyColor && reveal >= 1) paintRanges(ctx, s, L, keys, s.keyColor, spacing, left, right, top);
+  if (mark && Array.isArray(mark) && s.highlight && reveal >= 1) paintRanges(ctx, s, L, [mark], s.highlight, spacing, left, right, top);
 
   if (s.underline && !L.glyphs) {
     ctx.fillStyle = paint;
@@ -412,6 +376,51 @@ function drawLetters(
     });
   }
   setSpacing(ctx, 0);
+}
+
+/** Draws parts of the text again in a colour: each range is [start, end) in the typed content, line breaks counted. */
+function paintRanges(ctx: Ctx2D, s: TextStyle, L: TextLayout, ranges: [number, number][], color: string, spacing: number, left: number, right: number, top: number): void {
+  ctx.save();
+  ctx.fillStyle = color;
+  // Glyph and line positions count letters without the line breaks; the mark counts them.
+  let off = 0;
+  if (L.glyphs) {
+    ctx.textAlign = 'center';
+    setSpacing(ctx, 0);
+    let g = 0;
+    L.lines.forEach((line, i) => {
+      const chars = [...line];
+      chars.forEach((_, j) => {
+        const at = off + j;
+        const gl = L.glyphs![g++];
+        if (gl && ranges.some((r) => at >= r[0] && at < r[1])) {
+          ctx.save();
+          ctx.translate(gl.x, gl.y);
+          ctx.rotate(gl.rot);
+          ctx.fillText(gl.ch, 0, 0);
+          ctx.restore();
+        }
+      });
+      off += chars.length + (i < L.lines.length - 1 ? 1 : 0);
+    });
+  } else {
+    ctx.textAlign = 'left';
+    setSpacing(ctx, spacing);
+    L.lines.forEach((line, i) => {
+      const chars = [...line];
+      for (const r of ranges) {
+        const a = Math.max(r[0] - off, 0);
+        const b = Math.min(r[1] - off, chars.length);
+        if (b <= a) continue;
+        const ink = L.widths[i]! - spacing;
+        const x0 = s.align === 'left' ? left : s.align === 'right' ? right - ink : -ink / 2;
+        const before = a > 0 ? ctx.measureText(chars.slice(0, a).join('')).width : 0;
+        ctx.fillText(chars.slice(a, b).join(''), x0 + before, top + i * L.lineHeight);
+      }
+      off += chars.length + 1;
+    });
+  }
+  ctx.restore();
 }
 
 /** Draws the karaoke fill: the letters already sung in the highlight colour, and the word being sung filled to `frac`. */

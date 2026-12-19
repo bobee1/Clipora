@@ -166,6 +166,8 @@ export interface TextStyle {
   bubble?: TextBubble | null;
   /** Captions with a highlight: the colour fills each word as it's sung, and stays on the words already sung. */
   karaoke?: boolean;
+  /** Captions: the colour of each line's key words; null or missing draws them like the rest. */
+  keyColor?: string | null;
   /** A colour gradient across the letters in place of the one text colour; null or missing is solid. */
   fill?: TextFill | null;
   /** A second outline round the first one. */

@@ -6252,3 +6252,29 @@ img.export-preview {
   opacity: 0;
   cursor: pointer;
 }
+
+/* ---------- step 78: caption key words ---------- */
+.kw-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.kw-word {
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.kw-word:hover {
+  color: var(--text);
+}
+.kw-word.on {
+  border-color: var(--accent);
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  font-weight: 600;
+}

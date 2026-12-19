@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { captionClips, shortDuration, type Clip } from '@clipora/core';
-import { editor, getPlayhead, onPlayhead, useEditor } from '../state/editor';
+import { captionClips, clipById, shortDuration, type Clip } from '@clipora/core';
+import { edit, editor, getPlayhead, onPlayhead, toast, useEditor } from '../state/editor';
 import { player } from '../engine/player';
 import {
   captionScope,
@@ -19,7 +19,7 @@ import { ColorField } from './controls';
 import { IconExport, IconUpload } from './icons';
 import { CAPTION_FORMATS, downloadCaptions } from '../state/captionExport';
 import { autoLyrics, setLyricsText, startTapping, useLyrics } from '../state/lyricsActions';
-import { captionLanguage, captionSets, lyricLines, TRANSLATE_LANGUAGES, translationRoute } from '@clipora/core';
+import { autoKeywords, captionLanguage, captionSets, clearKeywords, isKeyword, KEYWORD_COLOR, lyricLines, textWords, toggleKeyword, TRANSLATE_LANGUAGES, translationRoute } from '@clipora/core';
 import { stopTranslating, translateCaptions, useTranslateJob, type TranslateMode } from '../state/translateActions';
 
 function Progress({ pct, label, onStop }: { pct: number; label: string; onStop: () => void }) {
@@ -160,6 +160,7 @@ export function CaptionListSection({ c }: { c: Clip }) {
           </>
         )}
       </div>
+      <KeywordSection c={c} />
       <TranslateSection group={group} />
       <CaptionExportSection group={group} />
       <div className="insp-section">
@@ -375,6 +376,68 @@ function CaptionExportSection({ group }: { group: string }) {
         ))}
       </div>
       <p className="kf-hint">SRT and VTT work on YouTube and most video sites and players; TXT is the words alone.</p>
+    </div>
+  );
+}
+
+/** Key words: picked for every line of the set and drawn in a colour of their own; a tap on a word of the selected line adds or takes it off. */
+function KeywordSection({ c }: { c: Clip }) {
+  const group = c.caption!.group;
+  const on = !!c.text?.keyColor;
+  const words = textWords(c.text?.content ?? '');
+  const pick = () => {
+    let n = 0;
+    edit((d) => {
+      n = autoKeywords(d, group);
+      for (const x of captionClips(d, group)) if (!x.text!.keyColor) x.text = { ...x.text!, keyColor: KEYWORD_COLOR };
+    });
+    toast(n ? `Marked ${n} key ${n === 1 ? 'word' : 'words'}` : 'No key words stood out in these captions');
+  };
+  const toggle = (w: string) =>
+    edit((d) => {
+      const x = clipById(d, c.id);
+      if (!x || !toggleKeyword(x, w)) return false;
+      if (!x.text!.keyColor) for (const y of captionClips(d, group)) y.text = { ...y.text!, keyColor: KEYWORD_COLOR };
+    });
+  return (
+    <div className="insp-section" data-testid="keywords">
+      <h4 className="toggle-head">
+        <span className="h4-title">Key words</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label="Colour key words"
+          className={'switch' + (on ? ' on' : '')}
+          onClick={() => styleCaptionGroup(c.id, { keyColor: on ? null : KEYWORD_COLOR })}
+        >
+          <span />
+        </button>
+      </h4>
+      {on && <ColorField label="Key word colour" value={c.text!.keyColor!} apply={(d, v) => styleGroupIn(d, c.id, { keyColor: v })} />}
+      <div className="tr-actions" style={{ marginTop: 6 }}>
+        <button className="btn small" onClick={pick}>
+          Pick key words
+        </button>
+        <button className="btn small" disabled={!captionClips(editor.get().project, group).some((x) => x.caption?.keywords?.length)} onClick={() => edit((d) => clearKeywords(d, group))}>
+          Clear
+        </button>
+      </div>
+      {words.length > 0 && (
+        <>
+          <p className="kf-hint">Tap the words of this line to mark them or take them off.</p>
+          <div className="kw-words" role="group" aria-label="Words of this caption">
+            {words.map((x, i) => {
+              const k = isKeyword(c, x.w);
+              return (
+                <button key={i} type="button" className={'kw-word' + (k ? ' on' : '')} aria-pressed={k} onClick={() => toggle(x.w)}>
+                  {x.w}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 }

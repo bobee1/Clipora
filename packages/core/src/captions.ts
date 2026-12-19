@@ -23,6 +23,8 @@ export interface ClipCaption {
   lang?: string;
   /** For a translated set: the set it was translated from. */
   from?: string;
+  /** The line's key words (lower case), drawn in the key word colour (see captionkeys.ts). */
+  keywords?: string[];
 }
 
 /** A caption line before it becomes a clip. */
