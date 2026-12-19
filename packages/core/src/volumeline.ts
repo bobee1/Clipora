@@ -71,3 +71,25 @@ export function volumeLinePath(a: Animated, duration: number, samples = 200): st
   }
   return d;
 }
+
+/** The longest fade a clip takes, as the Audio tab's sliders allow: 10 seconds, or the clip's length. */
+export const FADE_MAX = 10;
+
+/**
+ * Sets a clip's fade in or out from a handle on the timeline: rounded to a frame, never below 0 or past 10 s, and the
+ * two fades together never longer than the clip, so they meet in the middle at most.
+ */
+export function fadeFromHandle(c: { duration: number; fadeIn: number; fadeOut: number }, which: 'in' | 'out', secs: number, fps: number): number {
+  const other = which === 'in' ? c.fadeOut : c.fadeIn;
+  const most = Math.max(0, Math.min(FADE_MAX, c.duration - other, c.duration));
+  const f = Math.max(1, fps);
+  const v = Math.round(Math.max(0, Math.min(most, Number.isFinite(secs) ? secs : 0)) * f) / f;
+  return Math.min(most, v);
+}
+
+/** "Fade in 1.5 s", "No fade out". */
+export function fadeLabel(which: 'in' | 'out', secs: number): string {
+  const name = which === 'in' ? 'fade in' : 'fade out';
+  if (secs <= 0) return `No ${name}`;
+  return `${name[0]!.toUpperCase()}${name.slice(1)} ${secs < 10 ? secs.toFixed(1) : Math.round(secs)} s`;
+}

@@ -49,3 +49,17 @@ describe('editing on the line', () => {
     expect(p.endsWith('4.0000 1.0000')).toBe(true);
   });
 });
+
+describe('fade handles', () => {
+  it('round to a frame and keep both fades inside the clip', async () => {
+    const { fadeFromHandle, fadeLabel } = await import('../src');
+    const c = { duration: 4, fadeIn: 0, fadeOut: 1 };
+    expect(fadeFromHandle(c, 'in', 1.234, 30)).toBeCloseTo(37 / 30, 9);
+    expect(fadeFromHandle(c, 'in', 9, 30)).toBe(3);
+    expect(fadeFromHandle(c, 'in', -2, 30)).toBe(0);
+    expect(fadeFromHandle({ duration: 30, fadeIn: 0, fadeOut: 0 }, 'out', 25, 30)).toBe(10);
+    expect(fadeFromHandle({ duration: 2, fadeIn: 1.5, fadeOut: 0 }, 'out', 1, 25)).toBe(0.5);
+    expect(fadeLabel('in', 1.5)).toBe('Fade in 1.5 s');
+    expect(fadeLabel('out', 0)).toBe('No fade out');
+  });
+});

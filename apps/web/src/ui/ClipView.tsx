@@ -1,7 +1,7 @@
 import { useProcessJob, useStabilizeJob } from '../state/motionActions';
 import { pausesOf, useSilences } from '../state/silenceActions';
 import { memo, useMemo, useRef, useState } from 'react';
-import { ANIMATED_PROPS, animById, beatTimes, curveById, sourceTime, voiceById, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, addVolumeKey, lineToVolume, offsetVolume, removeKey, setKey, volumeLabel, volumeLinePath, volumeToLine, VOL_DB_FLOOR, VOL_DB_TOP, type Animated, type Clip, type Track } from '@clipora/core';
+import { ANIMATED_PROPS, animById, beatTimes, curveById, sourceTime, voiceById, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, addVolumeKey, lineToVolume, offsetVolume, removeKey, setKey, volumeLabel, volumeLinePath, volumeToLine, VOL_DB_FLOOR, VOL_DB_TOP, fadeFromHandle, fadeLabel, type Animated, type Clip, type Track } from '@clipora/core';
 import { getMedia, soundMediaId } from '../media/library';
 import { beginGesture, edit, editor, endGesture, gestureUpdate, getPlayhead, useEditor } from '../state/editor';
 import { player } from '../engine/player';
@@ -293,6 +293,51 @@ function VolumeLine({ clip, zoom, locked, height, selected }: { clip: Clip; zoom
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
   };
+  // The fade handles: drag sideways from a top corner of the sound to fade it in or out.
+  const dragFade = (e: React.PointerEvent, which: 'in' | 'out') => {
+    if (e.button !== 0 || e.detail > 1) return;
+    e.stopPropagation();
+    e.preventDefault();
+    if (locked) return;
+    const x0 = e.clientX;
+    const v0 = which === 'in' ? clip.fadeIn : clip.fadeOut;
+    const tipX = which === 'in' ? clip.fadeIn * zoom : (clip.duration - clip.fadeOut) * zoom;
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.abs(ev.clientX - x0) < 2) return;
+      if (!moved) {
+        moved = true;
+        beginGesture();
+      }
+      const dx = (ev.clientX - x0) / zoom;
+      const v = fadeFromHandle(clip, which, which === 'in' ? v0 + dx : v0 - dx, fps);
+      gestureUpdate((d) => {
+        const c = clipById(d, clip.id);
+        if (!c) return false;
+        if (which === 'in') c.fadeIn = v;
+        else c.fadeOut = v;
+      });
+      setTip({ x: which === 'in' ? v * zoom : (clip.duration - v) * zoom, text: fadeLabel(which, v) });
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      if (moved) endGesture();
+      setTip(null);
+    };
+    setTip({ x: tipX, text: fadeLabel(which, v0) });
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  const setFade = (which: 'in' | 'out', secs: number) =>
+    edit((d) => {
+      const c = clipById(d, clip.id);
+      if (!c) return false;
+      const v = fadeFromHandle(c, which, secs, fps);
+      if ((which === 'in' ? c.fadeIn : c.fadeOut) === v) return false;
+      if (which === 'in') c.fadeIn = v;
+      else c.fadeOut = v;
+    });
   const setVol = (fn: (v: Animated) => Animated) =>
     edit((d) => {
       const c = clipById(d, clip.id);
@@ -305,6 +350,12 @@ function VolumeLine({ clip, zoom, locked, height, selected }: { clip: Clip; zoom
     <div className={'vol-line' + (locked ? ' locked' : '') + (selected ? ' active' : '')} ref={wrap} style={{ height }} data-testid="vol-line">
       <svg viewBox={`0 0 ${clip.duration} 1`} preserveAspectRatio="none" aria-hidden="true">
         <path d={volumeLinePath(a, clip.duration, Math.min(400, Math.max(8, Math.round(clip.duration * 20))))} vectorEffect="non-scaling-stroke" />
+        {clip.fadeIn > 0 && (
+          <path className="fade-curve" d={`M0 1 L${clip.fadeIn.toFixed(4)} ${(1 - volumeToLine(valueAt(a, clip.fadeIn))).toFixed(4)}`} vectorEffect="non-scaling-stroke" />
+        )}
+        {clip.fadeOut > 0 && (
+          <path className="fade-curve" d={`M${(clip.duration - clip.fadeOut).toFixed(4)} ${(1 - volumeToLine(valueAt(a, clip.duration - clip.fadeOut))).toFixed(4)} L${clip.duration.toFixed(4)} 1`} vectorEffect="non-scaling-stroke" />
+        )}
       </svg>
       {keyed ? (
         <svg className="vol-hit" viewBox={`0 0 ${clip.duration} 1`} preserveAspectRatio="none">
@@ -357,6 +408,38 @@ function VolumeLine({ clip, zoom, locked, height, selected }: { clip: Clip; zoom
             }}
           />
         ))}
+      {(['in', 'out'] as const).map((which) => {
+        const v = which === 'in' ? clip.fadeIn : clip.fadeOut;
+        return (
+          <span
+            key={which}
+            className={'fade-handle ' + which + (v > 0 ? ' set' : '')}
+            role="slider"
+            tabIndex={locked || !selected ? -1 : 0}
+            aria-label={`Fade ${which} of ${clip.name}`}
+            aria-valuemin={0}
+            aria-valuemax={10}
+            aria-valuenow={Math.round(v * 10) / 10}
+            aria-valuetext={fadeLabel(which, v)}
+            data-testid={'fade-' + which}
+            title={`${fadeLabel(which, v)}. Drag sideways to change, double-click to remove.`}
+            // Kept just inside the trim handles, so a clip's edge can still be dragged.
+            style={{ left: which === 'in' ? Math.max(14, clip.fadeIn * zoom) : Math.min(clip.duration * zoom - 14, (clip.duration - clip.fadeOut) * zoom) }}
+            onPointerDown={(e) => dragFade(e, which)}
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              if (!locked) setFade(which, 0);
+            }}
+            onKeyDown={(e) => {
+              if (locked || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+              e.preventDefault();
+              e.stopPropagation();
+              const inward = (e.key === 'ArrowRight') === (which === 'in');
+              setFade(which, v + (inward ? 0.1 : -0.1));
+            }}
+          />
+        );
+      })}
       {tip && (
         <span className="vol-tip" data-testid="vol-tip" style={{ left: tip.x }}>
           {tip.text}

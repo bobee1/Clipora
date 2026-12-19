@@ -6180,3 +6180,35 @@ img.export-preview {
   pointer-events: none;
   z-index: 5;
 }
+
+/* ---------- step 76: fade handles ---------- */
+.fade-handle {
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  opacity: 0;
+  cursor: ew-resize;
+  z-index: 4;
+}
+.vol-line.active .fade-handle {
+  pointer-events: auto;
+  opacity: 1;
+}
+.vol-line.locked .fade-handle {
+  cursor: default;
+}
+.fade-handle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.vol-line svg path.fade-curve {
+  stroke: #fff;
+  stroke-dasharray: 3 2;
+  opacity: 0.8;
+}
