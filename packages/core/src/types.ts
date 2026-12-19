@@ -6,6 +6,7 @@ import type { WordAnim } from './wordanim';
 import type { ClipVisualizer } from './visualizer';
 import type { ClipPanZoom } from './panzoom';
 import type { TextScroll } from './scroll';
+import type { TextSpan } from './textspans';
 import type { ClipMask, MaskKey } from './mask';
 import type { ClipChroma } from './chroma';
 import type { SpeedCurve } from './speed';
@@ -176,6 +177,8 @@ export interface TextStyle {
   wordAnim?: WordAnim | null;
   /** Rolling credits or a ticker: the text moves across the frame over the clip (see scroll.ts). */
   scroll?: TextScroll | null;
+  /** Parts of the text with their own colour, size, bold, italic or underline (see textspans.ts). */
+  spans?: TextSpan[];
   /** A colour gradient across the letters in place of the one text colour; null or missing is solid. */
   fill?: TextFill | null;
   /** A second outline round the first one. */

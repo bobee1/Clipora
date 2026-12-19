@@ -26,6 +26,7 @@ import {
   type Project,
   textAppearance,
   type TextStyle,
+  remapSpans,
 } from '@clipora/core';
 import { SpeechSource, TtsSection } from './TtsPanel';
 import { beginGesture, editor, edit, endGesture, getPlayhead, gestureUpdate, onPlayhead, toast, useEditor } from '../state/editor';
@@ -41,6 +42,7 @@ import { StickerSection } from './StickersPanel';
 import { VisualizerSection } from './VisualizerPanel';
 import { PanZoomSection } from './PanZoomPanel';
 import { ScrollSection } from './ScrollPanel';
+import { PartStyleSection } from './PartStylePanel';
 import { FontField } from './FontPanel';
 import { ColorField, Field, KeyButton, RatioShape, SliderField, type KeyframeControl } from './controls';
 import { player } from '../engine/player';
@@ -411,7 +413,10 @@ function TextSection({ c }: { c: Clip }) {
     gestureUpdate((d) => {
       const cc = clipById(d, c.id);
       if (!cc?.text) return false;
-      cc.text = { ...cc.text, content: v };
+      // Styled words keep their style as the text around them changes.
+      const spans = remapSpans(cc.text.spans, cc.text.content, v);
+      cc.text = { ...cc.text, content: v, spans };
+      if (!spans.length) delete cc.text.spans;
       cc.name = v.split('\n')[0]!.slice(0, 40) || 'Text';
     });
   };
@@ -437,6 +442,7 @@ function TextSection({ c }: { c: Clip }) {
           style={{ marginTop: 8 }}
         />
       </div>
+      <PartStyleSection key={'ps' + c.id} c={c} />
       <div className="insp-section">
         <h4>Looks</h4>
         <div className="look-grid" role="list">

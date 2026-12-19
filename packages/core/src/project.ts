@@ -81,8 +81,9 @@ export function defaultText(content = 'Your text'): TextStyle {
 }
 
 /** Every text field except the words: what "apply style" copies between text clips. */
-export function textAppearance(s: TextStyle): Omit<TextStyle, 'content'> {
-  const { content: _content, ...rest } = s;
+export function textAppearance(s: TextStyle): Omit<TextStyle, 'content' | 'spans'> {
+  // Styled parts belong to the words they are on, so they stay with the text.
+  const { content: _content, spans: _spans, ...rest } = s;
   return rest;
 }
 

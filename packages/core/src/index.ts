@@ -75,3 +75,4 @@ export * from './visualizer';
 export * from './panzoom';
 export * from './meters';
 export * from './scroll';
+export * from './textspans';

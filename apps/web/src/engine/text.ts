@@ -1,4 +1,4 @@
-import { applyTextCase, bubbleBox, bubbleDef, bubblePath, extrudeSteps, gradientLine, rgba, WORD_IN, wordEntrance, wordIndexAt, type TextBubble, type TextStyle, type WordAnim, type WordSpan } from '@clipora/core';
+import { applyTextCase, hasSpans, lineRuns, type TextSpan, bubbleBox, bubbleDef, bubblePath, extrudeSteps, gradientLine, rgba, WORD_IN, wordEntrance, wordIndexAt, type TextBubble, type TextStyle, type WordAnim, type WordSpan } from '@clipora/core';
 
 /** One letter placed on a curve, relative to the text's centre. */
 export interface Glyph {
@@ -22,6 +22,72 @@ export interface TextLayout {
   glyphs?: Glyph[];
   /** Set when the text has a bubble: the body's size and the tail below it, in output pixels. */
   bubble?: { bw: number; bh: number; tail: number };
+  /**
+   * Set when parts of the text have their own style: each line's runs (their font, size and place from the line's
+   * start), and each line's baseline, as lines can differ in height.
+   */
+  rich?: { runs: RichRun[][]; baselines: number[] };
+}
+
+export interface RichRun {
+  text: string;
+  font: string;
+  px: number;
+  /** From the start of the line, letter spacing included. */
+  x: number;
+  w: number;
+  look: Partial<TextSpan>;
+}
+
+/** Lays out a text whose parts have their own size or weight: line by line, run by run. */
+function richLayout(ctx: Ctx2D, s: TextStyle, k: number, lines: string[], px: number, spacing: number, padX: number, padY: number): TextLayout {
+  const raw = lineRuns(lines, s.spans);
+  const widths: number[] = [];
+  const heights: number[] = [];
+  const tallest: number[] = [];
+  setSpacing(ctx, spacing);
+  const runs = raw.map((line) => {
+    let x = 0;
+    let big = 0;
+    const out = line.map((r) => {
+      const rpx = px * (r.look.scale ?? 1);
+      const font = fontString({ ...s, bold: r.look.bold ?? s.bold, italic: r.look.italic ?? s.italic }, rpx);
+      ctx.font = font;
+      const w = r.text ? ctx.measureText(r.text).width : 0;
+      const run: RichRun = { text: r.text, font, px: rpx, x, w, look: r.look };
+      x += w;
+      big = Math.max(big, r.text ? rpx : 0);
+      return run;
+    });
+    // An empty line, or one with only plain letters, is as tall as the text's own size.
+    big = Math.max(big || px, out.some((r) => r.text) ? 0 : px);
+    widths.push(Math.max(x, line.every((r) => !r.text) ? (ctx.font = fontString(s, px), ctx.measureText(' ').width) : 0));
+    heights.push(big * s.lineHeight);
+    tallest.push(big);
+    return out;
+  });
+  setSpacing(ctx, 0);
+  ctx.font = fontString(s, px);
+  const inner = heights.reduce((a, b) => a + b, 0);
+  const height = inner + padY * 2;
+  const baselines: number[] = [];
+  let y = -height / 2 + padY;
+  heights.forEach((h, i) => {
+    // The letters' middle at the line's middle: the baseline sits about a third of the letter size below it.
+    baselines.push(y + h / 2 + tallest[i]! * 0.35);
+    y += h;
+  });
+  return {
+    lines,
+    widths,
+    lineHeight: px * s.lineHeight,
+    width: Math.max(1, ...widths) + padX * 2,
+    height,
+    font: fontString(s, px),
+    padX,
+    padY,
+    rich: { runs, baselines },
+  };
 }
 
 export function fontString(s: TextStyle, px: number): string {
@@ -111,6 +177,7 @@ export function layoutText(ctx: Ctx2D, s: TextStyle, k: number): TextLayout {
     const c = curveGlyphs(ctx, lines, s, spacing, lineHeight);
     return { lines, widths: c.widths, lineHeight, width: c.w + padX * 2, height: c.h + padY * 2, font, padX, padY, glyphs: c.glyphs };
   }
+  if (hasSpans(s)) return richLayout(ctx, s, k, lines, px, spacing, padX, padY);
   setSpacing(ctx, spacing);
   const widths = lines.map((l) => ctx.measureText(l || ' ').width);
   setSpacing(ctx, 0);
@@ -240,8 +307,36 @@ function drawLetters(
   const xFor = s.align === 'left' ? left : s.align === 'right' ? right : 0;
   const top = -L.height / 2 + L.padY + L.lineHeight / 2;
 
-  /** Draws every letter once, either filled or outlined. */
-  const pass = (mode: 'fill' | 'stroke') => {
+  /** Draws every letter once, either filled or outlined; `own` gives styled parts their own colour. */
+  const pass = (mode: 'fill' | 'stroke', own = false) => {
+    if (L.rich) {
+      const base = ctx.fillStyle;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      setSpacing(ctx, spacing);
+      let g0 = 0;
+      L.rich.runs.forEach((line, i) => {
+        const ink = L.widths[i]! - spacing;
+        const x0 = s.align === 'left' ? left : s.align === 'right' ? right - ink : -ink / 2;
+        for (const r of line) {
+          const chars = [...r.text];
+          const a = Math.max(lo, g0) - g0;
+          const b = Math.min(shown, g0 + chars.length) - g0;
+          g0 += chars.length;
+          if (b <= a) continue;
+          ctx.font = r.font;
+          if (mode === 'fill' && own) ctx.fillStyle = r.look.color ?? base;
+          const before = a > 0 ? ctx.measureText(chars.slice(0, a).join('')).width : 0;
+          const text = chars.slice(a, b).join('');
+          if (mode === 'fill') ctx.fillText(text, x0 + r.x + before, L.rich!.baselines[i]!);
+          else ctx.strokeText(text, x0 + r.x + before, L.rich!.baselines[i]!);
+        }
+      });
+      if (own) ctx.fillStyle = base;
+      ctx.font = L.font;
+      ctx.textBaseline = 'middle';
+      return;
+    }
     if (L.glyphs) {
       ctx.textAlign = 'center';
       setSpacing(ctx, 0);
@@ -362,9 +457,14 @@ function drawLetters(
     shadowDone();
   }
   ctx.fillStyle = paint;
-  pass('fill');
+  pass('fill', true);
   ctx.restore();
 
+  // Styled parts have their own colours, which the caption highlights leave alone.
+  if (L.rich) {
+    mark = null;
+    keys = null;
+  }
   if (mark && !Array.isArray(mark) && s.highlight && reveal >= 1) {
     karaokeFill(ctx, s, L, mark, spacing, left, right, top);
     mark = null;
@@ -373,7 +473,28 @@ function drawLetters(
   if (keys?.length && s.keyColor && reveal >= 1) paintRanges(ctx, s, L, keys, s.keyColor, spacing, left, right, top);
   if (mark && Array.isArray(mark) && s.highlight && reveal >= 1) paintRanges(ctx, s, L, [mark], s.highlight, spacing, left, right, top);
 
-  if (s.underline && !L.glyphs) {
+  if (L.rich) {
+    // Each run underlined on its own, in its own colour and at its own size.
+    setSpacing(ctx, spacing);
+    let g0 = 0;
+    L.rich.runs.forEach((line, i) => {
+      const ink = L.widths[i]! - spacing;
+      const x0 = s.align === 'left' ? left : s.align === 'right' ? right - ink : -ink / 2;
+      for (const r of line) {
+        const chars = [...r.text];
+        const b = Math.min(shown, g0 + chars.length) - g0;
+        const a = Math.max(lo, g0) - g0;
+        g0 += chars.length;
+        if (!(r.look.underline ?? s.underline) || b <= a || !r.text.trim()) continue;
+        ctx.font = r.font;
+        const x1 = a > 0 ? ctx.measureText(chars.slice(0, a).join('')).width : 0;
+        const x2 = ctx.measureText(chars.slice(0, b).join('')).width - (b === chars.length ? spacing : 0);
+        ctx.fillStyle = r.look.color ?? paint;
+        ctx.fillRect(x0 + r.x + x1, L.rich!.baselines[i]! + r.px * 0.08, Math.max(0, x2 - x1), Math.max(1, r.px * 0.06));
+      }
+    });
+    ctx.font = L.font;
+  } else if (s.underline && !L.glyphs) {
     ctx.fillStyle = paint;
     let left3 = shown;
     L.lines.forEach((line, i) => {
