@@ -32,6 +32,8 @@ import {
   stylizeOf,
   upscaleOf,
   panZoomRect,
+  scrollCentre,
+  isVertical,
 } from '@clipora/core';
 import { patternById } from './backgrounds';
 import { getMedia } from '../media/library';
@@ -121,11 +123,22 @@ export function clipBox(p: Project, clip: Clip, t: number, pic: { w: number; h: 
   const a = animated ? animAt(clip, lt) : NEUTRAL;
   const scale = valueAt(tr.scale, lt) * a.scale;
   const b = baseSize(p, clip, pic);
+  const w = b.w * Math.max(0, scale);
+  const h = b.h * Math.max(0, scale);
+  let cx = p.width / 2 + (valueAt(tr.x, lt) + a.dx) * p.width;
+  let cy = p.height / 2 + (valueAt(tr.y, lt) + a.dy) * p.height;
+  // Scrolling text moves across the frame along its way; the other way it keeps its place.
+  const sc = animated ? clip.text?.scroll : null;
+  if (sc) {
+    const along = scrollCentre(sc, lt, clip.duration, p.width, p.height, w, h);
+    if (isVertical(sc.dir)) cy = along;
+    else cx = along;
+  }
   return {
-    cx: p.width / 2 + (valueAt(tr.x, lt) + a.dx) * p.width,
-    cy: p.height / 2 + (valueAt(tr.y, lt) + a.dy) * p.height,
-    w: b.w * Math.max(0, scale),
-    h: b.h * Math.max(0, scale),
+    cx,
+    cy,
+    w,
+    h,
     rotation: valueAt(tr.rotation, lt) + a.rotation,
     opacity: Math.max(0, Math.min(1, valueAt(tr.opacity, lt) * a.opacity)),
     blur: a.blur,
@@ -227,6 +240,16 @@ function drawClipNow(ctx: Ctx2D, p: Project, clip0: Clip, t: number, src: FrameS
   const box = clipBox(p, clip, t, raw);
   if (box.opacity <= 0 || box.w <= 0 || box.h <= 0 || box.wipe <= 0) return;
   const pic0 = raw && clip.crop ? cropped(clip, raw) : raw;
+  const band = clip.kind === 'text' && clip.text?.scroll && !isVertical(clip.text.scroll.dir) ? clip.text.scroll.band : null;
+  if (band) {
+    // A ticker's strip runs across the whole frame for as long as the clip, whatever the text is doing.
+    ctx.save();
+    ctx.globalAlpha = box.opacity;
+    ctx.fillStyle = band;
+    const bh = box.h * 1.5 * k;
+    ctx.fillRect(0, box.cy * k - bh / 2, p.width * k, bh);
+    ctx.restore();
+  }
   ctx.save();
   ctx.globalAlpha = box.opacity;
   ctx.translate(box.cx * k, box.cy * k);

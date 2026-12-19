@@ -74,3 +74,4 @@ export * from './drafts';
 export * from './visualizer';
 export * from './panzoom';
 export * from './meters';
+export * from './scroll';

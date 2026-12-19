@@ -40,6 +40,7 @@ import { SoundSwitch, SoundTools } from './AudioPanel';
 import { StickerSection } from './StickersPanel';
 import { VisualizerSection } from './VisualizerPanel';
 import { PanZoomSection } from './PanZoomPanel';
+import { ScrollSection } from './ScrollPanel';
 import { FontField } from './FontPanel';
 import { ColorField, Field, KeyButton, RatioShape, SliderField, type KeyframeControl } from './controls';
 import { player } from '../engine/player';
@@ -725,6 +726,7 @@ export function Inspector() {
         {clip && active === 'compound' && clip.kind === 'compound' && <CompoundSection key={clip.id} c={clip} />}
         {clip && active === 'template' && clip.textTemplate && <TemplateSection c={clip} />}
         {clip && active === 'captions' && clip.caption && <CaptionListSection c={clip} />}
+        {clip && active === 'anim' && clip.kind === 'text' && !clip.textTemplate && <ScrollSection key={'sc' + clip.id} c={clip} />}
         {clip && active === 'anim' && <AnimationSection key={clip.id} c={clip} />}
         {clip && active === 'tts' && clip.kind === 'text' && <TtsSection key={clip.id} c={clip} />}
         {clip && active === 'adjust' && <AdjustSection c={clip} t={t} />}

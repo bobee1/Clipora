@@ -1,3 +1,4 @@
+import { addScrollingText } from '../state/scrollActions';
 import { VisualizerGallery } from './VisualizerPanel';
 import { clipLength } from '../state/prefs';
 import { TabStrip } from './TabStrip';
@@ -376,6 +377,14 @@ function TextTab() {
       <button className="btn primary" style={{ width: '100%', marginBottom: 14 }} onClick={() => addText()}>
         <IconPlus size={16} /> Add text
       </button>
+      <div className="btn-row" style={{ marginBottom: 14 }} data-testid="scroll-presets">
+        <button className="btn" onClick={() => addScrollingText('credits')} title="Credits that roll up the frame, ready to change">
+          Rolling credits
+        </button>
+        <button className="btn" onClick={() => addScrollingText('ticker')} title="A line that runs across the frame on a strip">
+          News ticker
+        </button>
+      </div>
       <div className="subhead">Text styles</div>
       <div className="text-presets">
         {TEXT_PRESETS.map((p) => {

@@ -5,6 +5,7 @@ import type { ClipMakeup } from './makeup';
 import type { WordAnim } from './wordanim';
 import type { ClipVisualizer } from './visualizer';
 import type { ClipPanZoom } from './panzoom';
+import type { TextScroll } from './scroll';
 import type { ClipMask, MaskKey } from './mask';
 import type { ClipChroma } from './chroma';
 import type { SpeedCurve } from './speed';
@@ -173,6 +174,8 @@ export interface TextStyle {
   keyColor?: string | null;
   /** Captions: words show one by one as they're spoken (see wordanim.ts); null or missing shows the whole line. */
   wordAnim?: WordAnim | null;
+  /** Rolling credits or a ticker: the text moves across the frame over the clip (see scroll.ts). */
+  scroll?: TextScroll | null;
   /** A colour gradient across the letters in place of the one text colour; null or missing is solid. */
   fill?: TextFill | null;
   /** A second outline round the first one. */
