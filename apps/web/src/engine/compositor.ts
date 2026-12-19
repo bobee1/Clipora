@@ -31,6 +31,7 @@ import {
   type Project,
   stylizeOf,
   upscaleOf,
+  panZoomRect,
 } from '@clipora/core';
 import { patternById } from './backgrounds';
 import { getMedia } from '../media/library';
@@ -206,8 +207,20 @@ function drawClip(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSourc
   ctx.restore();
 }
 
-function drawClipNow(ctx: Ctx2D, p: Project, clip: Clip, t: number, src: FrameSource, k: number): void {
-  if (isLayerKind(clip.kind)) return;
+/**
+ * A clip as drawn at time t: with pan and zoom on, its crop narrowed to the part of the picture in view at that
+ * moment. Everything that follows the crop (faces, the cut-out, the size of its box) then follows the view too.
+ */
+function inView(clip: Clip, t: number): Clip {
+  const pz = clip.panZoom ? panZoomRect(clip, t - clip.start) : null;
+  if (!pz) return clip;
+  const c = clip.crop ?? { x: 0, y: 0, w: 1, h: 1 };
+  return { ...clip, crop: { x: c.x + pz.x * c.w, y: c.y + pz.y * c.h, w: pz.w * c.w, h: pz.h * c.h } };
+}
+
+function drawClipNow(ctx: Ctx2D, p: Project, clip0: Clip, t: number, src: FrameSource, k: number): void {
+  if (isLayerKind(clip0.kind)) return;
+  const clip = inView(clip0, t);
   const raw =
     clip.kind === 'video' || clip.kind === 'image' ? src.picture(clip, t) : clip.kind === 'compound' ? compoundPicture(p, clip, t, src, k) : null;
   if ((clip.kind === 'video' || clip.kind === 'image' || clip.kind === 'compound') && !raw) return;

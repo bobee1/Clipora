@@ -329,6 +329,13 @@ export function splitClip(p: Project, id: Id, t: number): Clip | null {
     setCurveKeepingTime(c, sliceCurve(c.speedCurve, 0, a));
   }
   right.fadeIn = 0;
+  // Pan and zoom carries on across the cut: the left half ends, and the right half starts, at the view there.
+  if (c.panZoom && right.panZoom) {
+    const [a, b] = c.panZoom.span ?? [0, 1];
+    const m = a + (b - a) * (local / c.duration);
+    c.panZoom.span = [a, m];
+    right.panZoom.span = [m, b];
+  }
   // The left half keeps the entrance, the right half keeps the exit.
   if (c.anim?.out) delete c.anim.out;
   if (right.anim?.in) delete right.anim.in;

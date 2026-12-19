@@ -72,3 +72,4 @@ export * from './keymap';
 export * from './blade';
 export * from './drafts';
 export * from './visualizer';
+export * from './panzoom';

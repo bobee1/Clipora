@@ -4,6 +4,7 @@ import type { ClipCaption } from './captions';
 import type { ClipMakeup } from './makeup';
 import type { WordAnim } from './wordanim';
 import type { ClipVisualizer } from './visualizer';
+import type { ClipPanZoom } from './panzoom';
 import type { ClipMask, MaskKey } from './mask';
 import type { ClipChroma } from './chroma';
 import type { SpeedCurve } from './speed';
@@ -401,6 +402,8 @@ export interface Clip {
   blend?: BlendMode;
   /** An imported colour lookup table from the project's luts, mixed in by intensity (0..1). */
   lut?: { id: Id; intensity: number };
+  /** Pan and zoom: the picture glides from a start view to an end view over the clip (see panzoom.ts). */
+  panZoom?: ClipPanZoom;
   /** The part of the source picture that is kept. Video and pictures. */
   crop?: ClipCrop;
   /** Mirrored left to right. */

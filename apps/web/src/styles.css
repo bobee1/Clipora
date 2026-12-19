@@ -6332,3 +6332,41 @@ img.export-preview {
   outline: 2px solid var(--accent, #5ad1ff);
   outline-offset: 1px;
 }
+
+/* ---------- step 81: pan and zoom ---------- */
+.pz-views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 10px 0 4px;
+}
+.pz-label {
+  font-size: 11px;
+  color: var(--muted, #9aa);
+  margin-bottom: 4px;
+}
+.pz-pic {
+  position: relative;
+  width: 100%;
+  max-height: 140px;
+  background-color: #111;
+  background-repeat: no-repeat;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pz-frame {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 3px;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.25);
+  cursor: grab;
+  touch-action: none;
+}
+.pz-frame:focus-visible {
+  outline: 2px solid var(--accent, #5ad1ff);
+}
+.pz-view .field {
+  margin-top: 6px;
+}
