@@ -6780,3 +6780,25 @@ img.export-preview {
   margin: 0;
   font-size: 11px;
 }
+
+/* ---------- step 91: fit a song to a length ---------- */
+.fit-section .fit-video {
+  width: 100%;
+  margin: 4px 0 8px;
+}
+.fit-own {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fit-own label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.fit-own input {
+  width: 80px;
+}

@@ -6,7 +6,9 @@ import { player } from '../engine/player';
 import { PlainSlider, SliderField } from './controls';
 import { pausesOf, removeSilences, setSilenceOptions, silenceState, useSilences } from '../state/silenceActions';
 import { KEEP_MAX, PAUSE_MAX, PAUSE_MIN } from '@clipora/core';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { FIT_MIN, videoLengthFrom } from '@clipora/core';
+import { fitBlock, fitSong, fitToVideo, songSpan } from '../state/musicFitActions';
 import { getMedia } from '../media/library';
 import { withClip } from './kf';
 import { canIsolate, isolate, splitVoice, stopVocals, useVocalsJob } from '../state/vocalsActions';
@@ -93,6 +95,7 @@ export function SoundTools({ c, t }: { c: Clip; t: number }) {
         )}
       </div>
       <VocalsSection c={c} />
+      <FitSection c={c} />
       <DuckSection c={c} />
       <SilenceSection key={'sil' + c.id} c={c} />
       <EqSection c={c} />
@@ -249,6 +252,42 @@ function DuckSection({ c }: { c: Clip }) {
             ? `Listening to ${n} other ${n === 1 ? 'clip' : 'clips'} with sound under this one.`
             : 'No other clip with sound plays under this one yet, so nothing is turned down.'}
       </p>
+    </div>
+  );
+}
+
+/** Fit the song to the video's length, or to a length typed in. */
+function FitSection({ c }: { c: Clip }) {
+  const project = useEditor((s) => s.project);
+  useEditor((s) => s.mediaVersion);
+  const [len, setLen] = useState('');
+  if (c.kind !== 'audio' || c.tts) return null;
+  const video = videoLengthFrom(project, c.start);
+  const span = songSpan(c);
+  const why = fitBlock(c);
+  const song = span ? span.end - span.start : 0;
+  const typed = Number(len);
+  return (
+    <div className="insp-section fit-section" data-testid="fit-section">
+      <h4>
+        <span className="h4-title">Fit to length</span>
+      </h4>
+      <p className="kf-hint" data-testid="fit-hint">
+        {why ?? `The song runs ${song.toFixed(1)} s from here. Fitting cuts or repeats whole bars in the middle, on the beat, so it keeps its start and its own ending.`}
+      </p>
+      <button className="btn primary fit-video" disabled={!!why || video < FIT_MIN} onClick={() => fitToVideo(c.id)}>
+        Fit to the video ({video.toFixed(1)} s)
+      </button>
+      <div className="fit-own">
+        <label>
+          Length
+          <input type="number" min={FIT_MIN} step={0.1} value={len} placeholder={song.toFixed(1)} aria-label="Length to fit to, in seconds" onChange={(e) => setLen(e.target.value)} />
+          <span>s</span>
+        </label>
+        <button className="btn" disabled={!!why || !(typed >= FIT_MIN)} onClick={() => fitSong(c.id, typed)}>
+          Fit
+        </button>
+      </div>
     </div>
   );
 }
