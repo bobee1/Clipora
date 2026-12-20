@@ -211,7 +211,8 @@ export function moveClip(p: Project, id: Id, start: number, trackId: Id): boolea
   if (!accepts(target.kind, clip.kind)) return false;
   const main = mainTrack(p);
   if (target.id === main.id) {
-    insertMainAt(p, clip, start + clip.duration / 2, start);
+    // Its middle decides where it goes; dragged right to the start (equal lengths make that a tie) it goes first.
+    insertMainAt(p, clip, start <= 0 ? 0 : start + clip.duration / 2, start);
   } else {
     clip.start = Math.max(0, start);
     if (fits(p, target.id, clip.start, clipEnd(clip), [clip.id])) clip.trackId = target.id;

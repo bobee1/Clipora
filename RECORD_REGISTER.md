@@ -60,6 +60,7 @@ today is in [STATUS.md](STATUS.md).
 | 2026-12-20 | Step 100: full check of every step; recording timer fixed for slow devices | 101 test files, 3087 checks pass, 1 miss fixed; record.mjs 35/35 five times, two of them under load |
 | 2026-12-20 | Step 101: final readiness; Cloudflare steps in docs/DEPLOY.md; MVP complete in code | fresh clone build: hostready 11/11, wrangler dry run, 82 checks; Docker image built and run: 113 checks |
 | 2026-12-20 | Live check 1: text to speech fixed on Cloudflare Pages (missing files answered with the app's page), clips from files end on whole frames, Opus note on export | 12 AI tools served as Pages serves them: 399 checks; livefixes.mjs 7 (5 fail on the old live build); 333 more pass |
+| 2026-12-20 | Live check 2: all 102 test files against the live site; dragging a clip to the very start of the main track fixed | 2959 pass on live; linkage 5 misses fixed (21/21); record and transitions pass alone (timing under load); 514 unit tests |
 
 ## Step register
 

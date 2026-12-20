@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-20 (live check 1). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-20 (live check 2). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -26,7 +26,7 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   captions, audio visualizer, pan and zoom, sound meters, scrolling text, styled words, pen mask, copy and paste
   keyframes, replace clip, file preview with in and out marks, sound across transitions, more Adjust sliders, song
   fit, main track and overlay switch.
-- **Checks:** 512 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+- **Checks:** 514 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -59,8 +59,9 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 ## In progress
 
 - Testing the live site and fixing what breaks (AJ, 2026-12-20). Live check 1 fixed text to speech on Cloudflare
-  Pages, clip lengths off by part of a frame, and added an export note when the sound is Opus. Next: the full set of
-  checks against the live address, then AJ's yes for the next CapCut feature, one at a time.
+  Pages, clip lengths off by part of a frame, and added an export note when the sound is Opus. Live check 2 ran all 102
+  test files against the live site (2959 checks pass) and fixed dragging a clip to the very start of the main track.
+  Next: AJ's yes for the next CapCut feature, one at a time.
 
 ## Waits on AJ
 

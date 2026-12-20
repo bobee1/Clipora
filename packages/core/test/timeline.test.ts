@@ -183,3 +183,15 @@ describe('clips on whole frames', () => {
     expect(wholeFrames(0.01, 30)).toBe(0.01);
   });
 });
+
+describe('main track drag', () => {
+  it('a clip dragged to the very start goes first, even next to a clip of the same length', async () => {
+    const { createProject, createClip, addClip, moveClip, mainTrack, clipsOnTrack } = await import('../src/index');
+    const p = createProject();
+    const a = addClip(p, createClip('video', { mediaId: 'a', duration: 5 }), { at: 0 });
+    const b = addClip(p, createClip('video', { mediaId: 'b', duration: 5 }), { at: 1e9 });
+    moveClip(p, b.id, 0, mainTrack(p).id);
+    const order = clipsOnTrack(p, mainTrack(p).id).map((c) => c.id);
+    expect(order).toEqual([b.id, a.id]);
+  });
+});
