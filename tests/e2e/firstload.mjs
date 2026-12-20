@@ -15,9 +15,10 @@ const loaded = [];
 page.on('response', async (r) => {
   const u = r.url();
   if (!/\.js(\?|$)/.test(u)) return;
-  let n = 0;
-  try { n = (await r.body()).length; } catch {}
-  loaded.push({ name: u.split('/').pop(), bytes: n, at: Date.now() });
+  // Noted at once, so a check made while the body is still arriving sees it; the size is filled in after.
+  const entry = { name: u.split('/').pop(), bytes: 0, at: Date.now() };
+  loaded.push(entry);
+  entry.done = r.body().then((b) => (entry.bytes = b.length), () => 0);
 });
 const has = (re) => loaded.some((l) => re.test(l.name));
 const sum = () => loaded.reduce((n, l) => n + l.bytes, 0);
@@ -29,9 +30,11 @@ await page.waitForSelector('text=Open a sample project');
 const homeMs = Date.now() - t0;
 // The editor screen may already be on its way (it is fetched as soon as the browser is idle), so it doesn't count
 // toward what the projects screen needs; index.html must not ask for it up front.
-const atHome = loaded.map((l) => l.name);
-const homeBytes = loaded.filter((l) => !/^Editor-/.test(l.name)).reduce((n, l) => n + l.bytes, 0);
-const html = await (await fetch(URL)).text();
+const atHomeList = loaded.slice();
+await Promise.all(atHomeList.map((l) => l.done));
+const atHome = atHomeList.map((l) => l.name);
+const homeBytes = atHomeList.filter((l) => !/^Editor-/.test(l.name)).reduce((n, l) => n + l.bytes, 0);
+const html = await page.evaluate(async (u) => (await fetch(u, { cache: 'no-store' })).text(), URL);
 ok(!/Editor-[^"]+\.js/.test(html) && !/mediabunny-/.test(html), 'the page itself asks only for the core scripts, not the editor or the video reader');
 console.log(`projects screen after ${homeMs} ms with ${atHome.length} scripts, ${(homeBytes / 1048576).toFixed(2)} MB: ${atHome.join(', ')}`);
 ok(!atHome.some((n) => /^mediabunny-/.test(n)), 'the video file reader is not part of the first download');

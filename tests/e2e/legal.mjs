@@ -17,7 +17,9 @@ page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
 page.on('console', (m) => m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text()) && errs.push('console: ' + m.text()));
 
 // ---- the pages themselves ----
-const text = async (p) => { const r = await fetch(new globalThis.URL(p, URL)); return { status: r.status, body: await r.text() }; };
+// Fetched by the browser, which reaches the site the way a visitor does (Node's own fetch may not, behind a proxy).
+await page.goto(URL);
+const text = (p) => page.evaluate(async (u) => { const r = await fetch(u, { cache: 'no-store' }); return { status: r.status, body: await r.text() }; }, new globalThis.URL(p, URL).href);
 const terms = await text('legal/terms.html');
 const privacy = await text('legal/privacy.html');
 const lic = await text('legal/licences.html');
