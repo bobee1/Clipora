@@ -162,6 +162,7 @@ Generated from git: every commit that built a step.
 | 98 | faster first load | 2026-12-20 06:40 | 818a9d4 |
 | 99 | terms, privacy and licences pages | 2026-12-20 06:51 | a9fbf45 |
 | 100 | full check of every step | 2026-12-20 08:02 | 32bd70f |
+| 101 | final readiness, MVP complete in code | 2026-12-20 08:14 | 6cdbaa1 |
 <!-- steps:end -->
 
 ## Commit log
@@ -318,4 +319,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-20 06:51 | a9fbf45 | Step 99: terms, privacy and licences pages |
 | 2026-12-20 06:51 | a5efad6 | Register: step 99 |
 | 2026-12-20 08:02 | 32bd70f | Step 100: full check of every step |
+| 2026-12-20 08:02 | 91f9eec | Register: step 100 |
+| 2026-12-20 08:14 | 6cdbaa1 | Step 101: final readiness, MVP complete in code |
 <!-- commits:end -->
