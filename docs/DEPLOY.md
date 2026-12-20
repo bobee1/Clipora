@@ -52,10 +52,27 @@ Upload `apps/web/dist` as the site root and use the rules in `deploy/nginx.conf`
 - `/models/` cached for a month.
 - Any unknown path answered with `index.html`.
 
-Some static hosts cap the size of one file (Cloudflare Pages: 25 MiB). The editor itself fits, but several model
-files are bigger (the largest is about 200 MB). On such a host, put the models in object storage instead (Cloudflare
+Some static hosts cap the size of one file (Cloudflare Pages: 25 MiB). One file of the editor is just over that: the
+speech and cutout engine's `assets/ort-wasm-simd-threaded.asyncify-*.wasm` is about 25.6 MiB (checked 2026-12-20), so
+it has to be served from somewhere else on such a host (a change Clipora still needs). Several model files are bigger
+too (the largest is about 200 MB). On such a host, put the models in object storage instead (Cloudflare
 R2, S3, Backblaze B2 and the like, with CORS allowing GET from the site) and build with
 `VITE_MODELS_URL=https://your-bucket-address/`.
+
+## Where to host it (compared 2026-12-20)
+
+Prices are as each provider's own pages showed them on 2026-12-20, before tax; check again before signing up.
+
+| Host | Monthly cost | What it gives | What it takes |
+|---|---|---|---|
+| Cloudflare Pages (free plan) | $0 | 25 MiB a file, 20,000 files, 500 builds a month, HTTPS, a free *.pages.dev address | the one 25.6 MiB file served from elsewhere; models from Hugging Face, or from R2 |
+| Cloudflare R2 (for the models) | $0 within 10 GB-month stored, 1 million writes and 10 million reads; then $0.0185 a GB-month; no charge for downloads | holds the 0.65 GB of models and the big file | an R2 subscription added through checkout, even on the free amounts |
+| Hetzner Cloud CX23 (EU) | €5.99 | 2 vCPU, 4 GB, 40 GB disk, 20 TB traffic | runs the Docker image; someone keeps the server updated; the page marked plans unavailable when checked |
+| DigitalOcean Basic Droplet | $6.00 | 1 vCPU, 1 GiB, 25 GiB disk, 1,000 GiB transfer, then $0.01 a GiB | runs the Docker image; someone keeps the server updated |
+
+Sources: developers.cloudflare.com/pages/platform/limits, developers.cloudflare.com/r2/pricing,
+developers.cloudflare.com/r2/get-started, hetzner.com/cloud/cost-optimized, digitalocean.com/pricing/droplets,
+docs.digitalocean.com/products/droplets/details/pricing.
 
 ## HTTPS and browser support
 
