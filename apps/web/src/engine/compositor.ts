@@ -1,3 +1,4 @@
+import { zoom3dPicture } from './zoom3d';
 import { upscalePicture } from './upscale';
 import {
   blendOf,
@@ -307,7 +308,9 @@ function drawClipNow(ctx: Ctx2D, p: Project, clip0: Clip, t: number, src: FrameS
     const cut = clip.cutout ? cutOut(p, clip, t, img, css0, w, h, k) : null;
     // Stabilize last, on the finished picture, so faces, mattes and keys still line up with the source.
     const fix = clip.stabilize && clip.kind === 'video' ? stabilizeAt(clip.mediaId, clip.stabilize, sourceTime(clip, t)) : null;
-    const shown = fix ? steadied(cut ?? img, fix, clip, w, h) : (cut ?? img);
+    const still = fix ? steadied(cut ?? img, fix, clip, w, h) : (cut ?? img);
+    // 3D zoom moves the finished photo as a camera would, near parts more than far ones, inside the clip's box.
+    const shown = (clip.zoom3d && zoom3dPicture(clip, t, still, w, h)) || still;
     const css = cut ? null : css0;
     const m = maskAt(clip, t - clip.start);
     drawBorder(ctx, clip, m, w, h, k);

@@ -28,8 +28,8 @@ docker run -d --restart unless-stopped -p 8080:8080 --name clipora clipora
 
 Then open `http://SERVER:8080/`. Build options:
 
-- `--build-arg MODELS=speech,tts,cutout,vocals` chooses which models go into the image (that is the default;
-  `MODELS=none` leaves them all out, `MODELS=speech,tts,cutout,vocals,translate` adds every translation pair).
+- `--build-arg MODELS=speech,tts,cutout,vocals,depth` chooses which models go into the image (that is the default;
+  `MODELS=none` leaves them all out, `MODELS=speech,tts,cutout,vocals,depth,translate` adds every translation pair).
 - `--build-arg PAIRS=en-es,es-en` adds just some translation pairs.
 - `--build-arg VITE_MODELS_URL=https://models.example.com/` makes the editor load models from another address (a
   storage bucket or CDN filled with `npm run models -- --out DIR`), with `MODELS=none`.

@@ -117,6 +117,7 @@ export function setPanZoom(c: Clip, pz: ClipPanZoom | null): boolean {
   if (pz.ease === 'steady') out.ease = 'steady';
   if (pz.move && moveById(pz.move)) out.move = pz.move;
   c.panZoom = out;
+  delete c.zoom3d;
   return true;
 }
 

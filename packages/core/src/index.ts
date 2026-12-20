@@ -73,6 +73,7 @@ export * from './blade';
 export * from './drafts';
 export * from './visualizer';
 export * from './panzoom';
+export * from './zoom3d';
 export * from './meters';
 export * from './scroll';
 export * from './textspans';

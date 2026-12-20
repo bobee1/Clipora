@@ -35,6 +35,8 @@ today is in [STATUS.md](STATUS.md).
 | 2026-12-20 08:33 | AJ | Deployed Clipora to Cloudflare Pages at clipora-6ti.pages.dev. Keep building the remaining CapCut features one at a time until the clone is complete, asking before each next step or phase. |
 | 2026-12-20 08:34 | AJ | Test Clipora on the live site and fix the issues and bugs. |
 | 2026-12-20 08:40 | AJ | Allowed clipora-6ti.pages.dev in the network settings, so the checks can run against the live site. |
+| 2026-12-20 11:20 | AJ | Picked 3D zoom for photos as step 102. |
+| 2026-12-20 | Claude | 3D zoom uses Depth Anything V2 Small (Apache-2.0); the larger Depth Anything V2 models are non-commercial and not used. Pan and zoom and 3D zoom take each other's place on a photo. |
 | 2026-12-20 | Claude | MVP finish line set in STATUS.md: steps 96 to 101 (register and status, crash safety, faster first load, about, privacy and terms drafts, full check, final readiness). The terms include the voice model's banned uses, needed before going public. |
 
 ## Work log
@@ -62,6 +64,7 @@ today is in [STATUS.md](STATUS.md).
 | 2026-12-20 | Live check 1: text to speech fixed on Cloudflare Pages (missing files answered with the app's page), clips from files end on whole frames, Opus note on export | 12 AI tools served as Pages serves them: 399 checks; livefixes.mjs 7 (5 fail on the old live build); 333 more pass |
 | 2026-12-20 | Live check 2: all 102 test files against the live site; dragging a clip to the very start of the main track fixed | 2959 pass on live; linkage 5 misses fixed (21/21); record and transitions pass alone (timing under load); 514 unit tests |
 | 2026-12-20 | Live check 2, after the fix went live: rechecks on clipora-6ti.pages.dev; legal and firstload checks fetch through the browser | linkage 21, livefixes 7, smoke 16, legal 24, firstload 13, music 31, power 61 pass live |
+| 2026-12-20 | Step 102: 3D zoom for photos (six moves, strength, speed, all photos); depth found on the device, kept with the media and in project files; WebGL2 warp; export waits for the depth | zoom3d.mjs 40 checks with the real depth model on a test photo; 523 unit tests; 20 older check files pass (accuracy alone, a timing check) |
 
 ## Step register
 

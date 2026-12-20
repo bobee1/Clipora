@@ -30,7 +30,7 @@ The files are shipped unchanged.
 ## ONNX Runtime Web
 
 - Package: `onnxruntime-web` (script and WebAssembly files), brought in by Transformers.js
-- Used for: running the speech model, the vocal separation model and the smart cutout model
+- Used for: running the speech model, the vocal separation model, the smart cutout model and the depth model
 - Copyright Microsoft Corporation
 - Licence: MIT License, https://github.com/microsoft/onnxruntime/blob/main/LICENSE
 
@@ -63,6 +63,13 @@ The files are shipped unchanged.
 - Used for: smart cutout, finding the object under a click; the files are fetched from huggingface.co the first time smart cutout runs, and kept in the browser's cache
 - Copyright Zigeng Chen, Gongfan Fang, Xinyin Ma and Xinchao Wang (SlimSAM), built on Meta's Segment Anything; ONNX export by Xenova (Hugging Face)
 - Licence: Apache License 2.0, as given on the model's page (https://huggingface.co/Xenova/slimsam-77-uniform) and for SlimSAM (https://github.com/czg1225/SlimSAM) and Segment Anything (https://github.com/facebookresearch/segment-anything)
+
+## Depth Anything V2 Small depth model (downloaded when used; a server deploy may place it in /models)
+
+- Model: `onnx-community/depth-anything-v2-small`, an ONNX export of Depth Anything V2 Small for Transformers.js
+- Used for: 3D zoom for photos, finding how near each part of a photo is; the files are fetched from huggingface.co the first time 3D zoom runs, and kept in the browser's cache
+- Copyright Lihe Yang, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiaogang Xu, Jiashi Feng and Hengshuang Zhao (Depth Anything V2); ONNX export by the Hugging Face ONNX community
+- Licence: Apache License 2.0 for the Small model, as given on the model's page (https://huggingface.co/onnx-community/depth-anything-v2-small) and at https://github.com/DepthAnything/Depth-Anything-V2 (the larger Depth Anything V2 models have a non-commercial licence and are not used)
 
 ## Supertonic voice model (downloaded when used; a server deploy may place it in /models)
 

@@ -2,10 +2,10 @@
 // Downloads the AI model files Clipora uses into a models folder, so a deployed Clipora serves them from its own
 // address instead of fetching them from Hugging Face in each visitor's browser.
 //
-//   node scripts/fetch-models.mjs [--out apps/web/dist/models] [--only speech,tts,cutout,vocals,translate]
+//   node scripts/fetch-models.mjs [--out apps/web/dist/models] [--only speech,tts,cutout,vocals,depth,translate]
 //                                 [--pairs en-de,de-en] [--dry]
 //
-// By default it fetches the speech (captions and lyrics), text to speech, smart cutout and vocal isolation models,
+// By default it fetches the speech (captions and lyrics), text to speech, smart cutout, vocal isolation and 3D zoom depth models,
 // about 0.6 GB. Translation has a model per language pair (62 pairs, about 3.5 GB together); add "translate" to
 // --only for all of them, or --pairs for some. A pair that isn't fetched still works: the browser loads it from
 // Hugging Face. Files already there with the right size are skipped, so the script can be run again.
@@ -20,7 +20,7 @@ const opt = (name, dflt) => {
   return i >= 0 ? args[i + 1] : dflt;
 };
 const out = path.resolve(opt('out', path.join(root, 'apps/web/dist/models')));
-const only = new Set((opt('only', 'speech,tts,cutout,vocals')).split(',').map((s) => s.trim()).filter(Boolean));
+const only = new Set((opt('only', 'speech,tts,cutout,vocals,depth')).split(',').map((s) => s.trim()).filter(Boolean));
 const dry = args.includes('--dry');
 const HUB = process.env.HF_ENDPOINT || 'https://huggingface.co';
 
@@ -35,6 +35,7 @@ const SPEECH = constant('apps/web/src/engine/speechWorker.ts', 'SPEECH_MODEL');
 const TTS = constant('apps/web/src/engine/ttsWorker.ts', 'TTS_MODEL');
 const OBJECT = constant('apps/web/src/engine/objectWorker.ts', 'OBJECT_MODEL');
 const VOCALS = constant('apps/web/src/engine/vocalsWorker.ts', 'VOCALS_REPO');
+const DEPTH = constant('apps/web/src/engine/depthWorker.ts', 'DEPTH_MODEL');
 const allPairs = (() => {
   const t = src('packages/core/src/translate.ts');
   const block = t.slice(t.indexOf('TRANSLATION_PAIRS'), t.indexOf(']);', t.indexOf('TRANSLATION_PAIRS')));
@@ -56,6 +57,7 @@ const MODELS = [
   only.has('tts') && { key: 'tts', repo: TTS, onnx: 'plain', extra: (f) => f.startsWith('voices/') },
   only.has('cutout') && { key: 'cutout', repo: OBJECT, onnx: 'quantized' },
   only.has('vocals') && { key: 'vocals', repo: VOCALS, files: ['vocals.int8.onnx', 'accompaniment.int8.onnx'] },
+  only.has('depth') && { key: 'depth', repo: DEPTH, onnx: 'quantized' },
   ...pairs.map((p) => ({ key: `translate ${p}`, repo: `Xenova/opus-mt-${p}`, onnx: ['encoder_model_quantized', 'decoder_model_merged_quantized'] })),
 ].filter(Boolean);
 

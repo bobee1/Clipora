@@ -41,6 +41,7 @@ import { SoundSwitch, SoundTools } from './AudioPanel';
 import { StickerSection } from './StickersPanel';
 import { VisualizerSection } from './VisualizerPanel';
 import { PanZoomSection } from './PanZoomPanel';
+import { Zoom3dSection } from './Zoom3dPanel';
 import { ScrollSection } from './ScrollPanel';
 import { PartStyleSection } from './PartStylePanel';
 import { FontField } from './FontPanel';
@@ -695,6 +696,7 @@ export function Inspector() {
             <BlendSection c={clip} />
             {(clip.kind === 'video' || clip.kind === 'image') && <FrameSection c={clip} />}
             {(clip.kind === 'video' || clip.kind === 'image') && <PanZoomSection key={'pz' + clip.id} c={clip} />}
+            {clip.kind === 'image' && <Zoom3dSection key={'z3' + clip.id} c={clip} />}
             {clip.kind === 'video' && <ScenesSection key={'sc' + clip.id} c={clip} />}
             {clip.kind === 'video' && <StabilizeSection key={'st' + clip.id} c={clip} />}
             {clip.kind === 'video' && <MotionBlurSection key={'mb' + clip.id} c={clip} />}

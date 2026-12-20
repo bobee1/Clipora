@@ -58,7 +58,7 @@ export function attrGroupsOf(c: Clip): AttrGroup[] {
     transform: !isDefaultTransform(c.transform) || !!c.crop || !!c.flipH || !!c.flipV || !!blendOf(c),
     filter: !!c.filter || !!c.lut,
     adjust: !!(c.adjust && Object.keys(c.adjust).length) || !!(c.hsl && Object.keys(c.hsl).length) || !!(c.curves && Object.keys(c.curves).length) || hasWheels(c),
-    animation: (!!c.anim && Object.values(c.anim).some(Boolean)) || !!c.panZoom,
+    animation: (!!c.anim && Object.values(c.anim).some(Boolean)) || !!c.panZoom || !!c.zoom3d,
     mask: !!c.mask,
     chroma: !!c.chroma,
     look: !!c.retouch || !!c.makeup || !!c.relight || !!c.stylize || !!c.border,
@@ -135,6 +135,7 @@ export function pasteAttributes(src: Clip, dst: Clip, groups: AttrGroup[]): Attr
         set(dst, 'anim', src.anim ? fitAnim(src.anim, dst.kind, d) : undefined);
         // Pan and zoom goes along with the animations, between photos and videos.
         if (dst.kind === 'image' || dst.kind === 'video') set(dst, 'panZoom', clone(src.panZoom));
+        if (dst.kind === 'image') set(dst, 'zoom3d', clone(src.zoom3d));
         break;
       case 'mask':
         set(dst, 'mask', clone(src.mask));

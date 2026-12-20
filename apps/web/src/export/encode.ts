@@ -1,6 +1,7 @@
 import { projectDuration, recommendedBitrate, sceneClips, sceneVisibleAt, sourceTime, type Clip, type Project } from '@clipora/core';
 import { GifWriter } from './gif';
 import { renderFrame, type FrameSource, type Picture } from '../engine/compositor';
+import { zoom3dReady } from '../engine/zoom3d';
 import { scheduleAudio } from '../engine/audio';
 import { clipPicture, clipSound, getMedia, SAMPLE_RATE } from '../media/library';
 import { ReaderPool } from '../media/frames';
@@ -487,6 +488,8 @@ export async function exportProject(p: Project, o: ExportOptions): Promise<Encod
   const duration = projectDuration(p);
   if (duration <= 0) throw new Error('The timeline is empty');
   await document.fonts?.ready;
+  // Photos with 3D zoom need their depth before the first frame is drawn.
+  await zoom3dReady(p, o.onStage);
   let audio = o.audio;
   if (audio === undefined) {
     o.onStage?.('Mixing sound');
@@ -530,6 +533,7 @@ export async function exportProject(p: Project, o: ExportOptions): Promise<Encod
 /** One frame of the project as a picture file (JPEG unless another type is asked for). */
 export async function renderStill(p: Project, t: number, width: number, height: number, type = 'image/jpeg', quality = 0.92): Promise<Blob> {
   await document.fonts?.ready;
+  await zoom3dReady(p);
   const src = new ExportSource();
   try {
     await src.prepare(p, t);
@@ -556,6 +560,7 @@ export async function exportGif(p: Project, o: GifOptions): Promise<Blob> {
   const duration = projectDuration(p);
   if (duration <= 0) throw new Error('The timeline is empty');
   await document.fonts?.ready;
+  await zoom3dReady(p);
   const fps = o.fps ?? 10;
   const frames = Math.max(1, Math.round(duration * fps));
   const canvas = new OffscreenCanvas(o.width, o.height);

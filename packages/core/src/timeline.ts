@@ -337,6 +337,12 @@ export function splitClip(p: Project, id: Id, t: number): Clip | null {
     c.panZoom.span = [a, m];
     right.panZoom.span = [m, b];
   }
+  if (c.zoom3d && right.zoom3d) {
+    const [a, b] = c.zoom3d.span ?? [0, 1];
+    const m = a + (b - a) * (local / c.duration);
+    c.zoom3d.span = [a, m];
+    right.zoom3d.span = [m, b];
+  }
   // The left half keeps the entrance, the right half keeps the exit.
   if (c.anim?.out) delete c.anim.out;
   if (right.anim?.in) delete right.anim.in;

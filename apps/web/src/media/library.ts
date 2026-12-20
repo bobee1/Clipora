@@ -4,6 +4,7 @@ import { bumpMedia } from '../state/editor';
 import { dropMatte, loadMatte } from '../engine/mattes';
 import { dropFaces, loadFaces } from '../engine/faces';
 import { dropMotion, loadMotion } from '../engine/stabilize';
+import { dropDepth } from '../engine/zoom3d';
 
 /** What the editor keeps in memory for each imported file. */
 export interface RuntimeMedia {
@@ -78,6 +79,7 @@ export function clearLibrary(): void {
     dropMatte(m.asset.id);
     dropFaces(m.asset.id);
     dropMotion(m.asset.id);
+    dropDepth(m.asset.id);
   }
   lib.clear();
   bumpMedia();
@@ -94,6 +96,7 @@ export function removeFromLibrary(id: string): void {
   dropMatte(id);
   dropFaces(id);
   dropMotion(id);
+  dropDepth(id);
   lib.delete(id);
   bumpMedia();
 }

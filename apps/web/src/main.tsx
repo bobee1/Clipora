@@ -45,6 +45,7 @@ import { translateCaptions, translator } from './state/translateActions';
 import { clickCutout, cutoutUi, objectModel } from './state/cutoutActions';
 import { forgetVocalParts, isolate, separator, splitVoice, stopVocals, vocalsJob } from './state/vocalsActions';
 import { stabilizeAt, stepCount } from './engine/stabilize';
+import * as zoom3d from './engine/zoom3d';
 import { deleteProxies, proxies, proxyReport, setProxies, startProxies } from './media/proxy';
 
 void loadFonts();
@@ -66,6 +67,16 @@ warmDownloads();
   player,
   /** The remove-background job: phase, progress and clip. */
   cutout: cutoutJob,
+  /** 3D zoom: the depth job, and a way to put a known depth map in place (tests). */
+  zoom3d: {
+    job: zoom3d.depthJob,
+    put: (mediaId: string, w: number, h: number, data: number[] | Uint8Array, save = true) => zoom3d.putDepth(mediaId, w, h, Uint8Array.from(data), save),
+    get: (mediaId: string) => zoom3d.depthFor(mediaId),
+    ensure: (mediaId: string, retry = false) => zoom3d.ensureDepth(mediaId, retry).then((m) => (m ? { w: m.w, h: m.h } : null)),
+    error: (mediaId: string) => zoom3d.depthError(mediaId),
+    forget: (mediaId: string) => zoom3d.forgetDepth(mediaId),
+    gpu: () => zoom3d.zoom3dOnGpu(),
+  },
   /** The auto reframe job. */
   reframe: reframeJob,
   /** The face-finding job for retouch, and how many frames of a media file have faces. */

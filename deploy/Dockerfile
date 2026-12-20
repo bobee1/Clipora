@@ -4,7 +4,7 @@
 #   docker run -d -p 8080:8080 --name clipora clipora
 #
 # Build options:
-#   --build-arg MODELS=speech,tts,cutout,vocals   which models to place in the image (default; "none" for none)
+#   --build-arg MODELS=speech,tts,cutout,vocals,depth   which models to place in the image (default; "none" for none)
 #   --build-arg PAIRS=en-es,es-en                 translation pairs to place too (all: MODELS=...,translate)
 #   --build-arg VITE_MODELS_URL=https://...       load models from another address instead (then MODELS=none)
 
@@ -26,7 +26,7 @@ ENV CLIPORA_BUILD=${CLIPORA_BUILD}
 RUN npm test && npm run build
 
 FROM build AS models
-ARG MODELS=speech,tts,cutout,vocals
+ARG MODELS=speech,tts,cutout,vocals,depth
 ARG PAIRS=
 RUN mkdir -p apps/web/dist/models && \
     if [ "$MODELS" != "none" ] || [ -n "$PAIRS" ]; then \

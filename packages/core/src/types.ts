@@ -5,6 +5,7 @@ import type { ClipMakeup } from './makeup';
 import type { WordAnim } from './wordanim';
 import type { ClipVisualizer } from './visualizer';
 import type { ClipPanZoom } from './panzoom';
+import type { ClipZoom3d } from './zoom3d';
 import type { TextScroll } from './scroll';
 import type { TextSpan } from './textspans';
 import type { ClipMask, MaskKey } from './mask';
@@ -415,6 +416,8 @@ export interface Clip {
   lut?: { id: Id; intensity: number };
   /** Pan and zoom: the picture glides from a start view to an end view over the clip (see panzoom.ts). */
   panZoom?: ClipPanZoom;
+  /** 3D zoom for a photo: a camera move with depth, near parts moving more (see zoom3d.ts). */
+  zoom3d?: ClipZoom3d;
   /** The part of the source picture that is kept. Video and pictures. */
   crop?: ClipCrop;
   /** Mirrored left to right. */

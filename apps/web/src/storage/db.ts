@@ -3,7 +3,7 @@ import type { MediaAsset, Project } from '@clipora/core';
 /** Local storage for projects and their media, in the browser's IndexedDB. */
 
 const DB_NAME = 'clipora';
-const VERSION = 8;
+const VERSION = 9;
 
 export interface ProjectRecord {
   id: string;
@@ -56,6 +56,14 @@ export interface MotionRecord {
   steps: [number, number[]][];
 }
 
+/** How near each part of a photo is, for 3D zoom: one byte per pixel, 255 nearest, w x h. */
+export interface DepthRecord {
+  id: string;
+  w: number;
+  h: number;
+  data: Blob;
+}
+
 /** A small copy of a heavy video for smooth editing (proxy media); the full file stays in 'media' for export. */
 export interface ProxyRecord {
   id: string;
@@ -87,6 +95,7 @@ function open(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('mattes')) db.createObjectStore('mattes', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('faces')) db.createObjectStore('faces', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('motion')) db.createObjectStore('motion', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('depth')) db.createObjectStore('depth', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('fonts')) db.createObjectStore('fonts', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('proxies')) db.createObjectStore('proxies', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('brand')) db.createObjectStore('brand', { keyPath: 'id' });
@@ -113,7 +122,7 @@ function wrap<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-async function store(name: 'projects' | 'media' | 'templates' | 'mattes' | 'faces' | 'motion' | 'fonts' | 'proxies' | 'brand', mode: IDBTransactionMode): Promise<IDBObjectStore> {
+async function store(name: 'projects' | 'media' | 'templates' | 'mattes' | 'faces' | 'motion' | 'depth' | 'fonts' | 'proxies' | 'brand', mode: IDBTransactionMode): Promise<IDBObjectStore> {
   const db = await open();
   return db.transaction(name, mode).objectStore(name);
 }
@@ -168,6 +177,7 @@ async function dropLinks(id: string): Promise<void> {
       await deleteMatteRecord(m.id);
       await deleteFaceRecord(m.id);
       await deleteMotionRecord(m.id);
+      await deleteDepthRecord(m.id);
     }
   }
 }
@@ -222,6 +232,7 @@ export async function unlinkMedia(id: string, projectId: string): Promise<void> 
     await wrap(s.delete(id));
     await deleteMatteRecord(id);
     await deleteFaceRecord(id);
+    await deleteDepthRecord(id).catch(() => {});
     await deleteMotionRecord(id);
     await deleteProxyRecord(id);
   }
@@ -270,6 +281,18 @@ export async function putMotionRecord(rec: MotionRecord): Promise<void> {
 
 export async function deleteMotionRecord(id: string): Promise<void> {
   await wrap((await store('motion', 'readwrite')).delete(id));
+}
+
+export async function getDepthRecord(id: string): Promise<DepthRecord | undefined> {
+  return wrap((await store('depth', 'readonly')).get(id) as IDBRequest<DepthRecord | undefined>);
+}
+
+export async function putDepthRecord(rec: DepthRecord): Promise<void> {
+  await wrap((await store('depth', 'readwrite')).put(rec));
+}
+
+export async function deleteDepthRecord(id: string): Promise<void> {
+  await wrap((await store('depth', 'readwrite')).delete(id));
 }
 
 export async function getProxyRecord(id: string): Promise<ProxyRecord | undefined> {

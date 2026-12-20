@@ -30,7 +30,7 @@ export interface PackedFont {
 
 /** Work Clipora keeps about a media file (a cut-out matte, found faces, camera motion) so it needn't be redone. */
 export interface PackedExtra {
-  kind: 'matte' | 'faces' | 'motion';
+  kind: 'matte' | 'faces' | 'motion' | 'depth';
   mediaId: string;
   /** Everything but a matte's picture data. */
   meta: unknown;
@@ -156,9 +156,10 @@ export function readManifest(raw: unknown, files: Set<string>): { ok: true; mani
   }
   const extras: PackedExtra[] = [];
   for (const e of Array.isArray(raw.extras) ? raw.extras : []) {
-    if (!isObj(e) || !['matte', 'faces', 'motion'].includes(String(e.kind)) || typeof e.mediaId !== 'string') continue;
-    if (e.kind === 'matte' && (!isPath(e.file) || !files.has(e.file))) continue;
-    extras.push({ kind: e.kind as PackedExtra['kind'], mediaId: e.mediaId, meta: e.meta, file: e.kind === 'matte' ? (e.file as string) : undefined });
+    if (!isObj(e) || !['matte', 'faces', 'motion', 'depth'].includes(String(e.kind)) || typeof e.mediaId !== 'string') continue;
+    const withFile = e.kind === 'matte' || e.kind === 'depth';
+    if (withFile && (!isPath(e.file) || !files.has(e.file))) continue;
+    extras.push({ kind: e.kind as PackedExtra['kind'], mediaId: e.mediaId, meta: e.meta, file: withFile ? (e.file as string) : undefined });
   }
   const manifest = makeManifest(project, media, fonts, extras);
   manifest.savedAt = typeof raw.savedAt === 'string' ? raw.savedAt : manifest.savedAt;

@@ -48,6 +48,13 @@ export async function packProject(projectId: string, onProgress?: (f: number) =>
     if (faces) extras.push({ kind: 'faces', mediaId: m.id, meta: faces });
     const motion = await db.getMotionRecord(m.id).catch(() => undefined);
     if (motion) extras.push({ kind: 'motion', mediaId: m.id, meta: motion });
+    const depth = await db.getDepthRecord(m.id).catch(() => undefined);
+    if (depth) {
+      const { data, ...meta } = depth;
+      const df = `extras/${file.slice(6)}.depth`;
+      extras.push({ kind: 'depth', mediaId: m.id, meta, file: df });
+      files.push({ name: df, data });
+    }
   }
   const families = new Set(projectFontFamilies(p));
   const fonts: PackedFont[] = [];
@@ -124,6 +131,11 @@ export async function openProjectFile(file: Blob): Promise<string | null> {
           if (!(await db.getFaceRecord(x.mediaId))) await db.putFaceRecord({ ...(x.meta as db.FaceRecord), id: x.mediaId });
         } else if (x.kind === 'motion') {
           if (!(await db.getMotionRecord(x.mediaId))) await db.putMotionRecord({ ...(x.meta as db.MotionRecord), id: x.mediaId });
+        } else if (x.kind === 'depth' && x.file) {
+          const meta = x.meta as Partial<db.DepthRecord>;
+          const blob = byName.get(x.file)!.blob;
+          if (!(await db.getDepthRecord(x.mediaId)) && Number(meta.w) > 0 && Number(meta.h) > 0 && blob.size === Number(meta.w) * Number(meta.h))
+            await db.putDepthRecord({ id: x.mediaId, w: Number(meta.w), h: Number(meta.h), data: new Blob([blob]) });
         }
       } catch {
         /* saved analysis is only a shortcut; it is made again when needed */
