@@ -6,6 +6,7 @@ import type { WordAnim } from './wordanim';
 import type { ClipVisualizer } from './visualizer';
 import type { ClipPanZoom } from './panzoom';
 import type { ClipZoom3d } from './zoom3d';
+import type { ClipErase, ClipErased } from './erase';
 import type { TextScroll } from './scroll';
 import type { TextSpan } from './textspans';
 import type { ClipMask, MaskKey } from './mask';
@@ -402,6 +403,10 @@ export interface Clip {
   compound?: ClipCompound;
   /** Set while the clip plays a processed copy (smooth slow motion, motion blur): where it came from. */
   processed?: ClipProcessed;
+  /** AI remove: the brush marks over what is to be taken out. Video and pictures. */
+  erase?: ClipErase;
+  /** For a picture with AI remove done: the file the cleaned copy was made from. */
+  erased?: ClipErased;
   /** Adjust sliders that differ from 0. Video, pictures and adjustment layers. */
   adjust?: Partial<Record<AdjustKey, Animated>>;
   /** HSL: hue, saturation and lightness for each colour band that was changed. Video, pictures and adjustment layers. */

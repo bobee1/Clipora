@@ -207,6 +207,7 @@ AJ asked for a full CapCut feature set. These are the CapCut tools Clipora still
 | 100 | Full check of every step's end-to-end checks together, fixing anything broken | all 101 test files in one run; recording timer made steady on slow devices | [x] |
 | 101 | Final readiness: a fresh copy of the repo builds as Cloudflare will, and the Docker image builds and serves | MVP complete in code; going live is AJ's step | [x] |
 | 102 | 3D zoom for photos: Push in, Pull out, Slide left or right, Rise and Orbit, with strength and speed, and 3D zoom all photos; near parts of the photo move more than far ones | depth found on the device by Depth Anything V2 Small (Apache-2.0, 27 MB, downloaded once) and kept with the media and in project files; warped on WebGL2, flat until the depth is ready; export waits for it | [x] |
+| 103 | AI remove: brush over something in a photo or video and it is taken out, the gap filled from what is around it; eraser, brush size, undo stroke, Remove all | MI-GAN fill model (MIT, 28 MB, downloaded once) on the device; a photo is cleaned after each stroke into a copy (original kept); a video in every frame of its processed copy, where frames that don't change round the marks reuse the fill | [x] |
 
 ### Phase 3: cloud and accounts (needs AJ's yes for any paid service)
 | Feature | Approach |

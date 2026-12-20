@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-20 (step 102, 3D zoom for photos). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-20 (step 103, AI remove). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -27,8 +27,10 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   keyframes, replace clip, file preview with in and out marks, sound across transitions, more Adjust sliders, song
   fit, main track and overlay switch.
 - **After the MVP, one feature at a time (AJ's pick each time):** 102 3D zoom for photos (Push in, Pull out, Slide
-  left or right, Rise, Orbit; depth found on the device by a small model, downloaded once, and kept with the photo).
-- **Checks:** 523 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  left or right, Rise, Orbit; depth found on the device by a small model, downloaded once, and kept with the photo);
+  103 AI remove (brush over something in a photo or video and it is taken out, the gap filled on the device by a
+  small model downloaded once; photos clean after each stroke, videos in every frame when Remove is pressed).
+- **Checks:** 527 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -63,8 +65,9 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Testing the live site and fixing what breaks (AJ, 2026-12-20). Live check 1 fixed text to speech on Cloudflare
   Pages, clip lengths off by part of a frame, and added an export note when the sound is Opus. Live check 2 ran all 102
   test files against the live site (2959 checks pass) and fixed dragging a clip to the very start of the main track.
-- Step 102, 3D zoom for photos: done (40 checks, including the real depth model on a test photo; 20 older check
-  files rerun and pass). Next: AJ's pick for step 103, one feature at a time.
+- Step 102, 3D zoom for photos: done and live (40 checks, including the real depth model).
+- Step 103, AI remove: done (29 checks, with the real fill model on a photo and a video; 15 older check files rerun
+  and pass). Next: AJ's pick for step 104, one feature at a time.
 
 ## Waits on AJ
 
@@ -81,8 +84,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 ## Known limits
 
 - The AI tools that use downloaded models (speech captions, text to speech, lyrics, translation, vocal isolation,
-  smart cutout, makeup, face retouch and the depth for 3D zoom) work from Clipora's own address or the repo, not from the private preview
+  smart cutout, makeup, face retouch, the depth for 3D zoom and AI remove) work from Clipora's own address or the repo, not from the private preview
   page. They load models from Hugging Face unless the models are placed on the server or in storage.
+- AI remove on video fills each frame that changes round the marks, about 1 to 3 seconds a frame on a laptop
+  (frames that don't change reuse the fill). The marks stay in one spot on the picture; they don't follow a moving
+  object yet.
 - Export needs WebCodecs (current Chrome, Edge, Opera). Safari and Firefox haven't been checked.
 - The text to speech model's use restrictions are in the draft terms (step 99); the terms need AJ's approval before
   going public.

@@ -2,7 +2,7 @@
 // Downloads the AI model files Clipora uses into a models folder, so a deployed Clipora serves them from its own
 // address instead of fetching them from Hugging Face in each visitor's browser.
 //
-//   node scripts/fetch-models.mjs [--out apps/web/dist/models] [--only speech,tts,cutout,vocals,depth,translate]
+//   node scripts/fetch-models.mjs [--out apps/web/dist/models] [--only speech,tts,cutout,vocals,depth,erase,translate]
 //                                 [--pairs en-de,de-en] [--dry]
 //
 // By default it fetches the speech (captions and lyrics), text to speech, smart cutout, vocal isolation and 3D zoom depth models,
@@ -20,7 +20,7 @@ const opt = (name, dflt) => {
   return i >= 0 ? args[i + 1] : dflt;
 };
 const out = path.resolve(opt('out', path.join(root, 'apps/web/dist/models')));
-const only = new Set((opt('only', 'speech,tts,cutout,vocals,depth')).split(',').map((s) => s.trim()).filter(Boolean));
+const only = new Set((opt('only', 'speech,tts,cutout,vocals,depth,erase')).split(',').map((s) => s.trim()).filter(Boolean));
 const dry = args.includes('--dry');
 const HUB = process.env.HF_ENDPOINT || 'https://huggingface.co';
 
@@ -36,6 +36,8 @@ const TTS = constant('apps/web/src/engine/ttsWorker.ts', 'TTS_MODEL');
 const OBJECT = constant('apps/web/src/engine/objectWorker.ts', 'OBJECT_MODEL');
 const VOCALS = constant('apps/web/src/engine/vocalsWorker.ts', 'VOCALS_REPO');
 const DEPTH = constant('apps/web/src/engine/depthWorker.ts', 'DEPTH_MODEL');
+const ERASE = constant('apps/web/src/engine/eraseWorker.ts', 'ERASE_REPO');
+const ERASE_FILE = constant('apps/web/src/engine/eraseWorker.ts', 'ERASE_FILE');
 const allPairs = (() => {
   const t = src('packages/core/src/translate.ts');
   const block = t.slice(t.indexOf('TRANSLATION_PAIRS'), t.indexOf(']);', t.indexOf('TRANSLATION_PAIRS')));
@@ -58,6 +60,7 @@ const MODELS = [
   only.has('cutout') && { key: 'cutout', repo: OBJECT, onnx: 'quantized' },
   only.has('vocals') && { key: 'vocals', repo: VOCALS, files: ['vocals.int8.onnx', 'accompaniment.int8.onnx'] },
   only.has('depth') && { key: 'depth', repo: DEPTH, onnx: 'quantized' },
+  only.has('erase') && { key: 'erase', repo: ERASE, files: [ERASE_FILE] },
   ...pairs.map((p) => ({ key: `translate ${p}`, repo: `Xenova/opus-mt-${p}`, onnx: ['encoder_model_quantized', 'decoder_model_merged_quantized'] })),
 ].filter(Boolean);
 

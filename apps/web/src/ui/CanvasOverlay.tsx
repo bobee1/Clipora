@@ -9,6 +9,7 @@ import { player } from '../engine/player';
 import { sampleClipColor, setKeyColor, stopPicking, usePicker } from '../state/chromaActions';
 import { boxFor, setBox, trackUi, useTrackJob, useTrackUi, type DrawnBox } from '../state/trackActions';
 import { clickCutout, useCutoutJob, useCutoutUi } from '../state/cutoutActions';
+import { EraseBrushView } from './EraseBrush';
 import { addPenPoint, deletePenPoint, finishPen, stopPenDraw, usePenDraw } from '../state/penActions';
 
 /** Natural picture size used for on-canvas boxes (the stored size of the media file). */
@@ -137,6 +138,7 @@ export function CanvasOverlay({ width }: { width: number }) {
   const mask = box && sel && inspectorTab === 'mask' && !penDrawing ? maskAt(sel, Math.min(Math.max(0, t - sel.start), sel.duration)) : null;
   const tracking = !!box && sel?.kind === 'video' && inspectorTab === 'track';
   const objectPicking = !!box && !!sel?.cutout?.target && inspectorTab === 'cutout' && !locked;
+  const erasing = !!box && !!sel && (sel.kind === 'image' || sel.kind === 'video') && inspectorTab === 'remove' && !locked;
 
   const toProject = (clientX: number, clientY: number) => {
     const r = ref.current!.getBoundingClientRect();
@@ -362,7 +364,7 @@ export function CanvasOverlay({ width }: { width: number }) {
           }}
           onPointerDown={(e) => {
             if (e.button !== 0 || locked) return;
-            if (tracking || objectPicking) {
+            if (tracking || objectPicking || erasing) {
               e.stopPropagation();
               return;
             }
@@ -373,7 +375,8 @@ export function CanvasOverlay({ width }: { width: number }) {
         >
           {tracking && <TrackBoxView clipId={sel.id} k={k} w={box.w} h={box.h} rotation={box.rotation} />}
           {objectPicking && <ObjectPickView c={sel} t={t} k={k} w={box.w} h={box.h} rotation={box.rotation} />}
-          {!locked && !mask && !tracking && !objectPicking && (
+          {erasing && <EraseBrushView c={sel} k={k} w={box.w} h={box.h} rotation={box.rotation} />}
+          {!locked && !mask && !tracking && !objectPicking && !erasing && (
             <>
               {handle('nw', (e) => startScale(e, sel), 'Resize')}
               {handle('ne', (e) => startScale(e, sel), 'Resize')}

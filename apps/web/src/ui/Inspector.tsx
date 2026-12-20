@@ -42,6 +42,7 @@ import { StickerSection } from './StickersPanel';
 import { VisualizerSection } from './VisualizerPanel';
 import { PanZoomSection } from './PanZoomPanel';
 import { Zoom3dSection } from './Zoom3dPanel';
+import { EraseSection } from './ErasePanel';
 import { ScrollSection } from './ScrollPanel';
 import { PartStyleSection } from './PartStylePanel';
 import { FontField } from './FontPanel';
@@ -578,6 +579,7 @@ function tabsFor(c: Clip): TabDef[] {
         { id: 'mask', label: 'Mask' },
         { id: 'track', label: 'Tracking' },
         { id: 'cutout', label: 'Cutout' },
+        { id: 'remove', label: 'AI remove' },
         { id: 'audio', label: 'Audio' },
         { id: 'speed', label: 'Speed' },
       ];
@@ -589,6 +591,7 @@ function tabsFor(c: Clip): TabDef[] {
         { id: 'retouch', label: 'Retouch' },
         { id: 'mask', label: 'Mask' },
         { id: 'cutout', label: 'Cutout' },
+        { id: 'remove', label: 'AI remove' },
       ];
     case 'color':
       return [
@@ -743,6 +746,7 @@ export function Inspector() {
         {clip && active === 'retouch' && (clip.kind === 'video' || clip.kind === 'image') && <RelightSection key={'rl' + clip.id} c={clip} />}
         {clip && active === 'mask' && <MaskSection c={clip} t={t} />}
         {clip && active === 'track' && clip.kind === 'video' && <TrackSection key={clip.id} c={clip} />}
+        {clip && active === 'remove' && (clip.kind === 'image' || clip.kind === 'video') && <EraseSection key={'er' + clip.id} c={clip} />}
         {clip && active === 'cutout' && (
           <>
             <CutoutSection c={clip} />

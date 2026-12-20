@@ -3,12 +3,13 @@
  * file that the clip then plays like any other. The copy covers the same stretch of time as the original part, so
  * the clip's timing, sound, keyframes and everything else stay as they were.
  */
-import { applyGain, blockFlow, deflickerGains, denoiseFrame, enhanceFrame, frameLuma, framePair, grayFromRgba, qualityOn, type ClipMotionBlur, type ClipQuality, type FlowField, type Gray, type SmoothMode } from '@clipora/core';
+import { applyGain, blockFlow, deflickerGains, eraseOf, type ClipErase, denoiseFrame, enhanceFrame, frameLuma, framePair, grayFromRgba, qualityOn, type ClipMotionBlur, type ClipQuality, type FlowField, type Gray, type SmoothMode } from '@clipora/core';
 import { canExport, Cancelled, encodeMp4, seekExact } from '../export/encode';
 import { getMedia, SAMPLE_RATE } from './library';
 import { closeVideo, openVideo } from './derive';
 import { FrameGrab } from './frames';
 import { blurFrame, motionOnGpu, tweenFrames } from '../engine/flowGl';
+import { eraseMaskAt, erasePicture, type EraseReuse } from '../engine/erase';
 
 /** Long side of the grey pictures motion is measured on. */
 const FLOW_SIDE = 480;
@@ -141,6 +142,9 @@ export interface ProcessOptions {
   fps?: number;
   blur?: ClipMotionBlur;
   quality?: ClipQuality;
+  /** AI remove: the marks whose contents are taken out of every frame. */
+  erase?: ClipErase;
+  onEraseLabel?: (label: string, progress: number) => void;
 }
 
 export interface ProcessResult {
@@ -201,19 +205,30 @@ export async function processVideo(
     // A source frame with the quality work done, made once and kept while nearby frames need it.
     const cleaned = new Map<number, OffscreenCanvas>();
     const pixels = async (k: number) => (await rd.frame(k)).pic.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h).data;
+    // AI remove: the marks drawn once at the copy's size, then filled on every source frame.
+    const erase = o.erase && eraseOf({ erase: o.erase }) ? o.erase : null;
+    const eraseMask = erase ? eraseMaskAt(erase, w, h) : null;
+    const reuse: EraseReuse = { reused: 0 };
     const clean = async (k: number): Promise<OffscreenCanvas> => {
       const f = await rd.frame(k);
-      if (!q) return f.pic;
+      if (!q && !erase) return f.pic;
       const have = cleaned.get(k);
       if (have) return have;
-      const cur = await pixels(k);
-      const img = new ImageData(w, h);
-      if (q.denoise > 0) denoiseFrame(await pixels(Math.max(0, k - 1)), cur, await pixels(Math.min(rd.last, k + 1)), w, h, q.denoise, img.data);
-      else img.data.set(cur);
-      if (gains) applyGain(img.data, gains.get(k) ?? 1);
-      if (q.enhance) enhanceFrame(img.data, w, h);
-      const c = new OffscreenCanvas(w, h);
-      c.getContext('2d')!.putImageData(img, 0, 0);
+      let c: OffscreenCanvas = f.pic;
+      if (q) {
+        const cur = await pixels(k);
+        const img = new ImageData(w, h);
+        if (q.denoise > 0) denoiseFrame(await pixels(Math.max(0, k - 1)), cur, await pixels(Math.min(rd.last, k + 1)), w, h, q.denoise, img.data);
+        else img.data.set(cur);
+        if (gains) applyGain(img.data, gains.get(k) ?? 1);
+        if (q.enhance) enhanceFrame(img.data, w, h);
+        c = new OffscreenCanvas(w, h);
+        c.getContext('2d')!.putImageData(img, 0, 0);
+      }
+      if (erase) {
+        if (isCancelled?.()) throw new Cancelled();
+        c = await erasePicture(c, w, h, erase, eraseMask!, o.onEraseLabel, reuse);
+      }
       cleaned.set(k, c);
       for (const key of cleaned.keys()) if (key < k - 1) cleaned.delete(key);
       return c;

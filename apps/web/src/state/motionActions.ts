@@ -14,6 +14,10 @@ import {
   sameBlur,
   sameQuality,
   smoothFps,
+  eraseKey,
+  eraseOf,
+  sameErase,
+  type ClipErase,
   sourceTime,
   type Clip,
   type ClipMotionBlur,
@@ -28,6 +32,7 @@ import { getMedia } from '../media/library';
 import { closeVideo, openVideo } from '../media/derive';
 import { measureFps, processVideo } from '../media/process';
 import { Cancelled, seekExact } from '../export/encode';
+import { eraseJob } from '../engine/erase';
 import { grayOf, isMotionLoading, measureStep, missingSteps, motionFps, putStep, saveMotion, startMotion } from '../engine/stabilize';
 
 // ---------------- stabilize ----------------
@@ -185,9 +190,11 @@ interface Want {
   smooth?: SmoothMode;
   blur?: ClipMotionBlur;
   quality?: ClipQuality;
+  /** AI remove: the marks whose contents are taken out. */
+  erase?: ClipErase;
 }
 
-const wantOf = (c: Clip): Want => ({ smooth: c.smooth, blur: c.motionBlur, quality: c.quality });
+const wantOf = (c: Clip): Want => ({ smooth: c.smooth, blur: c.motionBlur, quality: c.quality, erase: eraseOf(c) ?? undefined });
 
 /** Sets the clip's wishes and, in the same undo step, puts it back on its original when no copy is needed. */
 function settle(c: Clip, w: Want): void {
@@ -197,7 +204,8 @@ function settle(c: Clip, w: Want): void {
   else delete c.motionBlur;
   if (qualityOn(w.quality)) c.quality = { ...w.quality };
   else delete c.quality;
-  if (!(w.smooth && canSmooth(c)) && !w.blur && !qualityOn(w.quality)) restore(c);
+  // The marks themselves stay on the clip either way; only a copy made from them is put back.
+  if (!(w.smooth && canSmooth(c)) && !w.blur && !qualityOn(w.quality) && !w.erase) restore(c);
 }
 
 /** Sets the clip's video quality (noise reduction, flicker removal, enhance) and makes its processed copy. */
@@ -241,7 +249,8 @@ export async function applyProcessing(clipId: string, want?: Want): Promise<void
   const smooth = w.smooth && canSmooth(c0) ? w.smooth : undefined;
   const blur = w.blur;
   const quality = qualityOn(w.quality) ? w.quality : undefined;
-  if (!smooth && !blur && !quality) {
+  const erase = w.erase && eraseOf({ erase: w.erase }) ? w.erase : undefined;
+  if (!smooth && !blur && !quality && !erase) {
     edit((d) => {
       const c = clipById(d, clipId);
       if (!c) return false;
@@ -252,7 +261,7 @@ export async function applyProcessing(clipId: string, want?: Want): Promise<void
   }
   const fps = smooth ? smoothFps(c0, editor.get().project.fps, 1) : 0;
   const p0 = c0.processed;
-  if (p0 && p0.smooth === smooth && sameBlur(p0.blur, blur) && sameQuality(p0.quality, quality) && (!smooth || p0.fps + 0.5 >= fps)) {
+  if (p0 && p0.smooth === smooth && sameBlur(p0.blur, blur) && sameQuality(p0.quality, quality) && sameErase(p0.erase, erase) && (!smooth || p0.fps + 0.5 >= fps)) {
     // The copy already holds this; only the settings change.
     edit((d) => {
       const c = clipById(d, clipId);
@@ -268,14 +277,15 @@ export async function applyProcessing(clipId: string, want?: Want): Promise<void
   const dur = getMedia(origId)?.asset.duration ?? origIn + span;
   const from = Math.max(0, origIn - 0.2);
   const to = Math.min(dur, origIn + span + 0.2);
-  const key = `${origId}|${from.toFixed(3)}|${to.toFixed(3)}|${smooth ?? '-'}|${fps}|${blur ? `${blur.amount},${blur.blend},${blur.direction}` : '-'}|${quality ? `${quality.denoise},${quality.deflicker},${quality.enhance}` : '-'}`;
+  const key = `${origId}|${from.toFixed(3)}|${to.toFixed(3)}|${smooth ?? '-'}|${fps}|${blur ? `${blur.amount},${blur.blend},${blur.direction}` : '-'}|${quality ? `${quality.denoise},${quality.deflicker},${quality.enhance}` : '-'}|${eraseKey(erase)}`;
   let got = made.get(key);
   if (!got || !getMedia(got.id)) {
     stopProc = false;
     processJob.set({ phase: 'working', progress: 0, clipId });
     try {
-      const label = [smooth ? 'smooth' : '', blur ? 'motion blur' : '', quality ? 'quality' : ''].filter(Boolean).join(', ');
-      const r = await processVideo(origId, from, to, { smooth, fps, blur, quality }, `${c0.name} (${label})`, (f) => processJob.set({ progress: f }), () => stopProc);
+      const label = [smooth ? 'smooth' : '', blur ? 'motion blur' : '', quality ? 'quality' : '', erase ? 'AI remove' : ''].filter(Boolean).join(', ');
+      const onEraseLabel = (l: string, f: number) => eraseJob.set({ phase: 'working', clipId, label: l, progress: f });
+      const r = await processVideo(origId, from, to, { smooth, fps, blur, quality, erase, onEraseLabel }, `${c0.name} (${label})`, (f) => processJob.set({ progress: f }), () => stopProc);
       const asset = await addDerivedMedia(r.file);
       got = { id: asset.id, fps: r.fps };
       made.set(key, got);
@@ -284,6 +294,7 @@ export async function applyProcessing(clipId: string, want?: Want): Promise<void
       return;
     } finally {
       processJob.set({ phase: 'idle', progress: 0, clipId: null });
+      if (erase) eraseJob.set({ phase: 'idle', clipId: null, label: '', progress: 0 });
     }
   }
   const copy = got;
@@ -297,12 +308,12 @@ export async function applyProcessing(clipId: string, want?: Want): Promise<void
     c.mediaId = copy.id;
     c.inPoint = Math.max(0, c.inPoint - from);
     if (c.beats) c.beats = c.beats.map((b) => b - from).filter((b) => b >= 0);
-    c.processed = { mediaId: origId, inPoint: origIn, from, to, fps: copy.fps, ...(smooth ? { smooth } : {}), ...(blur ? { blur: { ...blur } } : {}), ...(quality ? { quality: { ...quality } } : {}) };
+    c.processed = { mediaId: origId, inPoint: origIn, from, to, fps: copy.fps, ...(smooth ? { smooth } : {}), ...(blur ? { blur: { ...blur } } : {}), ...(quality ? { quality: { ...quality } } : {}), ...(erase ? { erase: structuredClone(erase) } : {}) };
   });
 }
 
 export function processingNote(c: Clip): string | null {
-  if (!c.smooth && !c.motionBlur && !qualityOn(c.quality)) return null;
+  if (!c.smooth && !c.motionBlur && !qualityOn(c.quality) && !(c.kind === 'video' && eraseOf(c))) return null;
   if (!processedUpToDate(c)) return c.processed ? 'Settings changed: apply to update the clip' : null;
   if (!smoothCurrent(c)) return 'The clip is slower than when it was smoothed: update it for the smoothest result';
   return null;

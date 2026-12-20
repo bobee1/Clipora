@@ -40,7 +40,7 @@
 <h2>ONNX Runtime Web</h2>
 <ul>
 <li>Package: <code>onnxruntime-web</code> (script and WebAssembly files), brought in by Transformers.js</li>
-<li>Used for: running the speech model, the vocal separation model, the smart cutout model and the depth model</li>
+<li>Used for: running the speech model, the vocal separation model, the smart cutout model, the depth model and the fill model</li>
 <li>Copyright Microsoft Corporation</li>
 <li>Licence: MIT License, <a href="https://github.com/microsoft/onnxruntime/blob/main/LICENSE">https://github.com/microsoft/onnxruntime/blob/main/LICENSE</a></li>
 </ul>
@@ -79,6 +79,13 @@
 <li>Used for: 3D zoom for photos, finding how near each part of a photo is; the files are fetched from huggingface.co the first time 3D zoom runs, and kept in the browser's cache</li>
 <li>Copyright Lihe Yang, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiaogang Xu, Jiashi Feng and Hengshuang Zhao (Depth Anything V2); ONNX export by the Hugging Face ONNX community</li>
 <li>Licence: Apache License 2.0 for the Small model, as given on the model's page (<a href="https://huggingface.co/onnx-community/depth-anything-v2-small">https://huggingface.co/onnx-community/depth-anything-v2-small</a>) and at <a href="https://github.com/DepthAnything/Depth-Anything-V2">https://github.com/DepthAnything/Depth-Anything-V2</a> (the larger Depth Anything V2 models have a non-commercial licence and are not used)</li>
+</ul>
+<h2>MI-GAN fill model (downloaded when used; a server deploy may place it in /models)</h2>
+<ul>
+<li>Model: <code>andraniksargsyan/migan</code>, file <code>migan_pipeline_v2.onnx</code>, the ONNX pipeline of MI-GAN (a small image inpainting model) as published by its author</li>
+<li>Used for: AI remove, filling the part of a photo or video frame that was brushed over; the file is fetched from huggingface.co the first time AI remove runs, and kept in the browser's cache</li>
+<li>Copyright (c) 2024 Picsart AI Research (PAIR)</li>
+<li>Licence: MIT License, as given on the model's page (<a href="https://huggingface.co/andraniksargsyan/migan">https://huggingface.co/andraniksargsyan/migan</a>) and at <a href="https://github.com/Picsart-AI-Research/MI-GAN">https://github.com/Picsart-AI-Research/MI-GAN</a></li>
 </ul>
 <h2>Supertonic voice model (downloaded when used; a server deploy may place it in /models)</h2>
 <ul>

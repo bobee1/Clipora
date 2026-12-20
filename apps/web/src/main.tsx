@@ -46,6 +46,8 @@ import { clickCutout, cutoutUi, objectModel } from './state/cutoutActions';
 import { forgetVocalParts, isolate, separator, splitVoice, stopVocals, vocalsJob } from './state/vocalsActions';
 import { stabilizeAt, stepCount } from './engine/stabilize';
 import * as zoom3d from './engine/zoom3d';
+import { eraseJob, eraseModel } from './engine/erase';
+import { eraseUi } from './state/eraseActions';
 import { deleteProxies, proxies, proxyReport, setProxies, startProxies } from './media/proxy';
 
 void loadFonts();
@@ -67,6 +69,8 @@ warmDownloads();
   player,
   /** The remove-background job: phase, progress and clip. */
   cutout: cutoutJob,
+  /** AI remove: the job, the brush settings, and the filler (the model, or a stand-in for quick checks). */
+  erase: { job: eraseJob, ui: eraseUi, model: eraseModel },
   /** 3D zoom: the depth job, and a way to put a known depth map in place (tests). */
   zoom3d: {
     job: zoom3d.depthJob,

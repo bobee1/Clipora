@@ -81,3 +81,4 @@ export * from './keyclip';
 export * from './replace';
 export * from './marks';
 export * from './musicfit';
+export * from './erase';

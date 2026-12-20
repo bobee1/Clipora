@@ -2,6 +2,7 @@ import type { Clip, Id } from './types';
 import { curveSpeedAt } from './speed';
 import type { Similarity } from './flow';
 import { qualityOn, sameQuality, type ClipQuality } from './quality';
+import { eraseOf, sameErase, type ClipErase } from './erase';
 
 // ---------------- stabilize ----------------
 
@@ -183,6 +184,8 @@ export interface ClipProcessed {
   blur?: ClipMotionBlur;
   /** Noise reduction, flicker removal and enhance in the copy. */
   quality?: ClipQuality;
+  /** AI remove: the marks whose contents were taken out of the copy. */
+  erase?: ClipErase;
 }
 
 /** The slowest speed a clip plays at anywhere. */
@@ -211,10 +214,11 @@ export function sameBlur(a: ClipMotionBlur | undefined, b: ClipMotionBlur | unde
 /** True when the clip's processed copy matches what it asks for (no copy needed counts as matching). */
 export function processedUpToDate(c: Clip): boolean {
   const smooth = c.smooth && canSmooth(c) ? c.smooth : undefined;
-  if (!smooth && !c.motionBlur && !qualityOn(c.quality)) return !c.processed;
+  const erase = c.kind === 'video' ? eraseOf(c) : null;
+  if (!smooth && !c.motionBlur && !qualityOn(c.quality) && !erase) return !c.processed;
   const p = c.processed;
   if (!p) return false;
-  return p.smooth === smooth && sameBlur(p.blur, c.motionBlur) && sameQuality(p.quality, c.quality);
+  return p.smooth === smooth && sameBlur(p.blur, c.motionBlur) && sameQuality(p.quality, c.quality) && sameErase(p.erase, erase);
 }
 
 /** Where frames sit between two source frames: frame index k and the share f of the way to k+1. */

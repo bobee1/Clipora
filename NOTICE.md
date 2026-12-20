@@ -30,7 +30,7 @@ The files are shipped unchanged.
 ## ONNX Runtime Web
 
 - Package: `onnxruntime-web` (script and WebAssembly files), brought in by Transformers.js
-- Used for: running the speech model, the vocal separation model, the smart cutout model and the depth model
+- Used for: running the speech model, the vocal separation model, the smart cutout model, the depth model and the fill model
 - Copyright Microsoft Corporation
 - Licence: MIT License, https://github.com/microsoft/onnxruntime/blob/main/LICENSE
 
@@ -70,6 +70,13 @@ The files are shipped unchanged.
 - Used for: 3D zoom for photos, finding how near each part of a photo is; the files are fetched from huggingface.co the first time 3D zoom runs, and kept in the browser's cache
 - Copyright Lihe Yang, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiaogang Xu, Jiashi Feng and Hengshuang Zhao (Depth Anything V2); ONNX export by the Hugging Face ONNX community
 - Licence: Apache License 2.0 for the Small model, as given on the model's page (https://huggingface.co/onnx-community/depth-anything-v2-small) and at https://github.com/DepthAnything/Depth-Anything-V2 (the larger Depth Anything V2 models have a non-commercial licence and are not used)
+
+## MI-GAN fill model (downloaded when used; a server deploy may place it in /models)
+
+- Model: `andraniksargsyan/migan`, file `migan_pipeline_v2.onnx`, the ONNX pipeline of MI-GAN (a small image inpainting model) as published by its author
+- Used for: AI remove, filling the part of a photo or video frame that was brushed over; the file is fetched from huggingface.co the first time AI remove runs, and kept in the browser's cache
+- Copyright (c) 2024 Picsart AI Research (PAIR)
+- Licence: MIT License, as given on the model's page (https://huggingface.co/andraniksargsyan/migan) and at https://github.com/Picsart-AI-Research/MI-GAN
 
 ## Supertonic voice model (downloaded when used; a server deploy may place it in /models)
 
