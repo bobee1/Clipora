@@ -6802,3 +6802,70 @@ img.export-preview {
 .fit-own input {
   width: 80px;
 }
+
+/* ---------- step 97: crash screen, browser and screen notices ---------- */
+.crash,
+.small-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+}
+.small-screen {
+  background: rgba(12, 13, 16, 0.96);
+}
+.crash-card {
+  max-width: 520px;
+  background: var(--panel);
+  border: 1px solid var(--panel-3);
+  border-radius: 12px;
+  padding: 24px 26px;
+}
+.crash-card h1 {
+  font-size: 18px;
+  margin: 0 0 10px;
+}
+.crash-card p {
+  color: var(--text-2);
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+.crash-card .crash-error {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-3);
+  background: var(--panel-2);
+  border-radius: 6px;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+.crash-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.crash-card .crash-build {
+  font-size: 11px;
+  color: var(--text-3);
+  margin: 14px 0 0;
+}
+.browser-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 24px 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(255, 176, 32, 0.12);
+  border: 1px solid rgba(255, 176, 32, 0.35);
+  color: var(--text);
+  font-size: 13px;
+}
+.browser-notice span {
+  flex: 1;
+}

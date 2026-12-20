@@ -14,6 +14,7 @@ import { musicById, STOCK } from '@clipora/core';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { App } from './ui/App';
+import { BUILD, browserGaps, crashTest } from './ui/Safety';
 import { loadFonts } from './fonts';
 import { requestPersistence } from './storage/db';
 import { warmDownloads } from './platform/downloads';
@@ -52,6 +53,9 @@ warmDownloads();
 
 // A small handle for debugging in the browser console and for automated tests.
 (window as unknown as { __clipora: unknown }).__clipora = {
+  crash: () => crashTest.set({ armed: true }),
+  build: BUILD,
+  browserGaps,
   tts: ttsJob,
   ttsPrefs,
   editor,

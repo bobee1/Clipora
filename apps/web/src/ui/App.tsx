@@ -4,6 +4,7 @@ import { Home } from './Home';
 import { Editor } from './Editor';
 import { ConfirmHost, PromptHost } from './dialogs';
 import { ClipMenuHost, PasteAttributesHost } from './ClipMenu';
+import { Guarded, SmallScreenNotice } from './Safety';
 
 function Toast() {
   const toast = useEditor((s) => s.toast);
@@ -29,13 +30,16 @@ export function App() {
   const screen = useApp((s) => s.screen);
   return (
     <>
-      {screen === 'home' ? <Home /> : <Editor />}
+      <Guarded>
+        {screen === 'home' ? <Home /> : <Editor />}
+        <ClipMenuHost />
+        <PasteAttributesHost />
+      </Guarded>
       <Toast />
       <Busy />
       <ConfirmHost />
       <PromptHost />
-      <ClipMenuHost />
-      <PasteAttributesHost />
+      <SmallScreenNotice />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BrowserNotice } from './Safety';
 import { RATIOS, type Ratio } from '@clipora/core';
 import { app, loadSampleProject, newProject } from '../state/actions';
 import { Logo, IconPackage, IconSparkle, IconUpload } from './icons';
@@ -65,6 +66,7 @@ export function Home() {
         <Logo />
         Clipora
       </div>
+      <BrowserNotice />
       <main className="home-main">
         <div className="hero">
           <div className="create-card">
