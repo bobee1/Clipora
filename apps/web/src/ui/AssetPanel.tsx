@@ -1,14 +1,14 @@
 import { addScrollingText } from '../state/scrollActions';
 import { VisualizerGallery } from './VisualizerPanel';
-import { clipLength } from '../state/prefs';
+import { openViewer, partFor, useMarks } from '../state/marks';
 import { TabStrip } from './TabStrip';
 import { AutoEditPanel } from './AutoEditPanel';
 import { RecordPanel } from './RecordPanel';
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { needsProxy, rgba, sceneClips, shortDuration } from '@clipora/core';
+import { hasMarks, needsProxy, rgba, sceneClips, shortDuration } from '@clipora/core';
 import { editor, useEditor, type AssetTab } from '../state/editor';
 import { addColor, addMediaToTimeline, addText, importFiles, loadSampleProject, removeMedia } from '../state/actions';
-import { allMedia, type RuntimeMedia } from '../media/library';
+import { allMedia, getMedia, type RuntimeMedia } from '../media/library';
 import { useProxies } from '../media/proxy';
 import { extractFromFiles, extractFromMedia, extractedFrom, videosWithSound } from '../state/extractActions';
 import { MusicLibrary } from './MusicPanel';
@@ -29,9 +29,11 @@ import {
   IconTransition,
   IconUpload,
   IconTrash,
+  IconEye,
 } from './icons';
+import { SourceViewer } from './SourceViewer';
 import { TEXT_PRESETS } from './textPresets';
-import { endDrag, startDrag } from './dnd';
+import { endDrag, mediaPayload, startDrag } from './dnd';
 import { TransitionsTab } from './TransitionsPanel';
 import { AdjustTab, FiltersTab } from './GradePanel';
 import { EffectsTab } from './EffectsPanel';
@@ -116,11 +118,13 @@ function animLabel(mime: string, name: string): string {
 
 function MediaCard({ m, used }: { m: RuntimeMedia; used: boolean }) {
   const a = m.asset;
+  const marks = useMarks(a.id);
+  const part = a.kind === 'video' && hasMarks(marks) ? partFor(a) : null;
   return (
     <div
       className="media-card"
       draggable
-      onDragStart={(e) => startDrag(e, { type: 'media', id: a.id, kind: a.kind, duration: clipLength(a) })}
+      onDragStart={(e) => startDrag(e, mediaPayload(a, partFor(a)))}
       onDragEnd={endDrag}
       onDoubleClick={() => addMediaToTimeline(a.id)}
       title={`${a.name}\nDrag to the timeline, or press + to add at the playhead. Hold Alt and drop it on a clip to replace that clip`}
@@ -135,12 +139,34 @@ function MediaCard({ m, used }: { m: RuntimeMedia; used: boolean }) {
         </span>
       )}
       {used && <span className="used">Added</span>}
+      {part && (
+        <span className="marked-badge" data-testid="marked-badge" title={`Marked part: ${part.inPoint.toFixed(2)} s to ${(part.inPoint + part.duration).toFixed(2)} s`}>
+          {shortDuration(part.duration)} marked
+        </span>
+      )}
       <ProxyBadge m={m} />
+      {a.kind === 'video' && (
+        <button className="preview" aria-label={`Preview ${a.name}`} title="Preview and mark the part to add" onClick={() => openViewer(a.id)}>
+          <IconEye size={13} />
+        </button>
+      )}
       <button className="add" aria-label={`Add ${a.name} to the timeline`} onClick={() => addMediaToTimeline(a.id)}>
         <IconPlus size={14} />
       </button>
       <div className="name">{a.name}</div>
     </div>
+  );
+}
+
+/** A sound row's marked length, when part of it is marked. */
+function AudioMarks({ id }: { id: string }) {
+  const marks = useMarks(id);
+  const m = getMedia(id);
+  if (!m || !hasMarks(marks)) return null;
+  return (
+    <span className="marked-badge inline" data-testid="marked-badge">
+      {shortDuration(partFor(m.asset).duration)} marked
+    </span>
   );
 }
 
@@ -314,7 +340,7 @@ function AudioTab() {
                 key={m.asset.id}
                 className="audio-row"
                 draggable
-                onDragStart={(e) => startDrag(e, { type: 'media', id: m.asset.id, kind: 'audio', duration: m.asset.duration })}
+                onDragStart={(e) => startDrag(e, mediaPayload(m.asset, partFor(m.asset)))}
                 onDragEnd={endDrag}
                 onDoubleClick={() => addMediaToTimeline(m.asset.id)}
               >
@@ -329,6 +355,10 @@ function AudioTab() {
                     {used.has(m.asset.id) ? ' · added' : ''}
                   </span>
                 </span>
+                <AudioMarks id={m.asset.id} />
+                <button className="icon-btn" aria-label={`Preview ${m.asset.name}`} title="Preview and mark the part to add" onClick={() => openViewer(m.asset.id)}>
+                  <IconEye size={16} />
+                </button>
                 <button className="icon-btn" aria-label={`Add ${m.asset.name}`} onClick={() => addMediaToTimeline(m.asset.id)}>
                   <IconPlus />
                 </button>
@@ -452,7 +482,8 @@ export function AssetPanel() {
   const tab = useEditor((s) => s.assetTab);
   const def = TABS.find((t) => t.id === tab)!;
   return (
-    <section className="panel" aria-label="Assets">
+    <section className="panel asset-panel" aria-label="Assets">
+      <SourceViewer />
       <TabStrip className="asset-tabs" label="Asset tabs" active={tab}>
         {TABS.map((t) => {
           const Icon = t.icon;

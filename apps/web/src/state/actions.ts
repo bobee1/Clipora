@@ -1,5 +1,6 @@
 import { nextProjectName } from '@clipora/core';
 import { clipLength, prefs } from './prefs';
+import { partFor } from './marks';
 import { coverSceneOf } from '../export/cover';
 import {
   addClip,
@@ -265,10 +266,13 @@ export function addMediaToTimeline(mediaId: string, at?: number, trackId?: strin
   if (!m) return;
   const a = m.asset;
   const kind = a.kind;
+  // A video or sound with in and out marks adds just the marked part.
+  const part = partFor(a);
   const clip = createClip(kind, {
     name: a.name,
     mediaId,
-    duration: clipLength(a),
+    duration: part.duration,
+    inPoint: part.inPoint,
   });
   edit((p) => {
     addClip(p, clip, { at: at ?? getPlayhead(), trackId });

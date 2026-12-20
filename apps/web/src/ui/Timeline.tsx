@@ -757,7 +757,7 @@ export function Timeline() {
     if (payload.type === 'media') {
       const m = getMedia(payload.id);
       if (!m) return;
-      clip = createClip(payload.kind, { name: m.asset.name, mediaId: payload.id, duration: payload.duration });
+      clip = createClip(payload.kind, { name: m.asset.name, mediaId: payload.id, duration: payload.duration, inPoint: payload.inPoint ?? 0 });
     } else if (payload.type === 'text') {
       clip = createClip('text', { name: payload.style.content?.split('\n')[0] ?? 'Text', text: payload.style, duration: prefs().text });
     } else {

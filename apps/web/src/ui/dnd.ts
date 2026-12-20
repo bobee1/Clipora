@@ -2,7 +2,7 @@ import type { TextStyle } from '@clipora/core';
 
 /** What is being dragged from the asset panel onto the timeline. */
 export type DragPayload =
-  | { type: 'media'; id: string; kind: 'video' | 'image' | 'audio'; duration: number }
+  | { type: 'media'; id: string; kind: 'video' | 'image' | 'audio'; duration: number; inPoint?: number }
   | { type: 'text'; style: Partial<TextStyle> }
   | { type: 'color'; color: string }
   | { type: 'sticker'; id: string }
@@ -29,4 +29,9 @@ export function endDrag(): void {
 
 export function currentDrag(): DragPayload | null {
   return current;
+}
+
+/** The payload for dragging a file from the media: just its marked part when it has in and out marks. */
+export function mediaPayload(a: { id: string; kind: 'video' | 'image' | 'audio' }, part: { inPoint: number; duration: number }): DragPayload {
+  return { type: 'media', id: a.id, kind: a.kind, duration: part.duration, ...(part.inPoint ? { inPoint: part.inPoint } : {}) };
 }
