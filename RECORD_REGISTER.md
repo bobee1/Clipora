@@ -54,6 +54,7 @@ today is in [STATUS.md](STATUS.md).
 | 2026-12-20 | Step 97: crash safety (recovery screen, browser banner, small-screen notice, build stamp) | safety.mjs 29 checks; 203 older checks pass |
 | 2026-12-20 | Step 98: faster first load (0.89 MB instead of 1.87 MB; editor, video reader and writers load when needed) | firstload.mjs 12 checks; 473 checks across 16 files pass |
 | 2026-12-20 | Step 99: terms, privacy and licences pages (drafts for AJ), voice model use restrictions, links in the app; NOTICE.md completed | legal.mjs 24 checks; 176 older checks pass |
+| 2026-12-20 | Step 100: full check of every step; recording timer fixed for slow devices | 101 test files, 3087 checks pass, 1 miss fixed; record.mjs 35/35 five times, two of them under load |
 
 ## Step register
 

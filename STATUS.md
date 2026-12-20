@@ -1,12 +1,12 @@
 # Clipora status
 
-Updated 2026-12-20 (step 99). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-20 (step 100). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
 
-Clipora is a browser video editor with CapCut's feature set and layout under its own name and design. 99 build steps
-are done; the MVP finish line below has 2 steps left. It is not live anywhere yet: it runs from the repo and from
+Clipora is a browser video editor with CapCut's feature set and layout under its own name and design. 100 build steps
+are done; the MVP finish line below has 1 step left. It is not live anywhere yet: it runs from the repo and from
 AJ's private preview page.
 
 ## Done
@@ -26,8 +26,9 @@ AJ's private preview page.
   captions, audio visualizer, pan and zoom, sound meters, scrolling text, styled words, pen mask, copy and paste
   keyframes, replace clip, file preview with in and out marks, sound across transitions, more Adjust sliders, song
   fit, main track and overlay switch.
-- **Checks:** 512 unit tests; end-to-end checks for every step in headless Chromium. Full check of steps 1 to 64 on
-  2026-12-18 (2255 checks) and of steps 63 to 92 on 2026-12-20 (817 checks), none failing.
+- **Checks:** 512 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
+  fixed and rechecked.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows smaller than 900 by 560.
 - **Faster first load (step 98):** the projects screen needs 0.89 MB of scripts instead of 1.87 MB; the editor,
@@ -49,14 +50,14 @@ These are the steps between today and that, in order:
 | 97 | Crash safety: a recovery screen instead of a blank page, and clear notices for browsers or screens that can't run Clipora | done |
 | 98 | Faster first load: the editor opens without downloading every tool up front | done |
 | 99 | About, privacy and terms pages (drafts for AJ to review), with the model licences, including the voice model's banned uses | done |
-| 100 | Full check of every step's end-to-end checks together, fixing anything broken | next |
-| 101 | Final readiness: build checks for Cloudflare and Docker, this file marked MVP complete | to do |
+| 100 | Full check of every step's end-to-end checks together, fixing anything broken | done |
+| 101 | Final readiness: build checks for Cloudflare and Docker, this file marked MVP complete | next |
 
 After step 101 the MVP is complete in code. Putting it live is AJ's step (see below).
 
 ## In progress
 
-- Step 100, full check of every step.
+- Step 101, final readiness.
 
 ## Waits on AJ
 

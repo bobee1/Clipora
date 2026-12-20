@@ -331,6 +331,9 @@ export async function startRecording(): Promise<void> {
           for (const v of buf) level = Math.max(level, Math.abs(v));
         }
         recorder.set({ elapsed: t, level: Math.min(1, level * 1.4) });
+      } else if (Math.floor(t) !== Math.floor(s.elapsed)) {
+        // A new second shows at once, even on a slow device where ticks come far apart.
+        recorder.set({ elapsed: t });
       }
     }
   });
