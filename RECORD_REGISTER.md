@@ -150,6 +150,7 @@ Generated from git: every commit that built a step.
 | 91 | fit a song to the video's length | 2026-12-20 05:04 | 9fec85a |
 | 92 | switch a clip between the main track and an overlay | 2026-12-20 05:29 | f948268 |
 | 95 | ready for Cloudflare Pages and Workers | 2026-12-20 06:01 | fd39fe2 |
+| 96 | record register and STATUS.md | 2026-12-20 06:09 | 5bb3f8c |
 <!-- steps:end -->
 
 ## Commit log
@@ -297,4 +298,5 @@ Generated from git: every commit, oldest first.
 | 2026-12-20 05:49 | 3d39956 | Roadmap: step 94 done |
 | 2026-12-20 06:01 | fd39fe2 | Step 95: ready for Cloudflare Pages and Workers |
 | 2026-12-20 06:01 | c9d4147 | Roadmap: step 95 done |
+| 2026-12-20 06:09 | 5bb3f8c | Step 96: record register and STATUS.md |
 <!-- commits:end -->
