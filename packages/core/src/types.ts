@@ -86,7 +86,12 @@ export type AdjustKey =
   | 'fade'
   | 'vignette'
   | 'sharpen'
-  | 'grain';
+  | 'grain'
+  | 'vibrance'
+  | 'whites'
+  | 'blacks'
+  | 'brilliance'
+  | 'clarity';
 
 /** The eight colour bands of the HSL tool. */
 export type HslColor = 'red' | 'orange' | 'yellow' | 'green' | 'cyan' | 'blue' | 'purple' | 'magenta';

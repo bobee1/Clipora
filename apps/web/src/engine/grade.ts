@@ -36,6 +36,7 @@ precision highp float;
 struct G {
   float exposure; float brightness; float contrast; float saturation; float temperature; float tint;
   float highlights; float shadows; float fade; float vignette; float sharpen; float grain;
+  float vibrance; float whites; float blacks; float brilliance; float clarity;
   vec3 shadowTint; vec3 highlightTint;
 };
 uniform sampler2D u_tex;
@@ -160,10 +161,21 @@ vec3 grade(vec3 c, G g, vec2 uv) {
   float l = luma(c);
   c += g.highlights * 0.22 * smoothstep(0.45, 1.0, l);
   c += g.shadows * 0.22 * (1.0 - smoothstep(0.0, 0.55, l));
+  // Whites, blacks and brilliance: the same sums as toneExtras in the core package.
+  l = clamp(luma(c), 0.0, 1.0);
+  c += c * g.whites * 0.35 * smoothstep(0.55, 1.0, l);
+  c += g.blacks * 0.12 * (1.0 - smoothstep(0.0, 0.3, l));
+  l = clamp(luma(c), 0.0, 1.0);
+  c += g.brilliance * (0.6 * l * (1.0 - l) * (1.0 - l) - 0.18 * smoothstep(0.7, 1.0, l) * l);
   float k = g.contrast >= 0.0 ? 1.0 + g.contrast : 1.0 + g.contrast * 0.7;
   c = (c - 0.5) * k + 0.5;
   l = luma(c);
   c = mix(vec3(l), c, 1.0 + g.saturation);
+  if (g.vibrance != 0.0) {
+    l = luma(c);
+    float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+    c = mix(vec3(l), c, 1.0 + g.vibrance * (1.0 - min(1.0, sat * 1.5)));
+  }
   l = clamp(luma(c), 0.0, 1.0);
   c += g.shadowTint * (1.0 - smoothstep(0.0, 0.6, l)) + g.highlightTint * smoothstep(0.4, 1.0, l);
   c = c * (1.0 - 0.2 * g.fade) + 0.13 * g.fade;
@@ -196,6 +208,21 @@ void main() {
     float dark = clamp(1.0 - luma(c) / max(u_keyLuma, 0.05), 0.0, 1.0);
     shade = u_shadow * clamp((dark - 0.06) / 0.94, 0.0, 1.0) * (1.0 - ka);
     if (u_spill > 0.0) c = despill(c);
+  }
+  // Clarity: contrast in the middle tones at the scale of shapes and edges, from a wide blur around the pixel.
+  float cl = u_f.clarity * u_intensity + u_a.clarity;
+  if (cl != 0.0) {
+    vec2 r = vec2(max(3.0 * u_texel.x, 0.008), max(3.0 * u_texel.y, 0.008 * u_texel.y / u_texel.x));
+    vec3 b = vec3(0.0);
+    for (int i = 0; i < 12; i++) {
+      float a = float(i) * 0.5235988;
+      vec2 o = vec2(cos(a), sin(a));
+      b += texture(u_tex, v_uv + o * r).rgb + texture(u_tex, v_uv + o * r * 0.5).rgb;
+    }
+    b /= 24.0;
+    float lm = clamp(luma(c), 0.0, 1.0);
+    float mid = 4.0 * lm * (1.0 - lm);
+    c = clamp(c + (c - b) * cl * 1.5 * mid, 0.0, 1.0);
   }
   float sh = u_f.sharpen * u_intensity + u_a.sharpen;
   if (sh > 0.0) {

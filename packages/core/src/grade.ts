@@ -20,11 +20,16 @@ export const ADJUST_INFO: { key: AdjustKey; label: string; min: number; max: num
   { key: 'contrast', label: 'Contrast', min: -1, max: 1, group: 'light' },
   { key: 'highlights', label: 'Highlights', min: -1, max: 1, group: 'light' },
   { key: 'shadows', label: 'Shadows', min: -1, max: 1, group: 'light' },
+  { key: 'whites', label: 'Whites', min: -1, max: 1, group: 'light' },
+  { key: 'blacks', label: 'Blacks', min: -1, max: 1, group: 'light' },
+  { key: 'brilliance', label: 'Brilliance', min: -1, max: 1, group: 'light' },
   { key: 'saturation', label: 'Saturation', min: -1, max: 1, group: 'color' },
+  { key: 'vibrance', label: 'Vibrance', min: -1, max: 1, group: 'color' },
   { key: 'temperature', label: 'Temperature', min: -1, max: 1, group: 'color' },
   { key: 'tint', label: 'Tint', min: -1, max: 1, group: 'color' },
   { key: 'fade', label: 'Fade', min: 0, max: 1, group: 'effects' },
   { key: 'vignette', label: 'Vignette', min: -1, max: 1, group: 'effects' },
+  { key: 'clarity', label: 'Clarity', min: -1, max: 1, group: 'effects' },
   { key: 'sharpen', label: 'Sharpen', min: 0, max: 1, group: 'effects' },
   { key: 'grain', label: 'Grain', min: 0, max: 1, group: 'effects' },
 ];
@@ -54,6 +59,11 @@ export const NEUTRAL_GRADE: GradeParams = {
   vignette: 0,
   sharpen: 0,
   grain: 0,
+  vibrance: 0,
+  whites: 0,
+  blacks: 0,
+  brilliance: 0,
+  clarity: 0,
   shadowTint: [0, 0, 0],
   highlightTint: [0, 0, 0],
 };
@@ -192,4 +202,33 @@ export function resetAdjust(c: Clip): void {
 
 export function hasAdjust(c: Clip): boolean {
   return !!c.adjust && Object.keys(c.adjust).length > 0;
+}
+
+/**
+ * The new light and colour sliders on one pixel (0 to 1 per channel), the same sums the grading shader does after
+ * shadows and before contrast (whites, blacks, brilliance) and after saturation (vibrance). Kept here so the
+ * behaviour can be checked without a GPU.
+ */
+export function toneExtras(rgb: RGB, g: Pick<GradeParams, 'whites' | 'blacks' | 'brilliance' | 'vibrance'>): RGB {
+  const luma = (c: RGB) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const ss = (a: number, b: number, x: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  let c: RGB = [...rgb];
+  let l = Math.min(1, Math.max(0, luma(c)));
+  // Whites stretch or pull in the brightest tones; blacks lift or deepen the darkest.
+  const w = ss(0.55, 1, l);
+  c = c.map((v) => v + v * g.whites * 0.35 * w) as RGB;
+  const b = 1 - ss(0, 0.3, l);
+  c = c.map((v) => v + g.blacks * 0.12 * b) as RGB;
+  // Brilliance brightens the darker middle tones and holds the highlights back, for a lit-from-within look.
+  l = Math.min(1, Math.max(0, luma(c)));
+  const br = g.brilliance * (0.6 * l * (1 - l) * (1 - l) - 0.18 * ss(0.7, 1, l) * l);
+  c = c.map((v) => v + br) as RGB;
+  // Vibrance boosts the dull colours more than the strong ones, so skin and bright colours don't go too far.
+  l = luma(c);
+  const sat = Math.max(...c) - Math.min(...c);
+  const k = 1 + g.vibrance * (1 - Math.min(1, sat * 1.5));
+  return c.map((v) => Math.min(1, Math.max(0, l + (v - l) * k))) as RGB;
 }
