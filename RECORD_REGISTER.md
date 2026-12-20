@@ -154,6 +154,7 @@ Generated from git: every commit that built a step.
 | 92 | switch a clip between the main track and an overlay | 2026-12-20 05:29 | f948268 |
 | 95 | ready for Cloudflare Pages and Workers | 2026-12-20 06:01 | fd39fe2 |
 | 96 | record register and STATUS.md | 2026-12-20 06:09 | 5bb3f8c |
+| 97 | crash safety | 2026-12-20 06:21 | 070125a |
 <!-- steps:end -->
 
 ## Commit log
@@ -302,4 +303,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-20 06:01 | fd39fe2 | Step 95: ready for Cloudflare Pages and Workers |
 | 2026-12-20 06:01 | c9d4147 | Roadmap: step 95 done |
 | 2026-12-20 06:09 | 5bb3f8c | Step 96: record register and STATUS.md |
+| 2026-12-20 06:09 | f44497c | Register: step 96 |
+| 2026-12-20 06:21 | 070125a | Step 97: crash safety |
 <!-- commits:end -->
