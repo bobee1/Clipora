@@ -158,6 +158,7 @@ Generated from git: every commit that built a step.
 | 96 | record register and STATUS.md | 2026-12-20 06:09 | 5bb3f8c |
 | 97 | crash safety | 2026-12-20 06:21 | 070125a |
 | 98 | faster first load | 2026-12-20 06:40 | 818a9d4 |
+| 99 | terms, privacy and licences pages | 2026-12-20 06:51 | a9fbf45 |
 <!-- steps:end -->
 
 ## Commit log
@@ -310,4 +311,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-20 06:21 | 070125a | Step 97: crash safety |
 | 2026-12-20 06:21 | faf6573 | Register: step 97 |
 | 2026-12-20 06:40 | 818a9d4 | Step 98: faster first load |
+| 2026-12-20 06:40 | d9b91f4 | Register: step 98 |
+| 2026-12-20 06:51 | a9fbf45 | Step 99: terms, privacy and licences pages |
 <!-- commits:end -->
