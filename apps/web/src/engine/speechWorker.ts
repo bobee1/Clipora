@@ -6,6 +6,7 @@
 import { env, pipeline, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
 import * as ort from 'onnxruntime-web/webgpu';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
+import { pointOrt } from './ortRuntime';
 import { pointAtModels } from './modelsHome';
 
 export const SPEECH_MODEL = 'onnx-community/whisper-base_timestamped';
@@ -45,10 +46,6 @@ const files = new Map<string, { loaded: number; total: number }>();
 
 function setup(base: string) {
   env.useBrowserCache = true;
-  const onnx = env.backends.onnx as {
-    wasm?: { wasmPaths?: unknown; proxy?: boolean };
-  };
-  if (onnx.wasm) onnx.wasm.wasmPaths = { wasm: new URL(ortWasm, base).href };
 }
 
 /** True when the browser offers WebGPU and a GPU adapter behind it; the API alone can be there with no adapter. */
@@ -63,6 +60,7 @@ async function gpuReady(): Promise<boolean> {
 
 async function open(id: number, gpu: boolean, base: string): Promise<AutomaticSpeechRecognitionPipeline> {
   files.clear();
+  await pointOrt((env.backends.onnx as { wasm?: object }).wasm, ortWasm, base);
   await pointAtModels(env, base, SPEECH_MODEL);
   return pipeline('automatic-speech-recognition', SPEECH_MODEL, {
     device: gpu ? 'webgpu' : 'wasm',
@@ -110,7 +108,7 @@ self.onmessage = async (ev: MessageEvent<SpeechIn>) => {
   if (m.type === 'probe') {
     try {
       setup(m.base);
-      ort.env.wasm.wasmPaths = { wasm: new URL(ortWasm, m.base).href };
+      await pointOrt(ort.env.wasm, ortWasm, m.base);
       const session = await ort.InferenceSession.create(m.model, {
         executionProviders: ['wasm'],
       });

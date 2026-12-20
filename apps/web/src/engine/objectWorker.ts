@@ -6,6 +6,7 @@
  */
 import { AutoProcessor, env, RawImage, SamModel, Tensor, type Processor } from '@huggingface/transformers';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
+import { pointOrt } from './ortRuntime';
 import { pointAtModels } from './modelsHome';
 
 export const OBJECT_MODEL = 'Xenova/slimsam-77-uniform';
@@ -52,8 +53,7 @@ let loaded: Promise<Loaded> | null = null;
 function load(id: number, base: string): Promise<Loaded> {
   if (loaded) return loaded;
   env.useBrowserCache = true;
-  const onnx = env.backends.onnx as { wasm?: { wasmPaths?: unknown } };
-  if (onnx.wasm) onnx.wasm.wasmPaths = { wasm: new URL(ortWasm, base).href };
+  const onnx = env.backends.onnx as { wasm?: object };
   const files = new Map<string, { loaded: number; total: number }>();
   const progress_callback = (e: { status: string; file?: string; loaded?: number; total?: number }) => {
     if (e.status !== 'progress' || !e.file) return;
@@ -67,6 +67,7 @@ function load(id: number, base: string): Promise<Loaded> {
     if (t > 0) post({ type: 'progress', id, progress: l / t });
   };
   loaded = (async () => {
+    await pointOrt(onnx.wasm, ortWasm, base);
     await pointAtModels(env, base, OBJECT_MODEL);
     const [model, processor] = await Promise.all([
       SamModel.from_pretrained(OBJECT_MODEL, {

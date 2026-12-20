@@ -52,12 +52,38 @@ Upload `apps/web/dist` as the site root and use the rules in `deploy/nginx.conf`
 - `/models/` cached for a month.
 - Any unknown path answered with `index.html`.
 
-Some static hosts cap the size of one file (Cloudflare Pages: 25 MiB). One file of the editor is just over that: the
-speech and cutout engine's `assets/ort-wasm-simd-threaded.asyncify-*.wasm` is about 25.6 MiB (checked 2026-12-20), so
-it has to be served from somewhere else on such a host (a change Clipora still needs). Several model files are bigger
-too (the largest is about 200 MB). On such a host, put the models in object storage instead (Cloudflare
-R2, S3, Backblaze B2 and the like, with CORS allowing GET from the site) and build with
-`VITE_MODELS_URL=https://your-bucket-address/`.
+Some static hosts cap the size of one file (Cloudflare Pages and Workers: 25 MiB). The build keeps every file under
+that: ONNX Runtime's engine for the AI tools is about 25.6 MiB, so the build splits it into
+`assets/ort-wasm-simd-threaded.asyncify-*.part0.wasm` and `.part1.wasm`, and the AI tools fetch both and join them
+(since step 95). Several model files are bigger too (the largest is about 200 MB), so on such a host leave the models
+out (they then load from Hugging Face) or put them in object storage (Cloudflare R2, S3, Backblaze B2 and the like,
+with CORS allowing GET from the site) and build with `VITE_MODELS_URL=https://your-bucket-address/`.
+
+## Option 3: Cloudflare Pages or Cloudflare Workers (free plans)
+
+Both serve the same build with no server code. The build carries a `_headers` file with the caching rules above, and
+both hosts send any unknown path to `index.html` (Pages by default, Workers through `wrangler.jsonc`).
+
+Cloudflare Pages, from the dashboard (Workers & Pages, Create, Pages, connect the GitHub repo):
+
+| Setting | Value |
+|---|---|
+| Framework preset | None |
+| Build command | `npm ci && npm run build` |
+| Build output directory | `apps/web/dist` |
+| Root directory | (leave empty) |
+| Environment variable | `NODE_VERSION` = `22` |
+| Environment variable (optional) | `VITE_MODELS_URL` = the R2 bucket's public address, if the models are there |
+
+Or upload a build made elsewhere: `npm run build`, then `npx wrangler pages deploy apps/web/dist --project-name clipora`.
+
+Cloudflare Workers: `npm run build`, then `npx wrangler deploy` from the repo root, which reads `wrangler.jsonc`
+(static files only; Cloudflare doesn't charge for requests to them).
+
+Either way the editor gets a free `*.pages.dev` or `*.workers.dev` address with HTTPS, and a domain can be added in
+Cloudflare later. Checked 2026-12-20: `wrangler deploy --dry-run` accepts the build (60 files, largest 20 MiB) and
+refuses a 25.6 MiB file. `tests/e2e/hostready.mjs` checks the size limits, the `_headers` rules and that the two parts
+join back into ONNX Runtime's own file byte for byte.
 
 ## Where to host it (compared 2026-12-20)
 
@@ -65,12 +91,14 @@ Prices are as each provider's own pages showed them on 2026-12-20, before tax; c
 
 | Host | Monthly cost | What it gives | What it takes |
 |---|---|---|---|
-| Cloudflare Pages (free plan) | $0 | 25 MiB a file, 20,000 files, 500 builds a month, HTTPS, a free *.pages.dev address | the one 25.6 MiB file served from elsewhere; models from Hugging Face, or from R2 |
+| Cloudflare Pages (free plan) | $0 | 25 MiB a file, 20,000 files, 500 builds a month, HTTPS, a free *.pages.dev address | nothing more since step 95 (the build splits its one big file); models from Hugging Face, or from R2 |
+| Cloudflare Workers (free plan) | $0 | 25 MiB a file, 20,000 files, requests to static files free and unlimited, a free *.workers.dev address | the same build, with `wrangler.jsonc` |
 | Cloudflare R2 (for the models) | $0 within 10 GB-month stored, 1 million writes and 10 million reads; then $0.0185 a GB-month; no charge for downloads | holds the 0.65 GB of models and the big file | an R2 subscription added through checkout, even on the free amounts |
 | Hetzner Cloud CX23 (EU) | €5.99 | 2 vCPU, 4 GB, 40 GB disk, 20 TB traffic | runs the Docker image; someone keeps the server updated; the page marked plans unavailable when checked |
 | DigitalOcean Basic Droplet | $6.00 | 1 vCPU, 1 GiB, 25 GiB disk, 1,000 GiB transfer, then $0.01 a GiB | runs the Docker image; someone keeps the server updated |
 
-Sources: developers.cloudflare.com/pages/platform/limits, developers.cloudflare.com/r2/pricing,
+Sources: developers.cloudflare.com/pages/platform/limits, developers.cloudflare.com/workers/platform/limits,
+developers.cloudflare.com/workers/static-assets/billing-and-limitations, developers.cloudflare.com/r2/pricing,
 developers.cloudflare.com/r2/get-started, hetzner.com/cloud/cost-optimized, digitalocean.com/pricing/droplets,
 docs.digitalocean.com/products/droplets/details/pricing.
 

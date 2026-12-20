@@ -5,6 +5,7 @@
  */
 import * as ort from 'onnxruntime-web/webgpu';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
+import { pointOrt } from './ortRuntime';
 import { separateVoice, SEP_BINS, SEP_SPLIT } from '@clipora/core';
 import { modelsHome } from './modelsHome';
 
@@ -66,7 +67,6 @@ let sessions: Promise<ort.InferenceSession[]> | null = null;
 
 function load(id: number, base: string): Promise<ort.InferenceSession[]> {
   if (sessions) return sessions;
-  ort.env.wasm.wasmPaths = { wasm: new URL(ortWasm, base).href };
   const got = [0, 0];
   const want = [0, 0];
   sessions = Promise.all(
@@ -76,6 +76,7 @@ function load(id: number, base: string): Promise<ort.InferenceSession[]> {
         want[i] = t;
         post({ type: 'progress', id, stage: 'download', progress: (got[0]! + got[1]!) / Math.max(1, want[0]! + want[1]! || 1) });
       });
+      await pointOrt(ort.env.wasm, ortWasm, base);
       return ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
     }),
   );

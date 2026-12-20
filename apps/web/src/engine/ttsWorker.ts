@@ -5,6 +5,7 @@
  */
 import { env, pipeline, type TextToAudioPipeline } from '@huggingface/transformers';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
+import { pointOrt } from './ortRuntime';
 import { modelsHome, pointAtModels } from './modelsHome';
 
 export const TTS_MODEL = 'onnx-community/Supertonic-TTS-ONNX';
@@ -41,8 +42,6 @@ const voices = new Map<string, Float32Array>();
 
 function setup(base: string) {
   env.useBrowserCache = true;
-  const onnx = env.backends.onnx as { wasm?: { wasmPaths?: unknown } };
-  if (onnx.wasm) onnx.wasm.wasmPaths = { wasm: new URL(ortWasm, base).href };
 }
 
 async function gpuReady(): Promise<boolean> {
@@ -56,6 +55,7 @@ async function gpuReady(): Promise<boolean> {
 
 async function open(id: number, gpu: boolean, base: string): Promise<TextToAudioPipeline> {
   files.clear();
+  await pointOrt((env.backends.onnx as { wasm?: object }).wasm, ortWasm, base);
   await pointAtModels(env, base, TTS_MODEL);
   return pipeline('text-to-speech', TTS_MODEL, {
     device: gpu ? 'webgpu' : 'wasm',

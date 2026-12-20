@@ -5,6 +5,7 @@
  */
 import { env, pipeline, type TranslationPipeline } from '@huggingface/transformers';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
+import { pointOrt } from './ortRuntime';
 import { pointAtModels } from './modelsHome';
 
 export type TranslateIn =
@@ -25,8 +26,6 @@ const post = (m: TranslateOut) => (self as unknown as Worker).postMessage(m);
 
 function setup(base: string) {
   env.useBrowserCache = true;
-  const onnx = env.backends.onnx as { wasm?: { wasmPaths?: unknown } };
-  if (onnx.wasm) onnx.wasm.wasmPaths = { wasm: new URL(ortWasm, base).href };
 }
 
 /** Models already open, newest last; only a few are kept, as each takes memory. */
@@ -42,6 +41,7 @@ function load(id: number, model: string, base: string): Promise<TranslationPipel
   const p = (loading = loading
     .catch(() => undefined)
     .then(async () => {
+      await pointOrt((env.backends.onnx as { wasm?: object }).wasm, ortWasm, base);
       await pointAtModels(env, base, model);
       return pipeline('translation', model, {
         device: 'wasm',
