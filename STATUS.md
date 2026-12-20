@@ -1,0 +1,75 @@
+# Clipora status
+
+Updated 2026-12-20 (step 96). This file says where Clipora stands now; it is updated and pushed with every change.
+The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## In one line
+
+Clipora is a browser video editor with CapCut's feature set and layout under its own name and design. 95 build steps
+are done; the MVP finish line below has 5 steps left. It is not live anywhere yet: it runs from the repo and from
+AJ's private preview page.
+
+## Done
+
+- **Editor core (steps 1 to 16):** multi-track timeline, keyframes with easing and a curve editor, on-canvas editing,
+  text, animations, transitions, filters and Adjust, effects track, masks, chroma key, speed curves, audio tools,
+  stickers, timeline power tools, crop and backgrounds, export settings (480p to 4K, MP4 and WebM), shortcuts.
+- **AI and pro tools in the browser (steps 17 to 49):** split screen, templates, remove background, auto reframe,
+  retouch, stabilize and smooth slow motion, auto captions, text to speech, text templates, sound effects, beat sync,
+  HSL, colour curves, LUTs, auto ducking, remove silences, compound clips, motion tracking, scene detection, screen and
+  camera recording, colour match, video quality, mosaic, own fonts, edit by transcript, lyrics, caption translation,
+  vocal isolation, relight, smart cutout, proxies, guides.
+- **The rest of CapCut's tools (steps 50 to 92):** right-click menu, colour wheels, extract audio, blend modes, text
+  bubbles, word art, animated pictures, auto edit, equalizer, project files, enhance voice, music and media libraries,
+  long video to shorts, cover editor, brand kit, linked clips, preview axis, settings, projects list, own shortcuts,
+  split tool, stylize, upscale, volume line, subtitle files, fade handles, makeup, caption key words, word-by-word
+  captions, audio visualizer, pan and zoom, sound meters, scrolling text, styled words, pen mask, copy and paste
+  keyframes, replace clip, file preview with in and out marks, sound across transitions, more Adjust sliders, song
+  fit, main track and overlay switch.
+- **Checks:** 512 unit tests; end-to-end checks for every step in headless Chromium. Full check of steps 1 to 64 on
+  2026-12-18 (2255 checks) and of steps 63 to 92 on 2026-12-20 (817 checks), none failing.
+- **Ready to deploy:** Docker image with nginx (step "server-ready", 2026-12-18) and Cloudflare Pages or Workers
+  (step 95): no file over 25 MiB, caching rules in `_headers`, `wrangler.jsonc`, settings in docs/DEPLOY.md.
+
+## MVP finish line
+
+The MVP is Clipora deployed as a public live browser editor that a visitor can open, edit in and export from, safely.
+These are the steps between today and that, in order:
+
+| Step | What | Status |
+| --- | --- | --- |
+| 96 | Record register and this status file, kept updated with every push | done |
+| 97 | Crash safety: a recovery screen instead of a blank page, and clear notices for browsers or screens that can't run Clipora | next |
+| 98 | Faster first load: the editor opens without downloading every tool up front | to do |
+| 99 | About, privacy and terms pages (drafts for AJ to review), with the model licences, including the voice model's banned uses | to do |
+| 100 | Full check of every step's end-to-end checks together, fixing anything broken | to do |
+| 101 | Final readiness: build checks for Cloudflare and Docker, this file marked MVP complete | to do |
+
+After step 101 the MVP is complete in code. Putting it live is AJ's step (see below).
+
+## In progress
+
+- Step 97, crash safety.
+
+## Waits on AJ
+
+- **Going live:** AJ signs in to Cloudflare and connects the repo (settings in docs/DEPLOY.md). Nothing is signed up or
+  deployed until AJ says so.
+- **The terms pages (step 99):** drafts until AJ approves the wording; they should be in place before going public.
+- **Phase 3 (accounts, cloud projects, server rendering):** needs a backend and paid services, so it waits on AJ's yes.
+- **A domain:** optional, AJ's to buy if wanted; the free `*.pages.dev` address works without one.
+
+## Known limits
+
+- The AI tools that use downloaded models (speech captions, text to speech, lyrics, translation, vocal isolation,
+  smart cutout, makeup and face retouch) work from Clipora's own address or the repo, not from the private preview
+  page. They load models from Hugging Face unless the models are placed on the server or in storage.
+- Export needs WebCodecs (current Chrome, Edge, Opera). Safari and Firefox haven't been checked.
+- The Docker image hasn't been test-built here (Docker Hub refused this environment with 429).
+- The text to speech model (Supertonic, OpenRAIL-M) requires its banned-use list in Clipora's terms before public use.
+
+## Later (after the MVP)
+
+- Desktop app (Electron, same code) and mobile app.
+- Phase 3 cloud features: accounts, sync, shared library, server rendering.
+- Offline start after the first visit (service worker).
