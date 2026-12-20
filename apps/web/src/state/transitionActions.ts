@@ -9,12 +9,19 @@ import {
   setTransitionOnAll,
   transitionName,
   transitionSpans,
+  MIN_SOUND_OVERLAP,
+  soundOverlap,
+  sourceTime,
+  voicePitch,
+  type SoundRoom,
   type Clip,
   type Id,
   type Project,
 } from '@clipora/core';
 import { edit, editor, getPlayhead, toast } from './editor';
 import { player } from '../engine/player';
+import { getMedia } from '../media/library';
+import { needsStretch } from '../engine/stretch';
 
 /** A place between two touching clips on the main track, named by the clip on its left. */
 export interface Cut {
@@ -109,4 +116,27 @@ export function applyTransitionToAll(aId: Id): void {
     return n > 0;
   });
   toast(`${transitionName(ref.id)} is now on all ${n} cut${n === 1 ? '' : 's'}`);
+}
+
+/** The sound a clip's file has beyond its ends, as the sound engine counts it (see scheduleAudio). */
+function roomOfClip(x: Clip): SoundRoom {
+  const none = { before: 0, after: 0 };
+  const a = x.mediaId ? getMedia(x.mediaId)?.asset : undefined;
+  if (!a || !(a.kind === 'audio' || a.hasAudio) || x.muted || x.speedCurve || needsStretch(x) || voicePitch(x) !== 1) return none;
+  const sp = x.speed || 1;
+  return { before: Math.max(0, x.inPoint / sp), after: Math.max(0, (a.duration - sourceTime(x, clipEnd(x))) / sp) };
+}
+
+/**
+ * How the sound plays across the transition after clip aId: a cross-fade over the overlap the files allow, a dip
+ * (out, then in) when they have no sound past the cut, or nothing when neither clip has sound.
+ */
+export function transitionSound(aId: Id): { kind: 'cross'; seconds: number } | { kind: 'dip' } | null {
+  const p = editor.get().project;
+  const s = transitionSpans(p).find((x) => x.a.id === aId);
+  if (!s) return null;
+  const heard = (c: Clip) => !c.muted && !!c.mediaId && (getMedia(c.mediaId)?.asset.kind === 'audio' || !!getMedia(c.mediaId)?.asset.hasAudio);
+  if (!heard(s.a) && !heard(s.b)) return null;
+  const o = soundOverlap(s, roomOfClip);
+  return o.to - o.from >= MIN_SOUND_OVERLAP ? { kind: 'cross', seconds: o.to - o.from } : { kind: 'dip' };
 }

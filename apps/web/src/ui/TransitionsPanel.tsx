@@ -6,6 +6,7 @@ import {
   applyTransitionToAll,
   previewTransition,
   removeTransition,
+  transitionSound,
 } from '../state/transitionActions';
 import { drawTransition } from '../engine/transitions';
 import { endDrag, startDrag } from './dnd';
@@ -144,6 +145,21 @@ export function TransitionsTab() {
   );
 }
 
+/** How the two clips' sound plays across the transition. */
+function SoundNote({ aId }: { aId: string }) {
+  useEditor((s) => s.project);
+  useEditor((s) => s.mediaVersion);
+  const snd = transitionSound(aId);
+  if (!snd) return null;
+  return (
+    <p className="kf-hint tr-sound" data-testid="tr-sound">
+      {snd.kind === 'cross'
+        ? `The sound cross-fades over ${snd.seconds.toFixed(1)} s: each clip's sound runs on into the other's.`
+        : "The sound fades out and back in at the cut: neither file has sound past it to overlap."}
+    </p>
+  );
+}
+
 /** Settings for the selected cut: length, apply to all, remove. */
 export function TransitionSection({ aId }: { aId: string }) {
   const a = useEditor((s) => clipById(s.project, aId));
@@ -184,6 +200,7 @@ export function TransitionSection({ aId }: { aId: string }) {
             }}
           />
           {tr.duration > max + 1e-6 && <p className="kf-hint">Shortened to fit the clips on each side.</p>}
+          <SoundNote aId={aId} />
           <div className="tr-actions">
             <button className="btn" onClick={() => previewTransition(aId)}>
               Play

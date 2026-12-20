@@ -1,4 +1,4 @@
-import { clipEnd, COMPOUND_DEPTH, hasKeys, innerScene, levelsLoudness, normalizeGain, sourceTime, speedAt, valueAt, voicePitch, type Clip, type Project } from '@clipora/core';
+import { clipEnd, COMPOUND_DEPTH, hasKeys, innerScene, levelsLoudness, normalizeGain, soundBlend, sourceTime, speedAt, valueAt, voicePitch, type Clip, type Project, type SoundRoom } from '@clipora/core';
 import { needsStretch, stretchedFor } from './stretch';
 import { cleanedFor, clipRms } from './cleanup';
 import { buildVoice } from './voice';
@@ -51,6 +51,17 @@ export function scheduleAudio(
   const nodes: AudioScheduledSourceNode[] = [];
   const inner: Scheduled[] = [];
   const muted = new Set(p.tracks.filter((t) => t.muted).map((t) => t.id));
+  const mainId = p.tracks.find((t) => t.kind === 'main')?.id;
+  // The sound each main-track clip's file has beyond its ends, for running on under a transition. Clips whose sound
+  // is rebuilt (pitch kept at another speed, a speed curve, a voice pitch) keep to their own length.
+  const roomOf = (x: Clip): SoundRoom => {
+    const none = { before: 0, after: 0 };
+    if ((x.kind !== 'video' && x.kind !== 'audio') || x.muted || x.speedCurve || needsStretch(x) || voicePitch(x) !== 1) return none;
+    const b = bufferFor(x);
+    if (!b) return none;
+    const sp = x.speed || 1;
+    return { before: Math.max(0, x.inPoint / sp), after: Math.max(0, (b.duration - sourceTime(x, clipEnd(x))) / sp) };
+  };
   for (const c of p.clips) {
     if (c.kind === 'compound') {
       if (c.muted || muted.has(c.trackId) || clipEnd(c) <= from || c.start >= until || depth >= COMPOUND_DEPTH) continue;
@@ -64,13 +75,18 @@ export function scheduleAudio(
       continue;
     }
     if (c.kind !== 'audio' && c.kind !== 'video') continue;
-    if (c.muted || muted.has(c.trackId) || clipEnd(c) <= from || c.start >= until) continue;
+    // Across a transition the sound runs on past the cut (or starts before it) and cross-fades with the other clip.
+    const blend = c.trackId === mainId ? soundBlend(p, c, roomOf) : null;
+    const before = blend?.before ?? 0;
+    const after = blend?.after ?? 0;
+    if (c.muted || muted.has(c.trackId) || clipEnd(c) + after <= from || c.start - before >= until) continue;
     const raw = bufferFor(c);
     if (!raw) continue;
     const buf = cleanedFor(c, raw);
-    const localStart = Math.max(0, from - c.start);
-    const startAt = when + Math.max(0, c.start - from);
-    const span = Math.min(c.duration, until - c.start) - localStart;
+    // Clip-local time where the sound starts; below 0 while it plays early under a transition.
+    const localStart = Math.max(-before, from - c.start);
+    const startAt = when + (c.start + localStart - from);
+    const span = Math.min(c.duration + after, until - c.start) - localStart;
     if (span <= 0) continue;
     const src = ctx.createBufferSource();
     const k = voicePitch(c);
@@ -84,7 +100,7 @@ export function scheduleAudio(
       if (offset >= st.duration) continue;
     } else {
       src.buffer = buf;
-      offset = sourceTime(c, c.start + localStart);
+      offset = Math.max(0, sourceTime(c, c.start + localStart));
       if (offset >= buf.duration) continue;
       if (c.speedCurve) {
         // The pitch follows the speed: the rate moves along the curve.
@@ -100,7 +116,7 @@ export function scheduleAudio(
     // Auto ducking: turned down while other clips speak.
     const amt = c.duck ? duckAmountFor(p, c, c.start + localStart, span, bufferFor) : null;
     const duck = amt ? duckGains(amt, c.duck!.db) : null;
-    const animated = hasKeys(c.volume) || c.fadeIn > 0 || c.fadeOut > 0 || !!duck;
+    const animated = hasKeys(c.volume) || c.fadeIn > 0 || c.fadeOut > 0 || !!duck || !!blend;
     if (!animated) {
       g.gain.value = clipGain(c, localStart) * level;
     } else {
@@ -108,7 +124,10 @@ export function scheduleAudio(
       const curve = new Float32Array(n);
       for (let i = 0; i < n; i++) {
         const dt = (span * i) / (n - 1);
-        curve[i] = clipGain(c, localStart + dt) * level * (duck ? duckGainAt(duck, dt) : 1);
+        const lt = localStart + dt;
+        // Past either end (under a transition) the volume holds its edge value.
+        const own = clipGain(c, Math.min(c.duration, Math.max(0, lt)));
+        curve[i] = own * level * (duck ? duckGainAt(duck, dt) : 1) * (blend ? blend.gain(c.start + lt) : 1);
       }
       g.gain.value = curve[0]!;
       g.gain.setValueCurveAtTime(curve, startAt, span);

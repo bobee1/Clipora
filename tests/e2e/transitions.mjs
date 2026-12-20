@@ -70,12 +70,17 @@ let s = await ed();
 ok(s.transitionSel === first.a.id && s.selection.length === 0, 'clicking a cut selects it');
 ok(await page.locator('.insp-tab:has-text("Transition")').count() === 1 && await page.locator('.tr-section h4:has-text("No transition")').count() === 1, 'the inspector shows the empty cut');
 
-// apply
+// apply (playback is noted the moment it starts: headless Chromium can stall the short preview soon after)
+await page.evaluate(() => {
+  window.__sawPlay = false;
+  const ed = window.__clipora.editor;
+  const off = ed.subscribe(() => { if (ed.get().playing) { window.__sawPlay = true; off(); } });
+});
 await page.click('.tr-tile[data-transition="mix"]');
 await page.waitForTimeout(150);
 let a = await clip(first.a.id);
 ok(a.transition?.id === 'mix' && a.transition.duration === 0.5, 'picking Mix puts a half-second transition on the cut');
-ok((await ed()).playing, 'picking a transition plays it');
+ok(await page.evaluate(() => window.__sawPlay), 'picking a transition plays it');
 ok(await page.locator('.tr-section h4:has-text("Mix")').count() === 1 && await page.locator('.tr-tile.on[data-transition="mix"]').count() === 1, 'the inspector and the panel show the choice');
 let span = await page.locator('.tr-span').first().boundingBox();
 ok(span && Math.abs(span.width - 0.5 * zoom) < 3, 'the timeline shades how long the transition runs');

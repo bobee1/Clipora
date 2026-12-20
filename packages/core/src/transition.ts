@@ -114,3 +114,61 @@ export function setTransitionOnAll(p: Project, ref: AnimRef | null): number {
   return n;
 }
 
+
+/** Seconds of a clip's own sound available on the timeline before its start and after its end (its handles). */
+export interface SoundRoom {
+  before: number;
+  after: number;
+}
+
+/** How a clip's sound plays around the transitions it is part of. */
+export interface SoundBlend {
+  /** Seconds the sound starts before the clip does, under the transition into it. */
+  before: number;
+  /** Seconds the sound runs on after the clip ends, under the transition out of it. */
+  after: number;
+  /** A multiplier on the clip's volume at timeline time t. */
+  gain(t: number): number;
+}
+
+/** Shortest overlap worth a crossfade; with less room the sounds dip out and in on their own sides of the cut. */
+export const MIN_SOUND_OVERLAP = 0.05;
+
+/**
+ * The part of a transition where both clips sound: the outgoing clip runs past the cut and the incoming one starts
+ * before it, each by up to half the transition and only as far as its file has sound to give.
+ */
+export function soundOverlap(s: TransitionSpan, roomOf: (c: Clip) => SoundRoom): { from: number; to: number } {
+  const half = s.duration / 2;
+  const after = Math.max(0, Math.min(half, roomOf(s.a).after));
+  const before = Math.max(0, Math.min(half, roomOf(s.b).before));
+  return { from: s.cut - before, to: s.cut + after };
+}
+
+/**
+ * A clip's sound across the transitions on either side of it. With room on the files, the two sounds cross-fade at
+ * equal power over their overlap (so the loudness holds steady); without, the outgoing sound fades out over the first
+ * half of the transition and the incoming one fades in over the second. Returns null for a clip with no transition.
+ */
+export function soundBlend(p: Project, c: Clip, roomOf: (c: Clip) => SoundRoom): SoundBlend | null {
+  const spans = transitionSpans(p).filter((s) => s.a.id === c.id || s.b.id === c.id);
+  if (!spans.length) return null;
+  let before = 0;
+  let after = 0;
+  const parts: ((t: number) => number)[] = [];
+  for (const s of spans) {
+    const o = soundOverlap(s, roomOf);
+    const len = o.to - o.from;
+    const cross = len >= MIN_SOUND_OVERLAP;
+    const x = (t: number) => Math.min(1, Math.max(0, (t - o.from) / len));
+    if (s.a.id === c.id) {
+      if (cross) after = o.to - s.cut;
+      parts.push(cross ? (t) => Math.cos((Math.PI / 2) * x(t)) : (t) => Math.min(1, Math.max(0, (s.cut - t) / (s.cut - s.start))));
+    }
+    if (s.b.id === c.id) {
+      if (cross) before = s.cut - o.from;
+      parts.push(cross ? (t) => Math.sin((Math.PI / 2) * x(t)) : (t) => Math.min(1, Math.max(0, (t - s.cut) / (s.end - s.cut))));
+    }
+  }
+  return { before, after, gain: (t) => parts.reduce((g, f) => g * f(t), 1) };
+}
