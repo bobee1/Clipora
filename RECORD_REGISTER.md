@@ -180,6 +180,7 @@ Generated from git: every commit that built a step.
 | 101 | final readiness, MVP complete in code | 2026-12-20 08:14 | 6cdbaa1 |
 | 102 | 3D zoom for photos | 2026-12-20 11:53 | eb897c8 |
 | 103 | AI remove | 2026-12-20 12:36 | 26b7327 |
+| 104 | remove moving objects | 2026-12-20 17:15 | 6b0074e |
 <!-- steps:end -->
 
 ## Commit log
@@ -348,4 +349,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-20 11:53 | eb897c8 | Step 102: 3D zoom for photos |
 | 2026-12-20 11:53 | 426dd8b | Register: step 102 |
 | 2026-12-20 12:36 | 26b7327 | Step 103: AI remove |
+| 2026-12-20 12:36 | 2a49110 | Register: step 103 |
+| 2026-12-20 17:15 | 6b0074e | Step 104: remove moving objects |
 <!-- commits:end -->
