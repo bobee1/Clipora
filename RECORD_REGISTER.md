@@ -160,6 +160,7 @@ Generated from git: every commit that built a step.
 | 97 | crash safety | 2026-12-20 06:21 | 070125a |
 | 98 | faster first load | 2026-12-20 06:40 | 818a9d4 |
 | 99 | terms, privacy and licences pages | 2026-12-20 06:51 | a9fbf45 |
+| 100 | full check of every step | 2026-12-20 08:02 | 32bd70f |
 <!-- steps:end -->
 
 ## Commit log
@@ -314,4 +315,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-20 06:40 | 818a9d4 | Step 98: faster first load |
 | 2026-12-20 06:40 | d9b91f4 | Register: step 98 |
 | 2026-12-20 06:51 | a9fbf45 | Step 99: terms, privacy and licences pages |
+| 2026-12-20 06:51 | a5efad6 | Register: step 99 |
+| 2026-12-20 08:02 | 32bd70f | Step 100: full check of every step |
 <!-- commits:end -->
