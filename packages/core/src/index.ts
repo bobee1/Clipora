@@ -77,3 +77,4 @@ export * from './meters';
 export * from './scroll';
 export * from './textspans';
 export * from './keyclip';
+export * from './replace';

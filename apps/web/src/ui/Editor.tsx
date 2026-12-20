@@ -14,7 +14,7 @@ import { Timeline } from './Timeline';
 import { ExportDialog } from './ExportDialog';
 import { CropHost } from './CropDialog';
 import { CoverHost } from './CoverDialog';
-import { ReplaceHost } from './Templates';
+import { ReplaceHost } from './ReplaceDialog';
 import { currentDrag } from './dnd';
 
 const TL_KEY = 'clipora.timelineHeight';

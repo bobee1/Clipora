@@ -1,5 +1,6 @@
 import { copyKeyframes, hasKeyClipboard, pasteKeyframes } from '../state/keyClipboard';
-import { clipKeyTimes } from '@clipora/core';
+import { clipKeyTimes, replaceable } from '@clipora/core';
+import { openReplace } from '../state/replaceActions';
 import { addVisualizer, hasSound } from '../state/visualizerActions';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ATTR_GROUPS, attrGroupsOf, canTakeAttr, clipById, type Clip } from '@clipora/core';
@@ -93,6 +94,7 @@ function clipItems(c: Clip, selected: Clip[]): Item[][] {
   if ((c.kind === 'audio' || (c.kind === 'video' && !!c.mediaId && hasSound(c.mediaId))) && !c.muted) {
     clipTools.push({ id: 'visualizer', label: 'Add visualizer', run: () => addVisualizer('bars', { follow: c.id }) });
   }
+  if (replaceable(c)) clipTools.push({ id: 'replace', label: 'Replace…', disabled: selected.length !== 1, run: () => openReplace(c.id) });
   if (picture) {
     clipTools.push({ id: 'crop', label: 'Crop', keys: keysOf('crop'), run: run('crop') });
     clipTools.push({ id: 'mirror', label: 'Mirror', keys: keysOf('mirror'), run: run('mirror') });

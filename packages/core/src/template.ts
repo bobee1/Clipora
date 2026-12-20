@@ -2,8 +2,8 @@
  * Templates: a project whose video and photo clips are numbered slots. Using a template makes a new project from it;
  * replacing a slot's media keeps everything else about the clip: timing, effects, animation, layout and keyframes.
  */
-import { cropForRatio } from './frame';
-import { updateLayout, type SizeOf } from './layout';
+import type { SizeOf } from './layout';
+import { replaceClip, type NewMedia, type ReplaceOptions } from './replace';
 import { clipById, mainTrack } from './timeline';
 import { clone, uid } from './time';
 import type { Clip, Id, Project } from './types';
@@ -72,55 +72,14 @@ export function instantiateTemplate(t: Project, name: string): Project {
   return p;
 }
 
-export interface NewMedia {
-  id: Id;
-  kind: 'video' | 'image';
-  name?: string;
-  /** Seconds; 0 for photos. */
-  duration: number;
-  w: number;
-  h: number;
-}
-
 /**
- * Puts other media in a video or photo clip and keeps the rest of the clip. Crops keep their shape on the new picture,
- * layouts are fitted again, and a video shorter than the clip is slowed to fill it. Returns false if nothing changed.
+ * Puts other media in a video or photo clip and keeps the rest of the clip (see replaceClip). Returns false if
+ * nothing changed.
  */
-export function replaceMedia(p: Project, id: Id, m: NewMedia, sizeOf: SizeOf): boolean {
+export function replaceMedia(p: Project, id: Id, m: NewMedia, sizeOf: SizeOf, opts?: ReplaceOptions): boolean {
   const c = clipById(p, id);
-  if (!c || !isSlotKind(c) || !m.w || !m.h) return false;
-  const old = c.mediaId ? sizeOf(c.mediaId) : null;
-  // The crop's shape in pixels, carried over to the new picture.
-  if (c.crop && !c.layout) {
-    if (old) {
-      const r = (c.crop.w * old.w) / (c.crop.h * old.h);
-      c.crop = { ...cropForRatio(r, m.w, m.h), ratio: c.crop.ratio };
-    } else delete c.crop;
-  }
-  if (c.layout?.fit === 'fill') delete c.crop;
-  c.mediaId = m.id;
-  c.kind = m.kind;
-  if (m.name) c.name = m.name;
-  c.inPoint = 0;
-  delete c.reversed;
-  delete c.freeze;
-  delete c.beats;
-  delete c.autoBeats;
-  if (m.kind === 'image') {
-    c.speed = 1;
-    delete c.speedCurve;
-    delete c.muted;
-  } else if (m.duration < c.duration * c.speed - 1e-3) {
-    // Not enough footage: slow it down so it still fills the slot.
-    delete c.speedCurve;
-    c.speed = Math.max(0.1, m.duration / c.duration);
-  }
-  if (c.slot) c.slotFilled = true;
-  if (c.layout) {
-    const lookup: SizeOf = (mid) => (mid === m.id ? { w: m.w, h: m.h } : sizeOf(mid));
-    updateLayout(p, c.layout.group, {}, lookup);
-  }
-  return true;
+  if (!c || !isSlotKind(c)) return false;
+  return !!replaceClip(p, id, m, sizeOf, opts);
 }
 
 /** Fills the empty slots, in number order, with the media given; returns how many were filled. */

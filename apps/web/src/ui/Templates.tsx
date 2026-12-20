@@ -1,23 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RATIOS, clipById, templateSlots, timecode, type Ratio } from '@clipora/core';
+import { RATIOS, clipById, templateSlots, type Ratio } from '@clipora/core';
 import * as db from '../storage/db';
 import { TEMPLATES } from '../media/templates';
-import { allMedia, type RuntimeMedia } from '../media/library';
+import { allMedia } from '../media/library';
 import { useEditor, toast } from '../state/editor';
-import { importFiles } from '../state/actions';
 import {
-  closeReplace,
   fillFromFiles,
   finishTemplateMode,
   goToSlot,
   openReplace,
-  replaceClipMedia,
   startTemplate,
-  useReplaceClip,
   startSavedTemplate,
 } from '../state/templateActions';
 import { confirmDialog } from './dialogs';
-import { IconCheck, IconClose, IconTrash, IconUpload } from './icons';
+import { IconCheck, IconTrash, IconUpload } from './icons';
 
 function pickFiles(accept: string, multiple: boolean): Promise<File[]> {
   return new Promise((resolve) => {
@@ -186,70 +182,6 @@ export function TemplateBar() {
             </button>
           );
         })}
-      </div>
-    </div>
-  );
-}
-
-function MediaPick({ m, onPick }: { m: RuntimeMedia; onPick: () => void }) {
-  const a = m.asset;
-  return (
-    <button className="replace-item" onClick={onPick} aria-label={`Use ${a.name}`} title={a.name}>
-      <span className="thumb" style={{ backgroundImage: m.poster ? `url(${m.poster})` : undefined }}>
-        {a.kind === 'video' && <i>{timecode(a.duration, 30).slice(3, 8)}</i>}
-      </span>
-      <span className="replace-name">{a.name}</span>
-    </button>
-  );
-}
-
-/** Picks other media for a clip; timing, look and motion stay. */
-export function ReplaceHost() {
-  const clipId = useReplaceClip();
-  const clip = useEditor((s) => (clipId ? clipById(s.project, clipId) : undefined));
-  useEditor((s) => s.mediaVersion);
-  if (!clipId || !clip) return null;
-  const items = allMedia().filter((m) => (m.asset.kind === 'video' || m.asset.kind === 'image') && !m.asset.derived && m.asset.id !== clip.mediaId);
-  const use = (id: string) => {
-    if (replaceClipMedia(clipId, id)) closeReplace();
-  };
-  return (
-    <div className="modal-back" onPointerDown={(e) => e.target === e.currentTarget && closeReplace()} onKeyDown={(e) => e.key === 'Escape' && closeReplace()}>
-      <div className="modal replace-dialog" role="dialog" aria-labelledby="rp-title" style={{ width: 'min(560px, 94vw)' }}>
-        <div className="modal-head">
-          <h3 id="rp-title">Replace {clip.slot ? `spot ${clip.slot}` : 'clip'}</h3>
-          <button className="icon-btn" aria-label="Close" onClick={closeReplace} autoFocus>
-            <IconClose />
-          </button>
-        </div>
-        <div className="modal-body">
-          <p className="muted" style={{ margin: '0 0 10px', fontSize: 12 }}>
-            The new picture keeps this clip's place, length, crop, filters and animations ({clip.duration.toFixed(1)}s).
-          </p>
-          <button
-            className="btn primary"
-            style={{ width: '100%', marginBottom: 12 }}
-            onClick={async () => {
-              const files = await pickFiles('video/*,image/*', false);
-              if (!files.length) return;
-              const [a] = await importFiles(files);
-              if (a) use(a.id);
-            }}
-          >
-            <IconUpload size={15} /> Upload a video or photo
-          </button>
-          {items.length ? (
-            <div className="replace-grid" data-testid="replace-grid">
-              {items.map((m) => (
-                <MediaPick key={m.asset.id} m={m} onPick={() => use(m.asset.id)} />
-              ))}
-            </div>
-          ) : (
-            <p className="muted" style={{ margin: 0, fontSize: 12 }}>
-              Your imported videos and photos show here.
-            </p>
-          )}
-        </div>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { startReplace } from '../state/replaceActions';
 import { addVisualizer } from '../state/visualizerActions';
 import { bladeAt, bladeCut, getTool, setTool, useTool } from '../state/tool';
 import { clipLength, prefs } from '../state/prefs';
@@ -7,6 +8,9 @@ import { openCover } from '../state/coverActions';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   addClip,
+  canReplaceWith,
+  replaceable,
+  type MediaKind,
   addTrack,
   clipById,
   clipEnd,
@@ -635,6 +639,17 @@ export function Timeline() {
     const payload = currentDrag();
     const files = e.dataTransfer.types.includes('Files');
     if (!payload && !files) return;
+    if (payload?.type === 'media' && e.altKey) {
+      // Alt held over a clip: the file will replace that clip's media.
+      const id = replaceClipAt(e.clientX, e.clientY, payload.kind);
+      setDropClip(id);
+      setDropTarget(null);
+      if (id) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+      }
+      return;
+    }
     if (payload?.type === 'filter') {
       const id = gradeClipAt(e.clientX, e.clientY);
       setDropClip(id);
@@ -655,6 +670,7 @@ export function Timeline() {
     }
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
+    if (dropClip) setDropClip(null);
     const target = targetAt(rows, yAtClientY(e.clientY));
     setDropTarget({ target, t: dropTime(e.clientX, payload) });
   };
@@ -662,6 +678,13 @@ export function Timeline() {
     e.preventDefault();
     const payload = currentDrag();
     endDrag();
+    if (payload?.type === 'media' && e.altKey) {
+      const id = replaceClipAt(e.clientX, e.clientY, payload.kind);
+      setDropClip(null);
+      setDropTarget(null);
+      if (id) startReplace(id, payload.id);
+      return;
+    }
     if (payload?.type === 'filter') {
       const id = gradeClipAt(e.clientX, e.clientY);
       setDropClip(null);
@@ -1027,6 +1050,17 @@ export function Timeline() {
       </div>
     </section>
   );
+}
+
+/** The clip under a point on the timeline whose media a file of this kind can replace. */
+function replaceClipAt(x: number, y: number, kind: MediaKind): string | null {
+  for (const el of document.elementsFromPoint(x, y)) {
+    const id = (el as HTMLElement).dataset?.clip;
+    if (!id) continue;
+    const c = clipById(editor.get().project, id);
+    return c && replaceable(c) && canReplaceWith(c, kind) ? id : null;
+  }
+  return null;
 }
 
 /** The video or photo clip under a point on the timeline, for dropping a filter on. */

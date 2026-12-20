@@ -7,13 +7,14 @@ import {
   instantiateTemplate,
   markSlots,
   mediaIdsOf,
-  replaceMedia,
   templateSlots,
   uid,
   type Id,
   type MediaAsset,
   type NewMedia,
+  type ReplaceOptions,
 } from '@clipora/core';
+import { newMediaOf, replaceWith } from './replaceActions';
 import * as db from '../storage/db';
 import { app, importFiles, mediaInUse, openBuiltProject, thumbnail } from './actions';
 import { edit, editor, select, setPlayhead, toast } from './editor';
@@ -108,21 +109,12 @@ export async function saveAsTemplate(name: string): Promise<boolean> {
 
 function asNew(a: MediaAsset): NewMedia | null {
   if (a.kind !== 'video' && a.kind !== 'image') return null;
-  return { id: a.id, kind: a.kind, name: a.name, duration: a.duration, w: a.width, h: a.height };
+  return newMediaOf(a);
 }
 
 /** Puts a library file in a clip, keeping the clip's timing, look and motion. */
-export function replaceClipMedia(clipId: Id, mediaId: Id): boolean {
-  const a = getMedia(mediaId)?.asset;
-  const m = a && asNew(a);
-  if (!m) return false;
-  const ok = edit((d) => replaceMedia(d, clipId, m, mediaSize), [clipId]);
-  if (ok) {
-    const c = clipById(editor.get().project, clipId);
-    if (c && a.kind === 'video' && c.speed < 0.999) toast(`${a.name} is shorter than this spot, so it plays slower to fill it`, 4000);
-    afterFill();
-  }
-  return ok;
+export function replaceClipMedia(clipId: Id, mediaId: Id, opts?: ReplaceOptions): boolean {
+  return !!replaceWith(clipId, mediaId, opts);
 }
 
 /** Imports files and puts them in the empty spots, in order. */
@@ -163,9 +155,5 @@ export function goToSlot(clipId: Id): void {
   select([clipId]);
 }
 
-// ---------- the replace dialog ----------
-
-export const replaceStore = createStore<{ clipId: Id | null }>({ clipId: null });
-export const useReplaceClip = () => useStore(replaceStore, (s) => s.clipId);
-export const openReplace = (clipId: Id) => replaceStore.set({ clipId });
-export const closeReplace = () => replaceStore.set({ clipId: null });
+// The replace dialog lives in replaceActions.
+export { closeReplace, openReplace, replaceStore, useReplaceClip } from './replaceActions';

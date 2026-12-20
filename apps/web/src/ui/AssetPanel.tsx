@@ -123,7 +123,7 @@ function MediaCard({ m, used }: { m: RuntimeMedia; used: boolean }) {
       onDragStart={(e) => startDrag(e, { type: 'media', id: a.id, kind: a.kind, duration: clipLength(a) })}
       onDragEnd={endDrag}
       onDoubleClick={() => addMediaToTimeline(a.id)}
-      title={`${a.name}\nDrag to the timeline, or press + to add at the playhead`}
+      title={`${a.name}\nDrag to the timeline, or press + to add at the playhead. Hold Alt and drop it on a clip to replace that clip`}
     >
       <div className="thumb" style={{ backgroundImage: m.poster ? `url(${m.poster})` : undefined }}>
         {!m.poster && (a.kind === 'audio' ? <IconAudio size={22} /> : <span className="spinner" />)}

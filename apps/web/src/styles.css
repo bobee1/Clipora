@@ -6551,3 +6551,85 @@ img.export-preview {
   background: #ffd84a;
   box-shadow: 0 0 0 2px rgba(255, 216, 74, 0.45);
 }
+
+/* ---------- step 87: replace clip ---------- */
+.replace-lead {
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+.replace-tip {
+  margin: 12px 0 0;
+  font-size: 11px;
+}
+.replace-item .thumb.sound {
+  background-image: linear-gradient(135deg, #1c3550, #2a5a7c);
+}
+.replace-part {
+  display: grid;
+  gap: 10px;
+}
+.replace-view {
+  width: 100%;
+  max-height: 34vh;
+  background: #000;
+  border-radius: 8px;
+  object-fit: contain;
+}
+.replace-range {
+  position: relative;
+  height: 48px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-3) 0 0 / 100% 100% no-repeat;
+  cursor: pointer;
+  touch-action: none;
+  overflow: hidden;
+}
+.replace-peaks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.replace-window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 3px solid #ffd33d;
+  border-radius: 7px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+  cursor: grab;
+  outline: none;
+}
+.replace-window:focus-visible {
+  border-color: #fff;
+}
+.replace-times {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.replace-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.replace-choices {
+  display: grid;
+  gap: 8px;
+}
+.replace-choice {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  text-align: left;
+  padding: 10px 12px;
+  height: auto;
+}
+.replace-choice span {
+  font-size: 11px;
+  color: var(--text-2);
+}
