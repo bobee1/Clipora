@@ -331,4 +331,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-20 09:34 | f2ec820 | Live check 1: fixes from testing clipora-6ti.pages.dev |
 | 2026-12-20 09:34 | 094f213 | Register: live check 1 |
 | 2026-12-20 10:57 | 685e0d3 | Live check 2: clip dragged to the start of the main track goes first |
+| 2026-12-20 10:57 | b3e1594 | Register: live check 2 |
+| 2026-12-20 11:17 | 6373a2c | Live check 2: rechecks on the live site; legal and firstload fetch through the browser |
 <!-- commits:end -->
