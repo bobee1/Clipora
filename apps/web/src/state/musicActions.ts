@@ -1,7 +1,7 @@
 /** The music library: hearing a track before adding it, and putting it on the timeline with its beats marked. */
-import { addClip, addTrack, createClip, musicBeatTimes, musicById, type Project } from '@clipora/core';
+import { addClip, addTrack, createClip, musicBeatTimes, musicById, type Project, wholeFrames } from '@clipora/core';
 import { createStore, useStore } from './createStore';
-import { bumpMedia, edit, getPlayhead, toast } from './editor';
+import { bumpMedia, edit, editor, getPlayhead, toast } from './editor';
 import { addDerivedMedia } from './actions';
 import { allMedia, getMedia, peaksOf } from '../media/library';
 import { renderMusic } from '../media/music';
@@ -115,7 +115,7 @@ export async function addMusic(id: string, at?: number, place: { trackId?: strin
   const m = getMedia(mediaId ?? undefined);
   const def = musicById(id);
   if (!mediaId || !m || !def) return null;
-  const clip = createClip('audio', { name: def.name, mediaId, duration: m.asset.duration });
+  const clip = createClip('audio', { name: def.name, mediaId, duration: wholeFrames(m.asset.duration, editor.get().project.fps) });
   clip.beats = musicBeatTimes(def);
   edit((p: Project) => {
     const trackId = place.newTrack ? addTrack(p, 'audio').id : place.trackId;

@@ -128,6 +128,10 @@ await wait(250);
 ok(Math.abs((await clip(g.id)).duration - 4) < 1e-6, `Fit to whole loops rounds 4.3 s to 4 loops (${(await clip(g.id)).duration})`);
 
 // ---------- split carries on ----------
+// What the whole clip shows just after the cut, to compare with the right half after the split.
+const fpsP = (await P()).fps;
+const cutAt = Math.round((S + 1.35) * fpsP) / fpsP;
+const whole = [await still(cutAt + 0.01), await still(cutAt + 0.25), await still(cutAt + 0.75)];
 await select(g.id);
 await seek(S + 1.35);
 await blur();
@@ -137,7 +141,7 @@ const parts = (await P()).clips.filter((c) => c.mediaId === gif.id).sort((a, b) 
 const R = parts[1]?.start;
 ok(parts.length === 2 && Math.abs(parts[1].inPoint - (R - parts[0].start)) < 1e-6 && Math.abs(R - S - 1.35) < 0.04, `split at the frame nearest 1.35 s: the right half starts that far into the animation (${parts.map((c) => c.inPoint.toFixed(4)).join(', ')})`);
 const sp = [await still(R + 0.01), await still(R + 0.25), await still(R + 0.75)];
-ok(sp.join() === 'green,blue,red', `and keeps playing where the left half left off (${sp.join(', ')}; starts ${R}, was ${S})`);
+ok(sp.join() === whole.join() && new Set(sp).size > 1, `and keeps playing where the left half left off (${sp.join(', ')}, as before the split; starts ${R}, was ${S})`);
 
 // ---------- WebP and APNG ----------
 const w = await addAt('wave', await end());

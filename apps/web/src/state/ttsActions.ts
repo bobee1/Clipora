@@ -16,8 +16,7 @@ import {
   ttsVoice,
   DEFAULT_TTS_VOICE,
   type Clip,
-  type Project,
-} from '@clipora/core';
+  type Project, wholeFrames } from '@clipora/core';
 import { createStore, useStore } from './createStore';
 import { edit, editor, toast } from './editor';
 import { addDerivedMedia } from './actions';
@@ -248,7 +247,7 @@ export async function makeSpeech(textIds: string[]): Promise<number> {
         const t = clipById(d, m.textId);
         if (!t) continue;
         const old = speechFor(d, t.id);
-        const clip = createClip('audio', { name: `${name}: ${m.text.slice(0, 40)}`, mediaId: m.mediaId, duration: m.duration });
+        const clip = createClip('audio', { name: `${name}: ${m.text.slice(0, 40)}`, mediaId: m.mediaId, duration: wholeFrames(m.duration, d.fps) });
         clip.tts = { text: m.text, voice, speed, from: t.id };
         const at = old ? old.start : t.start;
         const track = old?.trackId;
@@ -257,7 +256,7 @@ export async function makeSpeech(textIds: string[]): Promise<number> {
           d.clips = d.clips.filter((x) => x.id !== old.id);
         }
         addClip(d, clip, { at, trackId: track, toMain: false });
-        if (fit) t.duration = Math.max(0.5, m.duration);
+        if (fit) t.duration = Math.max(0.5, clip.duration);
       }
     }, editor.get().selection);
     toast(made.length === 1 ? `Speech added in ${name}'s voice` : `Speech added for ${made.length} texts in ${name}'s voice`);

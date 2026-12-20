@@ -608,6 +608,12 @@ function Done({
           : `${files.length} ${files.length === 1 ? 'file' : 'files'} · made in ${phase.seconds.toFixed(0)} s`}
       </p>
       {video?.silent && <div className="note">This browser couldn't encode sound, so the video has no audio. Chrome or Edge on a computer can.</div>}
+      {video && video.container === 'mp4' && video.audio === 'Opus' && (
+        <div className="note" data-testid="opus-note">
+          This browser can't make AAC sound, so the MP4's sound is Opus. It plays in browsers, YouTube and most apps, but
+          some players (QuickTime and older phones) may play it without sound. Chrome or Edge on Windows or a Mac make AAC.
+        </div>
+      )}
       <ul className="export-files" aria-label="Exported files">
         {files.map((f) => (
           <li key={f.filename}>

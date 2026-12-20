@@ -1,13 +1,13 @@
 # Clipora status
 
-Updated 2026-12-20 (step 101). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-20 (live check 1). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
 
 Clipora is a browser video editor with CapCut's feature set and layout under its own name and design. **The MVP is
-complete in code** (101 build steps). It is not live anywhere yet: it runs from the repo and from AJ's private preview
-page, and going live on Cloudflare Pages is AJ's step (docs/DEPLOY.md has the steps).
+complete in code** (101 build steps) and **live** at https://clipora-6ti.pages.dev/ (Cloudflare Pages, deployed by AJ
+on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's details before it is promoted.
 
 ## Done
 
@@ -58,15 +58,17 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 ## In progress
 
-- Nothing. Waiting on AJ to deploy to Cloudflare Pages and check it in the browser.
+- Testing the live site and fixing what breaks (AJ, 2026-12-20). Live check 1 fixed text to speech on Cloudflare
+  Pages, clip lengths off by part of a frame, and added an export note when the sound is Opus. Next: the full set of
+  checks against the live address, then AJ's yes for the next CapCut feature, one at a time.
 
 ## Waits on AJ
 
 - **Deploy steps:** AJ asked (2026-12-20 06:09) for step-by-step Cloudflare deployment instructions once the MVP is
   done, to deploy and check it in the browser themselves.
 
-- **Going live:** AJ signs in to Cloudflare and connects the repo (settings in docs/DEPLOY.md). Nothing is signed up or
-  deployed until AJ says so.
+- **Each next feature:** AJ asked (2026-12-20 08:33) to keep adding the CapCut features Clipora still lacks, one at
+  a time, asking before each next step or phase.
 - **The terms and privacy pages (step 99):** drafts until AJ approves the wording and fills in the highlighted parts
   (operator name, web address, contact email, governing law). They should be final before going public.
 - **Phase 3 (accounts, cloud projects, server rendering):** needs a backend and paid services, so it waits on AJ's yes.

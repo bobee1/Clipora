@@ -11,8 +11,7 @@ import {
   type MediaAsset,
   type Project,
   type Ratio,
-  type TextStyle,
-} from '@clipora/core';
+  type TextStyle, wholeFrames } from '@clipora/core';
 
 /**
  * Clipora's built-in templates. Each one is built on the device: numbered stand-in pictures fill the slots, and the
@@ -61,7 +60,7 @@ function sticker(p: Project, id: string, at: number, duration: number, x: number
 
 function music(p: Project, m: MediaAsset | null): void {
   if (!m) return;
-  const c = createClip('audio', { name: m.name, mediaId: m.id, duration: Math.min(m.duration, projectDuration(p)) });
+  const c = createClip('audio', { name: m.name, mediaId: m.id, duration: wholeFrames(Math.min(m.duration, projectDuration(p)), p.fps) });
   c.volume = { value: 0.6 };
   c.fadeOut = 1.2;
   addClip(p, c, { at: 0 });

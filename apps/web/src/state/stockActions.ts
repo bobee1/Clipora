@@ -1,7 +1,7 @@
 /** The library: making a clip the first time it is used, and putting it on the timeline (overlays mixed in, above the video). */
-import { addClip, addTrack, createClip, mediaClipLength, stockById, type Project } from '@clipora/core';
+import { addClip, addTrack, createClip, mediaClipLength, stockById, type Project, wholeFrames } from '@clipora/core';
 import { createStore, useStore } from './createStore';
-import { edit, getPlayhead, toast } from './editor';
+import { edit, editor, getPlayhead, toast } from './editor';
 import { addDerivedMedia } from './actions';
 import { allMedia, getMedia } from '../media/library';
 import { makeStockFile } from '../media/stock';
@@ -70,7 +70,7 @@ export async function addStock(id: string, at?: number, place: StockPlace = {}):
   const mediaId = await stockMedia(id);
   const m = getMedia(mediaId ?? undefined);
   if (!mediaId || !m) return null;
-  const clip = createClip(m.asset.kind === 'image' ? 'image' : 'video', { name: def.name, mediaId, duration: m.asset.kind === 'image' ? def.duration : mediaClipLength(m.asset) });
+  const clip = createClip(m.asset.kind === 'image' ? 'image' : 'video', { name: def.name, mediaId, duration: m.asset.kind === 'image' ? def.duration : wholeFrames(mediaClipLength(m.asset), editor.get().project.fps) });
   const overlay = def.kind === 'overlay';
   if (overlay && def.blend) clip.blend = def.blend;
   const toMain = place.toMain ?? (!overlay && !place.trackId && !place.newOverlay);

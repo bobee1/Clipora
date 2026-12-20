@@ -32,7 +32,8 @@ async function fetchParts(url: string, parts: number): Promise<Uint8Array> {
   const pieces = await Promise.all(
     Array.from({ length: parts }, async (_, i) => {
       const res = await fetch(partUrl(url, i));
-      if (!res.ok) throw new Error(`Could not load part ${i + 1} of the AI engine (${res.status})`);
+      if (!res.ok || /text\/html/i.test(res.headers.get('content-type') ?? ''))
+        throw new Error(`Could not load part ${i + 1} of the AI engine (${res.ok ? 'not found' : res.status})`);
       return new Uint8Array(await res.arrayBuffer());
     }),
   );

@@ -32,6 +32,9 @@ today is in [STATUS.md](STATUS.md).
 | 2026-12-20 05:51 | AJ | Picked Cloudflare Pages as the host to get Clipora ready for (step 95), and asked whether it works on Pages or Workers (both do). |
 | 2026-12-20 06:07 | AJ | Build this record register and STATUS.md, keep both updated with every change and push them with the code; complete development of the MVP. |
 | 2026-12-20 06:09 | AJ | Once the MVP is done, give step-by-step Cloudflare deployment instructions; AJ will deploy and check it in the browser. |
+| 2026-12-20 08:33 | AJ | Deployed Clipora to Cloudflare Pages at clipora-6ti.pages.dev. Keep building the remaining CapCut features one at a time until the clone is complete, asking before each next step or phase. |
+| 2026-12-20 08:34 | AJ | Test Clipora on the live site and fix the issues and bugs. |
+| 2026-12-20 08:40 | AJ | Allowed clipora-6ti.pages.dev in the network settings, so the checks can run against the live site. |
 | 2026-12-20 | Claude | MVP finish line set in STATUS.md: steps 96 to 101 (register and status, crash safety, faster first load, about, privacy and terms drafts, full check, final readiness). The terms include the voice model's banned uses, needed before going public. |
 
 ## Work log
@@ -56,6 +59,7 @@ today is in [STATUS.md](STATUS.md).
 | 2026-12-20 | Step 99: terms, privacy and licences pages (drafts for AJ), voice model use restrictions, links in the app; NOTICE.md completed | legal.mjs 24 checks; 176 older checks pass |
 | 2026-12-20 | Step 100: full check of every step; recording timer fixed for slow devices | 101 test files, 3087 checks pass, 1 miss fixed; record.mjs 35/35 five times, two of them under load |
 | 2026-12-20 | Step 101: final readiness; Cloudflare steps in docs/DEPLOY.md; MVP complete in code | fresh clone build: hostready 11/11, wrangler dry run, 82 checks; Docker image built and run: 113 checks |
+| 2026-12-20 | Live check 1: text to speech fixed on Cloudflare Pages (missing files answered with the app's page), clips from files end on whole frames, Opus note on export | 12 AI tools served as Pages serves them: 399 checks; livefixes.mjs 7 (5 fail on the old live build); 333 more pass |
 
 ## Step register
 

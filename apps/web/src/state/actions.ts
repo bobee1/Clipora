@@ -1,4 +1,4 @@
-import { nextProjectName } from '@clipora/core';
+import { nextProjectName, wholeFrames } from '@clipora/core';
 import { clipLength, prefs } from './prefs';
 import { partFor } from './marks';
 import { coverSceneOf } from '../export/cover';
@@ -271,7 +271,7 @@ export function addMediaToTimeline(mediaId: string, at?: number, trackId?: strin
   const clip = createClip(kind, {
     name: a.name,
     mediaId,
-    duration: part.duration,
+    duration: wholeFrames(part.duration, editor.get().project.fps),
     inPoint: part.inPoint,
   });
   edit((p) => {
@@ -302,12 +302,12 @@ export async function loadSampleProject(): Promise<void> {
     const music = assets.find((a) => a.kind === 'audio');
     edit((p) => {
       for (const a of assets.filter((x) => x.kind !== 'audio')) {
-        addClip(p, createClip(a.kind, { name: a.name, mediaId: a.id, duration: clipLength(a) }), {
+        addClip(p, createClip(a.kind, { name: a.name, mediaId: a.id, duration: wholeFrames(clipLength(a), p.fps) }), {
           at: 1e9,
         });
       }
       if (music) {
-        const c = createClip('audio', { name: music.name, mediaId: music.id, duration: Math.min(music.duration, projectDuration(p)) });
+        const c = createClip('audio', { name: music.name, mediaId: music.id, duration: wholeFrames(Math.min(music.duration, projectDuration(p)), p.fps) });
         c.volume = { value: 0.6 };
         c.fadeOut = 1.5;
         addClip(p, c, { at: 0 });

@@ -91,6 +91,16 @@ function load(id: number, base: string): Promise<TextToAudioPipeline> {
   return tts;
 }
 
+/** True for a voice style file: float numbers, none of them odd, and not a web page (which starts with "<"). */
+export function isVoiceStyle(buf: ArrayBuffer): boolean {
+  if (buf.byteLength < 512 || buf.byteLength % 4) return false;
+  const first = new Uint8Array(buf, 0, 16);
+  if (first[0] === 0x3c || (first[0] === 0xef && first[3] === 0x3c)) return false;
+  const v = new Float32Array(buf);
+  for (let i = 0; i < v.length; i++) if (!Number.isFinite(v[i]!) || Math.abs(v[i]!) > 1e3) return false;
+  return true;
+}
+
 /** A voice's style file: from the models folder beside the app, else from Hugging Face; kept by the browser. */
 async function voiceStyle(voice: string, base: string): Promise<Float32Array> {
   const have = voices.get(voice);
@@ -106,14 +116,17 @@ async function voiceStyle(voice: string, base: string): Promise<Float32Array> {
   }
   for (const url of urls) {
     try {
-      let res = (await cache?.match(url)) ?? null;
-      if (!res) {
-        res = await fetch(url);
-        if (!res.ok) continue;
-        await cache?.put(url, res.clone()).catch(() => {});
+      const kept = (await cache?.match(url)) ?? null;
+      const res = kept ?? (await fetch(url));
+      // A host that answers every missing path with the app's own page (Cloudflare Pages does) sends HTML here:
+      // that is no voice, and an older Clipora may have kept such a page in the cache.
+      const html = /text\/html/i.test(res.headers.get('content-type') ?? '');
+      const buf = res.ok && !html ? await res.arrayBuffer() : null;
+      if (!buf || !isVoiceStyle(buf)) {
+        if (kept) await cache?.delete(url).catch(() => false);
+        continue;
       }
-      const buf = await res.arrayBuffer();
-      if (buf.byteLength < 512 || buf.byteLength % 4) continue;
+      if (!kept) await cache?.put(url, new Response(buf, { headers: { 'content-type': 'application/octet-stream' } })).catch(() => {});
       const style = new Float32Array(buf);
       voices.set(voice, style);
       return style;

@@ -18,7 +18,7 @@ import {
 function withText() {
   const p = createProject();
   addClip(p, createClip('image', { duration: 8 }), { at: 0 });
-  addClip(p, createClip('text', { start: 3.25, duration: 1.5, text: defaultText('Second') }), { at: 3.25 });
+  addClip(p, createClip('text', { start: 3.3, duration: 1.5, text: defaultText('Second') }), { at: 3.3 });
   addClip(p, createClip('text', { duration: 2, text: defaultText('First\nline') }), { at: 0.5 });
   addClip(p, createClip('text', { duration: 1, text: defaultText('   ') }), { at: 6 });
   return p;
@@ -52,8 +52,8 @@ describe('export helpers', () => {
   it('writes captions from text clips in time order', () => {
     const p = withText();
     expect(hasCaptions(p)).toBe(true);
-    expect(captionsSrt(p)).toBe('1\n00:00:00,500 --> 00:00:02,500\nFirst\nline\n\n2\n00:00:03,250 --> 00:00:04,750\nSecond\n');
-    expect(captionsVtt(p)).toContain('00:00:03.250 --> 00:00:04.750\nSecond');
+    expect(captionsSrt(p)).toBe('1\n00:00:00,500 --> 00:00:02,500\nFirst\nline\n\n2\n00:00:03,300 --> 00:00:04,800\nSecond\n');
+    expect(captionsVtt(p)).toContain('00:00:03.300 --> 00:00:04.800\nSecond');
     expect(captionsText(p)).toBe('First line\nSecond\n');
     expect(hasCaptions(createProject())).toBe(false);
   });

@@ -1,7 +1,7 @@
 /** Sound effects: hearing one before adding it, and putting it on the timeline. */
-import { addClip, addTrack, createClip, type Project } from '@clipora/core';
+import { addClip, addTrack, createClip, type Project, wholeFrames } from '@clipora/core';
 import { createStore, useStore } from './createStore';
-import { edit, getPlayhead, toast } from './editor';
+import { edit, editor, getPlayhead, toast } from './editor';
 import { addDerivedMedia } from './actions';
 import { allMedia, getMedia } from '../media/library';
 import { renderSfx, sfxById } from '../media/sfx';
@@ -81,7 +81,7 @@ export async function addSfx(id: string, at?: number, place: { trackId?: string;
   const mediaId = await sfxMedia(id);
   const m = getMedia(mediaId ?? undefined);
   if (!mediaId || !m) return null;
-  const clip = createClip('audio', { name: sfxById(id)!.name, mediaId, duration: m.asset.duration });
+  const clip = createClip('audio', { name: sfxById(id)!.name, mediaId, duration: wholeFrames(m.asset.duration, editor.get().project.fps) });
   edit((p: Project) => {
     const trackId = place.newTrack ? addTrack(p, 'audio').id : place.trackId;
     addClip(p, clip, { at: t, trackId, toMain: false });

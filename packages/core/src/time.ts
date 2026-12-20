@@ -7,6 +7,16 @@ export function toFrame(t: number, fps: number): number {
   return Math.round(t * fps) / fps;
 }
 
+/**
+ * The length a clip of a file gets: cut to its last whole frame, so a 5.02 s video at 30 fps makes a 5 s clip and
+ * cuts after it land on frames. Lengths under one frame are left as they are.
+ */
+export function wholeFrames(d: number, fps: number): number {
+  if (!(fps > 0) || !(d > 0)) return d;
+  const frames = Math.floor(d * fps + 1e-6);
+  return frames >= 1 ? frames / fps : d;
+}
+
 export function frameIndex(t: number, fps: number): number {
   return Math.round(t * fps);
 }

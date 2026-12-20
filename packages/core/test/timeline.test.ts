@@ -172,3 +172,14 @@ describe('snapping', () => {
     expect(snap(8, pts, 0.1)).toEqual({ t: 8 });
   });
 });
+
+describe('clips on whole frames', () => {
+  it('cuts a file length to its last whole frame', async () => {
+    const { wholeFrames } = await import('../src/index');
+    expect(wholeFrames(5.02, 30) * 30).toBeCloseTo(150, 9);
+    expect(wholeFrames(15.04, 30) * 30).toBeCloseTo(451, 9);
+    expect(wholeFrames(5, 30)).toBe(5);
+    expect(wholeFrames(2.5, 24) * 24).toBeCloseTo(60, 9);
+    expect(wholeFrames(0.01, 30)).toBe(0.01);
+  });
+});

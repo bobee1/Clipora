@@ -110,7 +110,7 @@ await page.click('button[aria-label="Add Pop"]');
 await page.waitForFunction((n) => window.__clipora.editor.get().project.clips.length === n + 1, nClips, { timeout: 10000 });
 p = await P();
 const pop = p.clips.find(c => c.name === 'Pop');
-ok(!!pop && pop.kind === 'audio' && Math.abs(pop.start - T) < 0.02 && Math.abs(pop.duration - 0.25) < 0.01, `+ adds it at the playhead at its length (${pop?.start.toFixed(2)} s, ${pop?.duration.toFixed(2)} s)`);
+ok(!!pop && pop.kind === 'audio' && Math.abs(pop.start - T) < 0.02 && Math.abs(pop.duration - 0.25) < 0.04 && Math.abs(pop.duration * p.fps - Math.round(pop.duration * p.fps)) < 1e-6, `+ adds it at the playhead at its length, to the last whole frame (${pop?.start.toFixed(2)} s, ${pop?.duration.toFixed(2)} s)`);
 ok(pop && p.tracks.find(t => t.id === pop.trackId)?.kind === 'audio', 'on an audio track');
 ok((await page.evaluate(() => window.__clipora.editor.get().selection))[0] === pop?.id, 'and selected');
 const asset = await page.evaluate((id) => window.__clipora.mediaAsset(id), pop.mediaId);
