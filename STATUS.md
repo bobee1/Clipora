@@ -1,12 +1,12 @@
 # Clipora status
 
-Updated 2026-12-20 (step 98). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-20 (step 99). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
 
-Clipora is a browser video editor with CapCut's feature set and layout under its own name and design. 98 build steps
-are done; the MVP finish line below has 3 steps left. It is not live anywhere yet: it runs from the repo and from
+Clipora is a browser video editor with CapCut's feature set and layout under its own name and design. 99 build steps
+are done; the MVP finish line below has 2 steps left. It is not live anywhere yet: it runs from the repo and from
 AJ's private preview page.
 
 ## Done
@@ -32,6 +32,9 @@ AJ's private preview page.
   can't run every part; a notice on windows smaller than 900 by 560.
 - **Faster first load (step 98):** the projects screen needs 0.89 MB of scripts instead of 1.87 MB; the editor,
   video reader and file writers load when needed.
+- **Terms, privacy and licences (step 99):** drafts at legal/terms.html and legal/privacy.html, with the voice
+  model's use restrictions; legal/licences.html from NOTICE.md; linked from the projects screen, Settings and the
+  Text to speech tab.
 - **Ready to deploy:** Docker image with nginx (step "server-ready", 2026-12-18) and Cloudflare Pages or Workers
   (step 95): no file over 25 MiB, caching rules in `_headers`, `wrangler.jsonc`, settings in docs/DEPLOY.md.
 
@@ -45,15 +48,15 @@ These are the steps between today and that, in order:
 | 96 | Record register and this status file, kept updated with every push | done |
 | 97 | Crash safety: a recovery screen instead of a blank page, and clear notices for browsers or screens that can't run Clipora | done |
 | 98 | Faster first load: the editor opens without downloading every tool up front | done |
-| 99 | About, privacy and terms pages (drafts for AJ to review), with the model licences, including the voice model's banned uses | next |
-| 100 | Full check of every step's end-to-end checks together, fixing anything broken | to do |
+| 99 | About, privacy and terms pages (drafts for AJ to review), with the model licences, including the voice model's banned uses | done |
+| 100 | Full check of every step's end-to-end checks together, fixing anything broken | next |
 | 101 | Final readiness: build checks for Cloudflare and Docker, this file marked MVP complete | to do |
 
 After step 101 the MVP is complete in code. Putting it live is AJ's step (see below).
 
 ## In progress
 
-- Step 99, about, privacy and terms pages.
+- Step 100, full check of every step.
 
 ## Waits on AJ
 
@@ -62,7 +65,8 @@ After step 101 the MVP is complete in code. Putting it live is AJ's step (see be
 
 - **Going live:** AJ signs in to Cloudflare and connects the repo (settings in docs/DEPLOY.md). Nothing is signed up or
   deployed until AJ says so.
-- **The terms pages (step 99):** drafts until AJ approves the wording; they should be in place before going public.
+- **The terms and privacy pages (step 99):** drafts until AJ approves the wording and fills in the highlighted parts
+  (operator name, web address, contact email, governing law). They should be final before going public.
 - **Phase 3 (accounts, cloud projects, server rendering):** needs a backend and paid services, so it waits on AJ's yes.
 - **A domain:** optional, AJ's to buy if wanted; the free `*.pages.dev` address works without one.
 
@@ -73,7 +77,8 @@ After step 101 the MVP is complete in code. Putting it live is AJ's step (see be
   page. They load models from Hugging Face unless the models are placed on the server or in storage.
 - Export needs WebCodecs (current Chrome, Edge, Opera). Safari and Firefox haven't been checked.
 - The Docker image hasn't been test-built here (Docker Hub refused this environment with 429).
-- The text to speech model (Supertonic, OpenRAIL-M) requires its banned-use list in Clipora's terms before public use.
+- The text to speech model's use restrictions are in the draft terms (step 99); the terms need AJ's approval before
+  going public.
 
 ## Later (after the MVP)
 

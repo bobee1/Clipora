@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { LEGAL } from './LegalLinks';
 import { TTS_SPEED_MAX, TTS_SPEED_MIN, TTS_VOICES, clipSpeechText, hasWords, speakableTexts, speechFor, speechStale, ttsVoice, type Clip } from '@clipora/core';
 import { editor, useEditor } from '../state/editor';
 import { makeSpeech, previewVoice, setTtsPrefs, speechTargets, stopSpeech, stopVoicePreview, useTtsJob, useTtsPrefs } from '../state/ttsActions';
@@ -107,6 +108,13 @@ export function TtsSection({ c }: { c: Clip }) {
               : `Reads the text aloud in ${ttsVoice(voice).name}'s voice and puts the speech on an audio track under it.`}
       </p>
       <p className="kf-hint tts-note">The voices run in your browser. The voice model downloads once (about 260 MB) and is kept for next time.</p>
+      <p className="kf-hint tts-note" data-testid="tts-terms">
+        When you share speech made with these voices, say it is machine generated. The voice model's{' '}
+        <a href={LEGAL.voices} target="_blank" rel="noopener">
+          use rules
+        </a>{' '}
+        apply.
+      </p>
     </div>
   );
 }

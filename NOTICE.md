@@ -72,3 +72,33 @@ The files are shipped unchanged.
 - Licence: OpenRAIL-M, https://huggingface.co/Supertone/supertonic/blob/main/LICENSE
 
 OpenRAIL-M allows use, including commercial use, but forbids a list of harmful uses and asks that anyone who passes the model on, or offers it as a service, includes the same use restrictions in their own terms. Clipora's terms of use must include them before the app is offered to the public.
+
+## React
+
+- Packages: `react`, `react-dom` and `scheduler`
+- Used for: the editor's screens
+- Copyright (c) Facebook, Inc. and its affiliates
+- Licence: MIT License, https://github.com/facebook/react/blob/main/LICENSE
+
+## Mediabunny
+
+- Package: `mediabunny`
+- Used for: reading video files frame by frame and copying sound out of a video
+- Copyright Vanilagy
+- Licence: Mozilla Public License 2.0, https://www.mozilla.org/MPL/2.0/
+
+The files are shipped unchanged. Their source code is at https://github.com/Vanilagy/mediabunny
+
+## mp4-muxer and webm-muxer
+
+- Packages: `mp4-muxer` and `webm-muxer`
+- Used for: writing exported MP4 and WebM files
+- Copyright (c) 2023 Vanilagy (mp4-muxer) and Copyright (c) 2022 Vanilagy (webm-muxer)
+- Licence: MIT License, https://github.com/Vanilagy/mp4-muxer/blob/main/LICENSE and https://github.com/Vanilagy/webm-muxer/blob/main/LICENSE
+
+## Fonts
+
+- Packages: `@fontsource/*` for Anton, Archivo Black, Bebas Neue, Caveat, Dancing Script, Inter, JetBrains Mono, Montserrat, Oswald, Pacifico, Permanent Marker, Playfair Display and Poppins
+- Used for: the text tools' fonts and the editor's own text
+- Copyright their project authors, as given in each font's licence file
+- Licence: SIL Open Font License 1.1, https://openfontlicense.org (Permanent Marker: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0)

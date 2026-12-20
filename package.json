@@ -12,7 +12,8 @@
     "test": "npm test -w @clipora/core",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "models": "node scripts/fetch-models.mjs",
-    "register": "node scripts/register.mjs"
+    "register": "node scripts/register.mjs",
+    "licences": "node scripts/licences.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.3",

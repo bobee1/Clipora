@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Licences · Clipora</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="legal.css" />
+</head>
+<body>
+<main>
+<header><a href="../">Clipora</a></header>
+<nav><a href="terms.html">Terms of use</a><a href="privacy.html">Privacy</a><a href="licences.html">Licences</a></nav>
+<h1>Licences</h1>
+<p class="updated">The open-source parts and AI models Clipora uses, with their notices. Made from Clipora's NOTICE.md.</p>
+<p>Clipora bundles these open-source parts with the app. Their licences ask that the notice travels with the software.</p>
+<h2>MediaPipe Selfie Segmentation</h2>
+<ul>
+<li>Package: <code>@mediapipe/selfie_segmentation</code> (script, WebAssembly files and the selfie segmentation models)</li>
+<li>Used for: remove background, which runs on the user's device</li>
+<li>Copyright Google LLC</li>
+<li>Licence: Apache License 2.0, <a href="https://www.apache.org/licenses/LICENSE-2.0">https://www.apache.org/licenses/LICENSE-2.0</a></li>
+</ul>
+<p>The files are shipped unchanged.</p>
+<h2>MediaPipe Face Mesh</h2>
+<ul>
+<li>Package: <code>@mediapipe/face_mesh</code> (script, WebAssembly files and the face mesh model)</li>
+<li>Used for: finding faces for retouch, which runs on the user's device</li>
+<li>Copyright Google LLC</li>
+<li>Licence: Apache License 2.0, <a href="https://www.apache.org/licenses/LICENSE-2.0">https://www.apache.org/licenses/LICENSE-2.0</a></li>
+</ul>
+<p>The files are shipped unchanged.</p>
+<h2>Transformers.js</h2>
+<ul>
+<li>Package: <code>@huggingface/transformers</code></li>
+<li>Used for: auto captions, translation, text to speech and smart cutout, running the speech, translation, voice and object models on the user's device</li>
+<li>Copyright Hugging Face, Inc.</li>
+<li>Licence: Apache License 2.0, <a href="https://www.apache.org/licenses/LICENSE-2.0">https://www.apache.org/licenses/LICENSE-2.0</a></li>
+</ul>
+<h2>ONNX Runtime Web</h2>
+<ul>
+<li>Package: <code>onnxruntime-web</code> (script and WebAssembly files), brought in by Transformers.js</li>
+<li>Used for: running the speech model, the vocal separation model and the smart cutout model</li>
+<li>Copyright Microsoft Corporation</li>
+<li>Licence: MIT License, <a href="https://github.com/microsoft/onnxruntime/blob/main/LICENSE">https://github.com/microsoft/onnxruntime/blob/main/LICENSE</a></li>
+</ul>
+<p>The files are shipped unchanged.</p>
+<h2>Whisper model (downloaded when used; a server deploy may place it in /models)</h2>
+<ul>
+<li>Model: <code>onnx-community/whisper-base_timestamped</code>, an ONNX export of OpenAI's Whisper base</li>
+<li>Used for: turning speech into timed words for auto captions; the files are fetched from huggingface.co the first time auto captions run</li>
+<li>Copyright OpenAI</li>
+<li>Licence: MIT License, <a href="https://github.com/openai/whisper/blob/main/LICENSE">https://github.com/openai/whisper/blob/main/LICENSE</a></li>
+</ul>
+<h2>Opus-MT translation models (downloaded when used; a server deploy may place it in /models)</h2>
+<ul>
+<li>Models: <code>Xenova/opus-mt-&lt;from&gt;-&lt;to&gt;</code>, ONNX exports of the Helsinki-NLP Opus-MT models, one for each pair of languages</li>
+<li>Used for: translating captions; the files for a pair are fetched from huggingface.co the first time that pair is used</li>
+<li>Copyright Language Technology Research Group at the University of Helsinki (Jörg Tiedemann and the OPUS-MT project)</li>
+<li>Licence: CC-BY 4.0 or Apache License 2.0, depending on the pair, as given on each model's page under <a href="https://huggingface.co/Helsinki-NLP">https://huggingface.co/Helsinki-NLP</a></li>
+</ul>
+<h2>Spleeter two-stem model (downloaded when used; a server deploy may place it in /models)</h2>
+<ul>
+<li>Model: <code>csukuangfj/sherpa-onnx-spleeter-2stems-int8</code>, an int8 ONNX export of Deezer's Spleeter 2-stems model (voice and accompaniment), made for the sherpa-onnx project</li>
+<li>Used for: vocal isolation; the two files are fetched from huggingface.co the first time vocal isolation runs, and kept in the browser's cache</li>
+<li>Copyright Deezer (Spleeter); export by the sherpa-onnx project (k2-fsa)</li>
+<li>Licence: Spleeter is under the MIT License, <a href="https://github.com/deezer/spleeter/blob/master/LICENSE">https://github.com/deezer/spleeter/blob/master/LICENSE</a>; sherpa-onnx is under the Apache License 2.0, <a href="https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE">https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE</a></li>
+</ul>
+<h2>SlimSAM object model (downloaded when used; a server deploy may place it in /models)</h2>
+<ul>
+<li>Model: <code>Xenova/slimsam-77-uniform</code>, an ONNX export of SlimSAM (a pruned Segment Anything model) for Transformers.js</li>
+<li>Used for: smart cutout, finding the object under a click; the files are fetched from huggingface.co the first time smart cutout runs, and kept in the browser's cache</li>
+<li>Copyright Zigeng Chen, Gongfan Fang, Xinyin Ma and Xinchao Wang (SlimSAM), built on Meta's Segment Anything; ONNX export by Xenova (Hugging Face)</li>
+<li>Licence: Apache License 2.0, as given on the model's page (<a href="https://huggingface.co/Xenova/slimsam-77-uniform">https://huggingface.co/Xenova/slimsam-77-uniform</a>) and for SlimSAM (<a href="https://github.com/czg1225/SlimSAM">https://github.com/czg1225/SlimSAM</a>) and Segment Anything (<a href="https://github.com/facebookresearch/segment-anything">https://github.com/facebookresearch/segment-anything</a>)</li>
+</ul>
+<h2>Supertonic voice model (downloaded when used; a server deploy may place it in /models)</h2>
+<ul>
+<li>Model: <code>onnx-community/Supertonic-TTS-ONNX</code>, an ONNX export of Supertone's Supertonic, with its ten voice style files</li>
+<li>Used for: text to speech; the files are fetched from huggingface.co the first time a voice is used</li>
+<li>Copyright (c) 2025 Supertone Inc.</li>
+<li>Licence: OpenRAIL-M, <a href="https://huggingface.co/Supertone/supertonic/blob/main/LICENSE">https://huggingface.co/Supertone/supertonic/blob/main/LICENSE</a></li>
+</ul>
+<p>OpenRAIL-M allows use, including commercial use, but forbids a list of harmful uses and asks that anyone who passes the model on, or offers it as a service, includes the same use restrictions in their own terms. Clipora's terms of use must include them before the app is offered to the public.</p>
+<h2>React</h2>
+<ul>
+<li>Packages: <code>react</code>, <code>react-dom</code> and <code>scheduler</code></li>
+<li>Used for: the editor's screens</li>
+<li>Copyright (c) Facebook, Inc. and its affiliates</li>
+<li>Licence: MIT License, <a href="https://github.com/facebook/react/blob/main/LICENSE">https://github.com/facebook/react/blob/main/LICENSE</a></li>
+</ul>
+<h2>Mediabunny</h2>
+<ul>
+<li>Package: <code>mediabunny</code></li>
+<li>Used for: reading video files frame by frame and copying sound out of a video</li>
+<li>Copyright Vanilagy</li>
+<li>Licence: Mozilla Public License 2.0, <a href="https://www.mozilla.org/MPL/2.0/">https://www.mozilla.org/MPL/2.0/</a></li>
+</ul>
+<p>The files are shipped unchanged. Their source code is at <a href="https://github.com/Vanilagy/mediabunny">https://github.com/Vanilagy/mediabunny</a></p>
+<h2>mp4-muxer and webm-muxer</h2>
+<ul>
+<li>Packages: <code>mp4-muxer</code> and <code>webm-muxer</code></li>
+<li>Used for: writing exported MP4 and WebM files</li>
+<li>Copyright (c) 2023 Vanilagy (mp4-muxer) and Copyright (c) 2022 Vanilagy (webm-muxer)</li>
+<li>Licence: MIT License, <a href="https://github.com/Vanilagy/mp4-muxer/blob/main/LICENSE">https://github.com/Vanilagy/mp4-muxer/blob/main/LICENSE</a> and <a href="https://github.com/Vanilagy/webm-muxer/blob/main/LICENSE">https://github.com/Vanilagy/webm-muxer/blob/main/LICENSE</a></li>
+</ul>
+<h2>Fonts</h2>
+<ul>
+<li>Packages: <code>@fontsource/*</code> for Anton, Archivo Black, Bebas Neue, Caveat, Dancing Script, Inter, JetBrains Mono, Montserrat, Oswald, Pacifico, Permanent Marker, Playfair Display and Poppins</li>
+<li>Used for: the text tools' fonts and the editor's own text</li>
+<li>Copyright their project authors, as given in each font's licence file</li>
+<li>Licence: SIL Open Font License 1.1, <a href="https://openfontlicense.org">https://openfontlicense.org</a> (Permanent Marker: Apache License 2.0, <a href="https://www.apache.org/licenses/LICENSE-2.0">https://www.apache.org/licenses/LICENSE-2.0</a>)</li>
+</ul>
+</main>
+</body>
+</html>

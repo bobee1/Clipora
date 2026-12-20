@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { preloadEditor } from './lazyEditor';
 import { BrowserNotice } from './Safety';
+import { LegalLinks } from './LegalLinks';
 import { RATIOS, type Ratio } from '@clipora/core';
 import { app, loadSampleProject, newProject } from '../state/actions';
 import { Logo, IconPackage, IconSparkle, IconUpload } from './icons';
@@ -122,6 +123,10 @@ export function Home() {
 
         <ProjectsSection key={version} />
       </main>
+      <footer className="home-legal" data-testid="home-legal">
+        <span>Your media stays on this device.</span>
+        <LegalLinks build />
+      </footer>
     </div>
   );
 }

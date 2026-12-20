@@ -1,0 +1,16 @@
+:root { color-scheme: dark; }
+body { margin: 0; background: #0c0d10; color: #ecedf0; font: 15px/1.6 Inter, system-ui, -apple-system, Segoe UI, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 24px 64px; }
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+header a { color: #ecedf0; text-decoration: none; font-weight: 700; font-size: 18px; }
+nav { display: flex; gap: 16px; font-size: 14px; margin-bottom: 24px; }
+nav a, main a { color: #ff7a93; }
+h1 { font-size: 28px; margin: 8px 0 4px; }
+h2 { font-size: 19px; margin: 28px 0 8px; }
+.updated { color: #a6a8b0; font-size: 13px; margin: 0 0 16px; }
+.draft { background: rgba(255, 176, 32, 0.12); border: 1px solid rgba(255, 176, 32, 0.4); border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+.fill { background: rgba(255, 176, 32, 0.22); border-radius: 4px; padding: 0 4px; }
+ol.restrictions li { margin-bottom: 6px; }
+blockquote { margin: 12px 0; padding: 8px 16px; border-left: 3px solid #25262c; color: #c9cbd2; background: #16171b; border-radius: 0 6px 6px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #25262c; vertical-align: top; }

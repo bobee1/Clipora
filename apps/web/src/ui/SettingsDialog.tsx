@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LegalLinks } from './LegalLinks';
 import { EDIT_PREF_DEFAULTS, EDIT_PREF_LIMITS, type EditPrefs } from '@clipora/core';
 import { createStore, useStore } from '../state/createStore';
 import { resetPrefs, setPref, usePrefs } from '../state/prefs';
@@ -168,6 +169,11 @@ export function SettingsDialog() {
           <section className="pref-section" aria-label="Storage">
             <h4>Storage</h4>
             <StorageRow />
+          </section>
+          <section className="pref-section" aria-label="About">
+            <h4>About Clipora</h4>
+            <p className="pref-note">Clipora runs in this browser; your media and projects stay on this device.</p>
+            <LegalLinks build />
           </section>
           <div className="modal-actions">
             <button className="btn" onClick={resetPrefs} disabled={!changed}>

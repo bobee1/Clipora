@@ -27,8 +27,12 @@ const t0 = Date.now();
 await page.goto(URL, { waitUntil: 'domcontentloaded' });
 await page.waitForSelector('text=Open a sample project');
 const homeMs = Date.now() - t0;
-const atHome = loaded.filter((l) => l.at <= Date.now()).map((l) => l.name);
-const homeBytes = sum();
+// The editor screen may already be on its way (it is fetched as soon as the browser is idle), so it doesn't count
+// toward what the projects screen needs; index.html must not ask for it up front.
+const atHome = loaded.map((l) => l.name);
+const homeBytes = loaded.filter((l) => !/^Editor-/.test(l.name)).reduce((n, l) => n + l.bytes, 0);
+const html = await (await fetch(URL)).text();
+ok(!/Editor-[^"]+\.js/.test(html) && !/mediabunny-/.test(html), 'the page itself asks only for the core scripts, not the editor or the video reader');
 console.log(`projects screen after ${homeMs} ms with ${atHome.length} scripts, ${(homeBytes / 1048576).toFixed(2)} MB: ${atHome.join(', ')}`);
 ok(!atHome.some((n) => /^mediabunny-/.test(n)), 'the video file reader is not part of the first download');
 ok(!atHome.some((n) => /^(mp4|webm)-muxer-/.test(n)), 'the file writers are not part of the first download');
