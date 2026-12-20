@@ -156,6 +156,7 @@ Generated from git: every commit that built a step.
 | 95 | ready for Cloudflare Pages and Workers | 2026-12-20 06:01 | fd39fe2 |
 | 96 | record register and STATUS.md | 2026-12-20 06:09 | 5bb3f8c |
 | 97 | crash safety | 2026-12-20 06:21 | 070125a |
+| 98 | faster first load | 2026-12-20 06:40 | 818a9d4 |
 <!-- steps:end -->
 
 ## Commit log
@@ -306,4 +307,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-20 06:09 | 5bb3f8c | Step 96: record register and STATUS.md |
 | 2026-12-20 06:09 | f44497c | Register: step 96 |
 | 2026-12-20 06:21 | 070125a | Step 97: crash safety |
+| 2026-12-20 06:21 | faf6573 | Register: step 97 |
+| 2026-12-20 06:40 | 818a9d4 | Step 98: faster first load |
 <!-- commits:end -->
