@@ -224,5 +224,81 @@ await E.locator('[data-testid=erase-clear]').click();
 await page.waitForFunction((id) => { const c = window.__clipora.editor.get().project.clips.find((x) => x.id === id); return c && !c.processed && !c.erase; }, vid.id, { timeout: 60000 });
 ok(isRed(await px(1, 0.5, 0.5)), 'Remove all puts the video back as it was');
 
+// 6. A moving object: the square slides across the video, and with Moving object on the marks follow it.
+const redAcross = async (t) => {
+  const pts = Array.from({ length: 80 }, (_, i) => [(i + 0.5) / 80, 0.5]);
+  const row = await at(t, pts);
+  const reds = row.map((p, i) => (isRed(p) ? (i + 0.5) / 80 : null)).filter((x) => x !== null);
+  return reds.length ? { n: reds.length, mid: reds.reduce((a, b) => a + b, 0) / reds.length } : { n: 0, mid: null };
+};
+await page.evaluate((id) => { const ed = window.__clipora.editor; const p = structuredClone(ed.get().project); p.clips = p.clips.filter((x) => x.id !== id); ed.set({ project: p }); }, vid.id);
+await (await importFile('square2.png', 'image/png', pic)).evaluate((b) => b.click());
+await wait(800);
+const slide = (await P()).clips.find((x) => x.kind === 'image');
+await page.evaluate((id) => { const ed = window.__clipora.editor; const p = structuredClone(ed.get().project); const c = p.clips.find((x) => x.id === id); c.duration = 2; c.panZoom = { from: { x: 0.3, y: 0.5, zoom: 1.6 }, to: { x: 0.7, y: 0.5, zoom: 1.6 }, ease: 'steady' }; ed.set({ project: p }); }, slide.id);
+await wait(400);
+await page.evaluate(() => window.__clipora.editor.set({ selection: [] }));
+await page.click('button:has-text("Export")');
+await page.click('.modal .seg button:has-text("720p")');
+await page.click('.modal .btn.primary:has-text("Export")');
+await page.waitForSelector('.modal video.export-preview', { timeout: 400000 });
+const b64m = await page.evaluate(async () => {
+  const v = document.querySelector('.modal video');
+  const buf = new Uint8Array(await (await fetch(v.src)).arrayBuffer());
+  let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(s);
+});
+await page.click('.modal button[aria-label="Close"]');
+await page.evaluate((id) => { const ed = window.__clipora.editor; const p = structuredClone(ed.get().project); p.clips = p.clips.filter((x) => x.id !== id); ed.set({ project: p }); }, slide.id);
+await (await importFile('moving.mp4', 'video/mp4', Buffer.from(b64m, 'base64'))).evaluate((b) => b.click());
+await wait(1000);
+const mv = (await P()).clips.find((x) => x.kind === 'video');
+const r0 = await redAcross(0.1), r1 = await redAcross(1.0), r2 = await redAcross(1.9);
+ok(r0.n > 5 && r2.n > 5 && r0.mid - r2.mid > 0.3, `in the video the square slides across (middle at ${r0.mid?.toFixed(2)}, ${r1.mid?.toFixed(2)}, ${r2.mid?.toFixed(2)})`);
+await page.evaluate(() => window.__clipora.seek(0.1));
+await wait(400);
+await select(mv.id);
+await E.waitFor();
+ok((await E.locator('[data-testid=erase-follow]').getAttribute('aria-checked')) === 'false', 'videos have a Moving object switch, off');
+await E.locator('[data-testid=erase-follow]').click();
+await wait(300);
+ok((await clip(mv.id)).erase?.follow === true, 'turning it on marks the clip to follow');
+// The square is 160 x 160 in a 1280 x 720 photo seen at 1.6 times: 0.2 by 0.36 of the frame. Brush over all of it,
+// corners included, in three strokes.
+await size(0.25);
+for (const y of [0.38, 0.5, 0.62]) await paint([r0.mid - 0.09, y], [r0.mid + 0.09, y], 6);
+c = await clip(mv.id);
+ok(c.erase.strokes.length === 3 && Math.abs(c.erase.at - 0.1) < 0.05 && !c.erase.path, `the mark is kept with the frame it was drawn on (${c.erase.at})`);
+const t2 = Date.now();
+await E.locator('[data-testid=erase-run]').click();
+await page.waitForFunction((id) => { const c = window.__clipora.editor.get().project.clips.find((x) => x.id === id); return c?.processed?.erase?.path; }, mv.id, { timeout: 400000 });
+await wait(800);
+c = await clip(mv.id);
+const path = c.erase.path;
+const n = path.length / 4;
+const dxEnd = path[4 * (n - 1) + 1];
+ok(n > 25 && dxEnd < -0.3, `Clipora followed the square (${n} places, it moved ${(dxEnd * 100).toFixed(0)}% across; ${((Date.now() - t2) / 1000).toFixed(1)} s in all)`);
+const q0 = await redAcross(0.1), q1 = await redAcross(1.0), q2 = await redAcross(1.9);
+ok(q0.n === 0 && q1.n === 0 && q2.n === 0, `the moving square is gone at the start, middle and end (${q0.n}, ${q1.n}, ${q2.n} red points left)`);
+if (q0.n || q1.n || q2.n) {
+  for (const t of [0.1, 1.0, 1.9]) {
+    await page.evaluate((t) => window.__clipora.seek(t), t);
+    await wait(700);
+    await page.locator('.player-frame').screenshot({ path: `${out}erase-moving-${t}.png` });
+  }
+  console.log('INFO path', JSON.stringify(path.slice(0, 24)), 'red at', JSON.stringify(q0));
+}
+await page.evaluate(() => window.__clipora.seek(1.0));
+await wait(600);
+const shown = await page.evaluate(() => {
+  const cv = document.querySelector('.cv-erase-marks');
+  return !!cv;
+});
+ok(shown, 'the brush layer is on the video while the tab is open');
+await E.locator('[data-testid=erase-follow]').click();
+await wait(300);
+c = await clip(mv.id);
+ok(!c.erase.follow && !c.erase.path && (await E.locator('[data-testid=erase-run]').isEnabled()), 'turning it off drops the path, and Remove can make the copy again for one spot');
+
 ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 await browser.close();

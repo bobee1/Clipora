@@ -375,7 +375,7 @@ export function CanvasOverlay({ width }: { width: number }) {
         >
           {tracking && <TrackBoxView clipId={sel.id} k={k} w={box.w} h={box.h} rotation={box.rotation} />}
           {objectPicking && <ObjectPickView c={sel} t={t} k={k} w={box.w} h={box.h} rotation={box.rotation} />}
-          {erasing && <EraseBrushView c={sel} k={k} w={box.w} h={box.h} rotation={box.rotation} />}
+          {erasing && <EraseBrushView c={sel} t={t} k={k} w={box.w} h={box.h} rotation={box.rotation} />}
           {!locked && !mask && !tracking && !objectPicking && !erasing && (
             <>
               {handle('nw', (e) => startScale(e, sel), 'Resize')}

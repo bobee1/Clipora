@@ -86,3 +86,64 @@ describe('AI remove marks', () => {
     expect(processedUpToDate(v)).toBe(true);
   });
 });
+
+import { eraseBox, eraseMotionAt, erasePath, moveMask, needsFollowing, setEraseFollow } from '../src/index';
+
+describe('AI remove following a moving object', () => {
+  it('turns follow on for video, and new marks need following again', () => {
+    const p = createClip('image', { duration: 2 });
+    expect(setEraseFollow(p, true)).toBe(false);
+    const v = createClip('video', { duration: 4 });
+    addEraseStroke(v, { pts: [0.5, 0.5], size: 0.1 }, 1.25);
+    expect(v.erase?.at).toBe(1.25);
+    expect(setEraseFollow(v, true)).toBe(true);
+    expect(needsFollowing(v.erase)).toBe(true);
+    v.erase!.path = erasePath([{ t: 2, dx: 0.2, dy: 0, s: 1 }, { t: 1, dx: 0, dy: 0, s: 1 }]);
+    expect(v.erase!.path).toEqual([1, 0, 0, 1, 2, 0.2, 0, 1]);
+    expect(needsFollowing(v.erase)).toBe(false);
+    const before = eraseKey(v.erase);
+    addEraseStroke(v, { pts: [0.6, 0.5], size: 0.1 }, 1.5);
+    expect(v.erase!.follow).toBe(true);
+    expect(v.erase!.path).toBeUndefined();
+    expect(v.erase!.at).toBe(1.5);
+    expect(eraseKey(v.erase)).not.toBe(before);
+  });
+
+  it('finds where the marks are between followed times', () => {
+    const e = { strokes: [{ pts: [0.5, 0.5], size: 0.1 }], follow: true as const, path: erasePath([{ t: 1, dx: 0, dy: 0, s: 1 }, { t: 3, dx: 0.4, dy: -0.2, s: 2 }]) };
+    expect(eraseMotionAt(e, 0)).toEqual({ dx: 0, dy: 0, s: 1 });
+    const m = eraseMotionAt(e, 2);
+    expect(m.dx).toBeCloseTo(0.2);
+    expect(m.dy).toBeCloseTo(-0.1);
+    expect(m.s).toBeCloseTo(1.5);
+    expect(eraseMotionAt(e, 9).dx).toBeCloseTo(0.4);
+    expect(eraseMotionAt({ ...e, follow: undefined }, 2)).toEqual({ dx: 0, dy: 0, s: 1 });
+  });
+
+  it('moves and scales the mask with the object', () => {
+    const e = { strokes: [{ pts: [0.25, 0.5], size: 0.2 }] };
+    const base = eraseMask(e, 100, 100);
+    const box = eraseBox(e, 100, 100)!;
+    expect(box.cx).toBeCloseTo(0.25, 1);
+    const moved = moveMask(base, 100, 100, { x: box.cx * 100, y: box.cy * 100 }, { dx: 0.5, dy: 0, s: 1 });
+    expect(moved[50 * 100 + 25]).toBe(0);
+    expect(moved[50 * 100 + 75]).toBe(255);
+    expect(moved[50 * 100 + 87]).toBe(0);
+    const big = moveMask(base, 100, 100, { x: box.cx * 100, y: box.cy * 100 }, { dx: 0.5, dy: 0, s: 2 });
+    expect(big[50 * 100 + 92]).toBe(255);
+    expect(big[50 * 100 + 97]).toBe(0);
+    expect(moveMask(base, 100, 100, { x: 25, y: 50 }, { dx: 0, dy: 0, s: 1 })).toBe(base);
+  });
+
+  it('moves the marks so far onto the object when a stroke is added on another frame', () => {
+    const v = createClip('video', { duration: 4 });
+    addEraseStroke(v, { pts: [0.2, 0.5], size: 0.1 }, 1);
+    setEraseFollow(v, true);
+    v.erase!.path = erasePath([{ t: 1, dx: 0, dy: 0, s: 1 }, { t: 2, dx: 0.3, dy: 0.1, s: 1 }]);
+    addEraseStroke(v, { pts: [0.6, 0.6], size: 0.1 }, 2);
+    expect(v.erase!.strokes[0]!.pts[0]).toBeCloseTo(0.5, 3);
+    expect(v.erase!.strokes[0]!.pts[1]).toBeCloseTo(0.6, 3);
+    expect(v.erase!.at).toBe(2);
+    expect(v.erase!.path).toBeUndefined();
+  });
+});

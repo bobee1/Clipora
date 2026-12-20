@@ -3,7 +3,7 @@
  * file that the clip then plays like any other. The copy covers the same stretch of time as the original part, so
  * the clip's timing, sound, keyframes and everything else stay as they were.
  */
-import { applyGain, blockFlow, deflickerGains, eraseOf, type ClipErase, denoiseFrame, enhanceFrame, frameLuma, framePair, grayFromRgba, qualityOn, type ClipMotionBlur, type ClipQuality, type FlowField, type Gray, type SmoothMode } from '@clipora/core';
+import { applyGain, blockFlow, deflickerGains, eraseBox, eraseMotionAt, eraseOf, moveMask, type ClipErase, denoiseFrame, enhanceFrame, frameLuma, framePair, grayFromRgba, qualityOn, type ClipMotionBlur, type ClipQuality, type FlowField, type Gray, type SmoothMode } from '@clipora/core';
 import { canExport, Cancelled, encodeMp4, seekExact } from '../export/encode';
 import { getMedia, SAMPLE_RATE } from './library';
 import { closeVideo, openVideo } from './derive';
@@ -207,7 +207,13 @@ export async function processVideo(
     const pixels = async (k: number) => (await rd.frame(k)).pic.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h).data;
     // AI remove: the marks drawn once at the copy's size, then filled on every source frame.
     const erase = o.erase && eraseOf({ erase: o.erase }) ? o.erase : null;
-    const eraseMask = erase ? eraseMaskAt(erase, w, h) : null;
+    // A followed object: the drawn marks, grown a little more for the object's changing outline, moved to where the
+    // object is in each frame.
+    const following = !!erase?.follow && !!erase.path?.length;
+    const eraseMask = erase ? eraseMaskAt(erase, w, h, following ? 0.035 : 0) : null;
+    const eraseMid = erase ? eraseBox(erase) : null;
+    const maskFor = (k: number): Uint8Array =>
+      following && eraseMid ? moveMask(eraseMask!, w, h, { x: eraseMid.cx * w, y: eraseMid.cy * h }, eraseMotionAt(erase, k / srcFps)) : eraseMask!;
     const reuse: EraseReuse = { reused: 0 };
     const clean = async (k: number): Promise<OffscreenCanvas> => {
       const f = await rd.frame(k);
@@ -227,7 +233,7 @@ export async function processVideo(
       }
       if (erase) {
         if (isCancelled?.()) throw new Cancelled();
-        c = await erasePicture(c, w, h, erase, eraseMask!, o.onEraseLabel, reuse);
+        c = await erasePicture(c, w, h, erase, maskFor(k), o.onEraseLabel, reuse);
       }
       cleaned.set(k, c);
       for (const key of cleaned.keys()) if (key < k - 1) cleaned.delete(key);

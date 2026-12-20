@@ -178,6 +178,55 @@ export function trackNext(st: TrackState, img: Gray, o: TrackOptions = {}): Trac
   return { cx: bx, cy: by, s, score: best };
 }
 
+/**
+ * Nudges the box to where it best matches the first frame's picture, within a small reach. Following an object over
+ * many frames can creep a little (the matched picture changes with it); this pulls the box back onto the object as
+ * it first looked, when that matches better. Used where the object keeps its shape, such as marks to remove.
+ */
+export function anchorToFirst(st: TrackState, img: Gray, reachShare = 0.12): TrackStep {
+  const { g, box } = st;
+  const w = box.w * st.s;
+  const h = box.h * st.s;
+  const buf = new Float32Array(g * g);
+  const score = (x: number, y: number) => dot(patch(img, x, y, w, h, g, buf), st.first);
+  const reach = Math.max(2, Math.max(w, h) * reachShare);
+  let bx = box.cx;
+  let by = box.cy;
+  const here = score(bx, by);
+  let best = here;
+  let step = Math.max(0.5, reach / 6);
+  for (let j = -6; j <= 6; j++)
+    for (let i = -6; i <= 6; i++) {
+      const c = score(box.cx + i * step, box.cy + j * step);
+      if (c > best) {
+        best = c;
+        bx = box.cx + i * step;
+        by = box.cy + j * step;
+      }
+    }
+  while (step > 0.25) {
+    step /= 2;
+    let mx = bx;
+    let my = by;
+    for (let j = -1; j <= 1; j++)
+      for (let i = -1; i <= 1; i++) {
+        const c = score(bx + i * step, by + j * step);
+        if (c > best) {
+          best = c;
+          mx = bx + i * step;
+          my = by + j * step;
+        }
+      }
+    bx = mx;
+    by = my;
+  }
+  if (best > here + 0.01 && best >= 0.4) {
+    box.cx = bx;
+    box.cy = by;
+  }
+  return { cx: box.cx, cy: box.cy, s: st.s, score: Math.max(best, here) };
+}
+
 // ---------------- from the tracked path to keyframes ----------------
 
 /** The tracked clip's box at a moment, as the compositor places it, in project pixels. */

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { type Clip, type EraseStroke } from '@clipora/core';
+import { eraseBox, eraseMotionAt, type Clip, type EraseStroke } from '@clipora/core';
 import { getMedia } from '../media/library';
 import { player } from '../engine/player';
-import { addStroke, eraseDone, useEraseUi } from '../state/eraseActions';
+import { addStroke, eraseDone, originalTime, useEraseUi } from '../state/eraseActions';
 import { useEraseJob } from '../engine/erase';
 
 /**
@@ -10,7 +10,7 @@ import { useEraseJob } from '../engine/erase';
  * The brush works in shares of the whole source picture, so the marks stay on the picture when the clip is cropped,
  * moved or flipped. With Alt held, or the eraser chosen, the brush takes marks away.
  */
-export function EraseBrushView({ c, k, w, h, rotation }: { c: Clip; k: number; w: number; h: number; rotation: number }) {
+export function EraseBrushView({ c, t, k, w, h, rotation }: { c: Clip; t: number; k: number; w: number; h: number; rotation: number }) {
   const ui = useEraseUi((s) => s);
   const busy = useEraseJob((s) => s.phase === 'working' && s.clipId === c.id);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -28,7 +28,13 @@ export function EraseBrushView({ c, k, w, h, rotation }: { c: Clip; k: number; w
   const short = Math.min(srcW, srcH) * Math.min(px, py);
   const brushPx = Math.max(2, ui.size * short);
   const done = eraseDone(c);
-  const toBox = (x: number, y: number) => {
+  // A followed object: the marks are shown where the object is at this moment, as they will be removed.
+  const followed = c.kind === 'video' && !!c.erase?.follow && !!c.erase.path?.length;
+  const mid = followed ? eraseBox(c.erase) : null;
+  const mo = followed ? eraseMotionAt(c.erase, originalTime(c, t)) : { dx: 0, dy: 0, s: 1 };
+  const moved = (x: number, y: number): [number, number] => (mid ? [mid.cx + mo.dx + (x - mid.cx) * mo.s, mid.cy + mo.dy + (y - mid.cy) * mo.s] : [x, y]);
+  const toBox = (x0: number, y0: number, raw = false) => {
+    const [x, y] = raw ? [x0, y0] : moved(x0, y0);
     let u = (x - crop.x) / Math.max(1e-6, crop.w);
     let v = (y - crop.y) / Math.max(1e-6, crop.h);
     if (c.flipH) u = 1 - u;
@@ -70,9 +76,10 @@ export function EraseBrushView({ c, k, w, h, rotation }: { c: Clip; k: number; w
     for (const s of strokes) {
       g.globalCompositeOperation = s.keep ? 'destination-out' : 'source-over';
       g.strokeStyle = g.fillStyle = '#ff3d5a';
-      g.lineWidth = Math.max(1, s.size * short);
+      g.lineWidth = Math.max(1, s.size * short * (s === live ? 1 : mo.s));
       const n = s.pts.length / 2;
-      const [x0, y0] = toBox(s.pts[0]!, s.pts[1]!);
+      const raw = s === live;
+      const [x0, y0] = toBox(s.pts[0]!, s.pts[1]!, raw);
       if (n === 1) {
         g.beginPath();
         g.arc(x0, y0, g.lineWidth / 2, 0, Math.PI * 2);
@@ -82,7 +89,7 @@ export function EraseBrushView({ c, k, w, h, rotation }: { c: Clip; k: number; w
       g.beginPath();
       g.moveTo(x0, y0);
       for (let i = 1; i < n; i++) {
-        const [x, y] = toBox(s.pts[2 * i]!, s.pts[2 * i + 1]!);
+        const [x, y] = toBox(s.pts[2 * i]!, s.pts[2 * i + 1]!, raw);
         g.lineTo(x, y);
       }
       g.stroke();

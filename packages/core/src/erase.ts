@@ -17,6 +17,16 @@ export interface EraseStroke {
 
 export interface ClipErase {
   strokes: EraseStroke[];
+  /** Video: the marks follow the object under them as it moves, rather than staying in one spot. */
+  follow?: true;
+  /** Video: the time in the source file of the frame the marks were drawn on. */
+  at?: number;
+  /**
+   * Video, with follow: where the marked object is through the clip, found by following it from the frame the marks
+   * were drawn on. Flat: time in the source file, then how far the marks' middle has moved across and down (shares of
+   * the picture) and their size compared with the drawn frame. Missing until it has been worked out.
+   */
+  path?: number[];
 }
 
 /** For a photo: the file the cleaned copy was made from, and the marks the copy holds. */
@@ -69,23 +79,134 @@ export function cleanStroke(s: EraseStroke): EraseStroke | null {
   return out;
 }
 
-export function addEraseStroke(c: Clip, s: EraseStroke): boolean {
+/**
+ * Adds a stroke. On a video, `at` is the time in the source file of the frame it was drawn on: with follow on, the
+ * marks are then followed from that frame again (a stroke on another frame moves the starting frame there).
+ */
+export function addEraseStroke(c: Clip, s: EraseStroke, at?: number): boolean {
   if (!canErase(c)) return false;
   const st = cleanStroke(s);
   if (!st) return false;
   // An eraser stroke with nothing to take away does nothing.
   if (st.keep && !c.erase?.strokes.length) return false;
-  const strokes = [...(c.erase?.strokes ?? []), st].slice(-ERASE_MAX_STROKES);
-  c.erase = { strokes };
+  let old = c.erase?.strokes ?? [];
+  // On a followed object, the marks so far are first moved to where the object is on this frame, so they stay on it.
+  if (c.kind === 'video' && at !== undefined && c.erase?.follow && c.erase.path?.length) {
+    const mid = eraseBox(c.erase);
+    const m = eraseMotionAt(c.erase, at);
+    if (mid) old = old.map((o) => cleanStroke({ ...o, pts: o.pts.map((v, i) => (i % 2 ? mid.cy + m.dy + (v - mid.cy) * m.s : mid.cx + m.dx + (v - mid.cx) * m.s)), size: o.size * m.s })!);
+  }
+  const strokes = [...old, st].slice(-ERASE_MAX_STROKES);
+  c.erase = withStrokes(c.erase, strokes, c.kind === 'video' ? at : undefined);
   return true;
+}
+
+/** New marks keep the follow setting; where the object is has to be found again. */
+function withStrokes(prev: ClipErase | undefined, strokes: EraseStroke[], at?: number): ClipErase {
+  const e: ClipErase = { strokes };
+  if (prev?.follow) e.follow = true;
+  const t = at ?? prev?.at;
+  if (t !== undefined && isFinite(t)) e.at = Math.round(Math.max(0, t) * 1e4) / 1e4;
+  return e;
 }
 
 export function undoEraseStroke(c: Clip): boolean {
   if (!c.erase?.strokes.length) return false;
   const strokes = c.erase.strokes.slice(0, -1);
-  if (strokes.length) c.erase = { strokes };
+  if (strokes.length) c.erase = withStrokes(c.erase, strokes);
   else delete c.erase;
   return true;
+}
+
+/** Video: whether the marks follow a moving object. Turning it on (or off) means it has to be followed again. */
+export function setEraseFollow(c: Clip, on: boolean): boolean {
+  if (c.kind !== 'video') return false;
+  const cur = !!c.erase?.follow;
+  if (cur === on) return false;
+  const e: ClipErase = { ...(c.erase ?? { strokes: [] }) };
+  delete e.path;
+  if (on) e.follow = true;
+  else delete e.follow;
+  c.erase = e;
+  return true;
+}
+
+/** Video with follow on: the object hasn't been followed yet for these marks. */
+export function needsFollowing(e: ClipErase | null | undefined): boolean {
+  return !!e?.follow && !(e.path && e.path.length >= 4);
+}
+
+export interface EraseMotion {
+  dx: number;
+  dy: number;
+  s: number;
+}
+
+const STILL: EraseMotion = { dx: 0, dy: 0, s: 1 };
+
+/** Where the marks are at a time in the source file: how far they have moved (shares) and their size. */
+export function eraseMotionAt(e: ClipErase | null | undefined, t: number): EraseMotion {
+  const p = e?.follow ? e.path : undefined;
+  if (!p || p.length < 4) return STILL;
+  const n = p.length / 4;
+  if (t <= p[0]!) return { dx: p[1]!, dy: p[2]!, s: p[3]! };
+  if (t >= p[4 * (n - 1)]!) return { dx: p[4 * (n - 1) + 1]!, dy: p[4 * (n - 1) + 2]!, s: p[4 * (n - 1) + 3]! };
+  let lo = 0;
+  let hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (p[4 * mid]! <= t) lo = mid;
+    else hi = mid;
+  }
+  const t0 = p[4 * lo]!;
+  const t1 = p[4 * hi]!;
+  const f = t1 > t0 ? (t - t0) / (t1 - t0) : 0;
+  const at = (i: number, k: number) => p[4 * i + k]!;
+  return { dx: at(lo, 1) + (at(hi, 1) - at(lo, 1)) * f, dy: at(lo, 2) + (at(hi, 2) - at(lo, 2)) * f, s: at(lo, 3) + (at(hi, 3) - at(lo, 3)) * f };
+}
+
+/** Builds the path from followed samples (time, middle across, middle down, size), sorted and rounded. */
+export function erasePath(samples: { t: number; dx: number; dy: number; s: number }[]): number[] {
+  const out: number[] = [];
+  for (const q of [...samples].filter((q) => isFinite(q.t) && isFinite(q.dx) && isFinite(q.dy) && isFinite(q.s)).sort((a, b) => a.t - b.t)) {
+    out.push(Math.round(q.t * 1e4) / 1e4, Math.round(q.dx * 1e5) / 1e5, Math.round(q.dy * 1e5) / 1e5, Math.round(clamp(q.s, 0.2, 5) * 1e4) / 1e4);
+  }
+  return out;
+}
+
+/**
+ * The mask moved with the object: each pixel takes the drawn mask's value at the point that the motion carries onto
+ * it, scaled about the middle of the marks. `c` is that middle in pixels.
+ */
+export function moveMask(base: Uint8Array, w: number, h: number, c: { x: number; y: number }, m: EraseMotion): Uint8Array {
+  if (Math.abs(m.dx * w) < 0.25 && Math.abs(m.dy * h) < 0.25 && Math.abs(m.s - 1) < 1e-3) return base;
+  const out = new Uint8Array(w * h);
+  const b = maskBounds(base, w, h);
+  if (!b) return out;
+  const tx = m.dx * w;
+  const ty = m.dy * h;
+  // Where the marks' box lands, so only that part is looked at.
+  const x0 = Math.max(0, Math.floor(c.x + tx + (b.x - c.x) * m.s) - 1);
+  const x1 = Math.min(w - 1, Math.ceil(c.x + tx + (b.x + b.w - c.x) * m.s) + 1);
+  const y0 = Math.max(0, Math.floor(c.y + ty + (b.y - c.y) * m.s) - 1);
+  const y1 = Math.min(h - 1, Math.ceil(c.y + ty + (b.y + b.h - c.y) * m.s) + 1);
+  for (let y = y0; y <= y1; y++) {
+    const sy = Math.round(c.y + (y + 0.5 - c.y - ty) / m.s - 0.5);
+    if (sy < 0 || sy >= h) continue;
+    for (let x = x0; x <= x1; x++) {
+      const sx = Math.round(c.x + (x + 0.5 - c.x - tx) / m.s - 0.5);
+      if (sx >= 0 && sx < w && base[sy * w + sx]) out[y * w + x] = 255;
+    }
+  }
+  return out;
+}
+
+/** The middle of the marks' box, in shares of the picture, and its size; null with nothing marked. */
+export function eraseBox(e: ClipErase | null | undefined, w = 400, h = 400): { cx: number; cy: number; w: number; h: number } | null {
+  if (!e) return null;
+  const m = eraseMask(e, w, h);
+  const b = maskBounds(m, w, h);
+  return b ? { cx: (b.x + b.w / 2) / w, cy: (b.y + b.h / 2) / h, w: b.w / w, h: b.h / h } : null;
 }
 
 export function clearErase(c: Clip): boolean {
@@ -94,17 +215,22 @@ export function clearErase(c: Clip): boolean {
   return true;
 }
 
+/** What a copy depends on: the strokes, and with follow on, where the object was followed. */
+function eraseSig(e: ClipErase): string {
+  return JSON.stringify(e.follow ? [e.strokes, e.path ?? null] : e.strokes);
+}
+
 export function sameErase(a: ClipErase | null | undefined, b: ClipErase | null | undefined): boolean {
   const x = a && a.strokes.length ? a : null;
   const y = b && b.strokes.length ? b : null;
   if (!x || !y) return !x && !y;
-  return JSON.stringify(x.strokes) === JSON.stringify(y.strokes);
+  return eraseSig(x) === eraseSig(y);
 }
 
 /** A short name for a set of marks, for caching what was made from them. */
 export function eraseKey(e: ClipErase | null | undefined): string {
   if (!e || !e.strokes.length) return '-';
-  const s = JSON.stringify(e.strokes);
+  const s = eraseSig(e);
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36) + '.' + e.strokes.length;

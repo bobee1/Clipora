@@ -133,7 +133,7 @@ function picSize(c: Clip): { w: number; h: number } | null {
 }
 
 const SIDE = 384;
-function grayFrame(pic: Picture, ctx: OffscreenCanvasRenderingContext2D): Gray {
+export function grayFrame(pic: Picture, ctx: OffscreenCanvasRenderingContext2D): Gray {
   const k = SIDE / Math.max(pic.w, pic.h);
   const w = Math.max(16, Math.round(pic.w * k)), h = Math.max(16, Math.round(pic.h * k));
   if (ctx.canvas.width !== w || ctx.canvas.height !== h) {

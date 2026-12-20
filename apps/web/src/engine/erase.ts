@@ -142,8 +142,8 @@ function feather(m: Uint8Array, w: number, h: number, r: number): Float32Array {
 }
 
 /** The marks drawn at a picture's size, grown so edges and soft shadows go too. Kept for the frames of one video. */
-export function eraseMaskAt(e: ClipErase, w: number, h: number): Uint8Array {
-  const grow = Math.max(2, Math.round(Math.min(w, h) * 0.008));
+export function eraseMaskAt(e: ClipErase, w: number, h: number, more = 0): Uint8Array {
+  const grow = Math.max(2, Math.round(Math.min(w, h) * (0.008 + more)));
   return growMask(eraseMask(e, w, h), w, h, grow);
 }
 
@@ -158,8 +158,17 @@ export function eraseMaskAt(e: ClipErase, w: number, h: number): Uint8Array {
 export interface EraseReuse {
   part?: Uint8ClampedArray;
   filled?: Uint8ClampedArray;
+  /** The mask of that part and where it was, so a moved mask never reuses a fill. */
+  mask?: Uint8Array;
+  at?: string;
   /** Frames that reused the fill before, for tests and the report. */
   reused: number;
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (!a || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 /** Average difference per colour value between two pictures of the same size, from a sample of their pixels. */
@@ -200,7 +209,8 @@ export async function erasePicture(
   const part = new Uint8Array(rw * rh);
   for (let y = 0; y < rh; y++) part.set(m.subarray((ry + y) * w + rx, (ry + y) * w + rx + rw), y * rw);
   let filled: Uint8ClampedArray;
-  if (reuse?.part && reuse.filled && reuse.part.length === img.data.length && partChange(reuse.part, img.data) < 1.5) {
+  const where = `${rx},${ry},${rw},${rh}`;
+  if (reuse?.part && reuse.filled && reuse.at === where && sameBytes(reuse.mask!, part) && partChange(reuse.part, img.data) < 1.5) {
     filled = reuse.filled;
     reuse.reused++;
   } else {
@@ -209,6 +219,8 @@ export async function erasePicture(
     if (reuse) {
       reuse.part = new Uint8ClampedArray(img.data);
       reuse.filled = filled;
+      reuse.mask = part;
+      reuse.at = where;
     }
   }
   // Blend the filled part in with a soft edge just outside the marks; inside them the fill is used as it is.
