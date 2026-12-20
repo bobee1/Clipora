@@ -1,4 +1,4 @@
-import { ALL_FORMATS, BlobSource, Input, VideoSampleSink, type VideoSample } from 'mediabunny';
+import type { Input, VideoSample, VideoSampleSink } from 'mediabunny';
 import type { Picture } from '../engine/compositor';
 import { seekExact } from '../export/encode';
 
@@ -45,6 +45,8 @@ export class FrameReader {
     if (typeof VideoDecoder === 'undefined') return null;
     let input: Input | null = null;
     try {
+      // The file reader is loaded on first use, so it isn't part of the editor's first download.
+      const { ALL_FORMATS, BlobSource, Input, VideoSampleSink } = await import('mediabunny');
       input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
       const track = await input.getPrimaryVideoTrack();
       if (!track || !(await track.canDecode())) {

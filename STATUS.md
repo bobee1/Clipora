@@ -1,12 +1,12 @@
 # Clipora status
 
-Updated 2026-12-20 (step 97). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-20 (step 98). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
 
-Clipora is a browser video editor with CapCut's feature set and layout under its own name and design. 97 build steps
-are done; the MVP finish line below has 4 steps left. It is not live anywhere yet: it runs from the repo and from
+Clipora is a browser video editor with CapCut's feature set and layout under its own name and design. 98 build steps
+are done; the MVP finish line below has 3 steps left. It is not live anywhere yet: it runs from the repo and from
 AJ's private preview page.
 
 ## Done
@@ -30,6 +30,8 @@ AJ's private preview page.
   2026-12-18 (2255 checks) and of steps 63 to 92 on 2026-12-20 (817 checks), none failing.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows smaller than 900 by 560.
+- **Faster first load (step 98):** the projects screen needs 0.89 MB of scripts instead of 1.87 MB; the editor,
+  video reader and file writers load when needed.
 - **Ready to deploy:** Docker image with nginx (step "server-ready", 2026-12-18) and Cloudflare Pages or Workers
   (step 95): no file over 25 MiB, caching rules in `_headers`, `wrangler.jsonc`, settings in docs/DEPLOY.md.
 
@@ -42,8 +44,8 @@ These are the steps between today and that, in order:
 | --- | --- | --- |
 | 96 | Record register and this status file, kept updated with every push | done |
 | 97 | Crash safety: a recovery screen instead of a blank page, and clear notices for browsers or screens that can't run Clipora | done |
-| 98 | Faster first load: the editor opens without downloading every tool up front | next |
-| 99 | About, privacy and terms pages (drafts for AJ to review), with the model licences, including the voice model's banned uses | to do |
+| 98 | Faster first load: the editor opens without downloading every tool up front | done |
+| 99 | About, privacy and terms pages (drafts for AJ to review), with the model licences, including the voice model's banned uses | next |
 | 100 | Full check of every step's end-to-end checks together, fixing anything broken | to do |
 | 101 | Final readiness: build checks for Cloudflare and Docker, this file marked MVP complete | to do |
 
@@ -51,7 +53,7 @@ After step 101 the MVP is complete in code. Putting it live is AJ's step (see be
 
 ## In progress
 
-- Step 98, faster first load.
+- Step 99, about, privacy and terms pages.
 
 ## Waits on AJ
 

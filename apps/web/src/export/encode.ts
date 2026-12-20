@@ -1,5 +1,3 @@
-import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
-import { ArrayBufferTarget as WebmTarget, Muxer as WebmMuxer } from 'webm-muxer';
 import { projectDuration, recommendedBitrate, sceneClips, sceneVisibleAt, sourceTime, type Clip, type Project } from '@clipora/core';
 import { GifWriter } from './gif';
 import { renderFrame, type FrameSource, type Picture } from '../engine/compositor';
@@ -143,12 +141,14 @@ interface AnyMuxer {
 /** Added to a seek so a time right on a frame's start shows that frame and not the one before it (see player). */
 export const FRAME_NUDGE = 2e-4;
 
-function makeMuxer(
+/** The file writers load on first export, so they aren't part of the editor's first download. */
+async function makeMuxer(
   container: Container,
   video: { mux: VideoChoice['mux']; width: number; height: number; fps: number } | null,
   audio: AudioChoice | null,
-): { muxer: AnyMuxer; buffer: () => ArrayBuffer } {
+): Promise<{ muxer: AnyMuxer; buffer: () => ArrayBuffer }> {
   if (container === 'webm') {
+    const { ArrayBufferTarget: WebmTarget, Muxer: WebmMuxer } = await import('webm-muxer');
     const target = new WebmTarget();
     const muxer = new WebmMuxer({
       target,
@@ -158,6 +158,7 @@ function makeMuxer(
     });
     return { muxer: muxer as unknown as AnyMuxer, buffer: () => target.buffer };
   }
+  const { ArrayBufferTarget, Muxer } = await import('mp4-muxer');
   const target = new ArrayBufferTarget();
   const muxer = new Muxer({
     target,
@@ -212,7 +213,7 @@ export async function encodeVideo(job: EncodeJob): Promise<EncodeResult> {
         : 'This browser cannot encode video. Use a recent Chrome or Edge.',
     );
   const ac = job.audio ? await pickAudio(container) : null;
-  const { muxer, buffer } = makeMuxer(container, { mux: vc.mux, width, height, fps }, ac);
+  const { muxer, buffer } = await makeMuxer(container, { mux: vc.mux, width, height, fps }, ac);
   let failure: Error | null = null;
   const venc = new VideoEncoder({
     output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
@@ -333,7 +334,7 @@ export async function encodeAudioFile(buf: AudioBuffer, format: 'aac' | 'opus', 
   const ac = await audioChoice(format === 'aac' ? 'mp4a.40.2' : 'opus', bitrate);
   if (!ac) throw new Error(`This browser can't write ${format === 'aac' ? 'AAC' : 'Opus'} sound. WAV always works.`);
   const container: Container = format === 'aac' ? 'mp4' : 'webm';
-  const { muxer, buffer } = makeMuxer(container, null, ac);
+  const { muxer, buffer } = await makeMuxer(container, null, ac);
   let failure: Error | null = null;
   const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => (failure = e as Error) });
   aenc.configure(ac.config);
@@ -616,7 +617,7 @@ export async function startLiveEncoder(width: number, height: number, fps: numbe
   const vc = await pickVideo(width, height, fps);
   if (!vc) throw new Error('This browser cannot encode video. Use a recent Chrome or Edge.');
   const ac = withSound ? await pickAudio('mp4') : null;
-  const { muxer, buffer } = makeMuxer('mp4', { mux: vc.mux, width, height, fps }, ac);
+  const { muxer, buffer } = await makeMuxer('mp4', { mux: vc.mux, width, height, fps }, ac);
   let failure: Error | null = null;
   const guard = (add: () => void) => {
     if (failure) return;

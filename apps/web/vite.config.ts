@@ -22,6 +22,17 @@ export default defineConfig({
     target: 'es2022',
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1500,
+    rollupOptions: {
+      output: {
+        // Libraries that rarely change get files of their own, so an update to Clipora doesn't make visitors
+        // download them again.
+        manualChunks(id) {
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+          if (id.includes('node_modules/mediabunny/')) return 'mediabunny';
+          return undefined;
+        },
+      },
+    },
   },
   server: { port: 5173 },
 });

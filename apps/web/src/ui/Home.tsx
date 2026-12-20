@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { preloadEditor } from './lazyEditor';
 import { BrowserNotice } from './Safety';
 import { RATIOS, type Ratio } from '@clipora/core';
 import { app, loadSampleProject, newProject } from '../state/actions';
@@ -60,6 +61,7 @@ export function Home() {
     inp.click();
   };
 
+  useEffect(preloadEditor, []);
   return (
     <div className="home">
       <div className="home-top">

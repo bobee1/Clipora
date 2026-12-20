@@ -1,10 +1,21 @@
+import { lazy, Suspense } from 'react';
+import { loadEditor } from './lazyEditor';
 import { useEditor } from '../state/editor';
 import { useApp } from '../state/actions';
 import { Home } from './Home';
-import { Editor } from './Editor';
 import { ConfirmHost, PromptHost } from './dialogs';
 import { ClipMenuHost, PasteAttributesHost } from './ClipMenu';
 import { Guarded, SmallScreenNotice } from './Safety';
+
+const Editor = lazy(() => loadEditor().then((m) => ({ default: m.Editor })));
+
+function Opening() {
+  return (
+    <div className="busy" role="status" data-testid="opening-editor">
+      <div className="spinner" /> Opening the editor…
+    </div>
+  );
+}
 
 function Toast() {
   const toast = useEditor((s) => s.toast);
@@ -31,7 +42,13 @@ export function App() {
   return (
     <>
       <Guarded>
-        {screen === 'home' ? <Home /> : <Editor />}
+        {screen === 'home' ? (
+          <Home />
+        ) : (
+          <Suspense fallback={<Opening />}>
+            <Editor />
+          </Suspense>
+        )}
         <ClipMenuHost />
         <PasteAttributesHost />
       </Guarded>

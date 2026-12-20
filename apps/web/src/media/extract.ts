@@ -1,4 +1,4 @@
-import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output } from 'mediabunny';
+import type { BufferTarget } from 'mediabunny';
 import { wavFile } from '../export/encode';
 import { SAMPLE_RATE } from './library';
 
@@ -22,6 +22,7 @@ export interface ExtractedSound {
 export async function extractSound(video: Blob, videoName: string, decoded?: AudioBuffer): Promise<ExtractedSound | null> {
   const name = soundName(videoName);
   try {
+    const { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output } = await import('mediabunny');
     const input = new Input({ source: new BlobSource(video), formats: ALL_FORMATS });
     const track = await input.getPrimaryAudioTrack();
     if (!track) return null;
