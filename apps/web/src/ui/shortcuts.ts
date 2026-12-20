@@ -14,7 +14,7 @@ import {
   rippleDeleteSelection,
   toggleMainMagnet,
 } from '../state/timelineActions';
-import { flipSelection, openCrop, rotateSelection } from '../state/frameActions';
+import { flipSelection, openCrop, rotateSelection, switchSelectionTrack } from '../state/frameActions';
 import { breakApartCompound, createCompound } from '../state/compoundActions';
 import { pickFiles } from './AssetPanel';
 import { copyAttributes, openPasteAttributes } from '../state/attributeActions';
@@ -200,6 +200,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'rotate', group: 'Clip', label: 'Rotate 90°', keys: ['Alt+R'], run: () => rotateSelection() },
   { id: 'mirror', group: 'Clip', label: 'Mirror', keys: ['Alt+H'], run: () => flipSelection('h') },
   { id: 'flip', group: 'Clip', label: 'Flip upside down', keys: ['Alt+V'], run: () => flipSelection('v') },
+  { id: 'switch-track', group: 'Clip', label: 'Switch between the main track and an overlay', keys: ['Alt+O'], run: () => switchSelectionTrack() },
   { id: 'compound', group: 'Clip', label: 'Make a compound clip from the selection', keys: ['Alt+G'], run: () => void createCompound() },
   { id: 'uncompound', group: 'Clip', label: 'Break a compound clip apart', keys: ['Alt+Shift+G'], run: () => void breakApartCompound() },
   { id: 'compound-open', group: 'Clip', label: 'Open a compound clip', keys: ['Double-click'], info: true },

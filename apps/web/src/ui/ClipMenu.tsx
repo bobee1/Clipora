@@ -1,5 +1,6 @@
 import { copyKeyframes, hasKeyClipboard, pasteKeyframes } from '../state/keyClipboard';
-import { clipKeyTimes, replaceable } from '@clipora/core';
+import { canSwitchTrack, clipKeyTimes, mainTrack, replaceable } from '@clipora/core';
+import { switchSelectionTrack } from '../state/frameActions';
 import { openReplace } from '../state/replaceActions';
 import { fitToVideo } from '../state/musicFitActions';
 import { addVisualizer, hasSound } from '../state/visualizerActions';
@@ -61,6 +62,7 @@ const keysOf = (id: string) => {
 };
 
 function clipItems(c: Clip, selected: Clip[]): Item[][] {
+  const p = editor.get().project;
   const t = getPlayhead();
   const under = selected.some((x) => t > x.start + 1e-6 && t < x.start + x.duration - 1e-6);
   const picture = c.kind === 'video' || c.kind === 'image';
@@ -97,6 +99,10 @@ function clipItems(c: Clip, selected: Clip[]): Item[][] {
   }
   if (c.kind === 'audio' && !c.tts) clipTools.push({ id: 'fit-video', label: 'Fit to the video', disabled: selected.length !== 1, run: () => void fitToVideo(c.id) });
   if (replaceable(c)) clipTools.push({ id: 'replace', label: 'Replace…', disabled: selected.length !== 1, run: () => openReplace(c.id) });
+  if (canSwitchTrack(p, c)) {
+    const onMain = c.trackId === mainTrack(p).id;
+    clipTools.push({ id: 'switch-track', label: onMain ? 'Move to an overlay' : 'Move to the main track', keys: keysOf('switch-track'), run: () => switchSelectionTrack(selected.map((x) => x.id)) });
+  }
   if (picture) {
     clipTools.push({ id: 'crop', label: 'Crop', keys: keysOf('crop'), run: run('crop') });
     clipTools.push({ id: 'mirror', label: 'Mirror', keys: keysOf('mirror'), run: run('mirror') });

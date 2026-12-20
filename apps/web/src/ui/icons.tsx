@@ -498,3 +498,19 @@ export const IconChevronRight = (p: P) => (
     <path d="M9 6l6 6-6 6" />
   </I>
 );
+
+export const IconLayerUp = (p: P) => (
+  <I {...p}>
+    <rect x="3" y="14" width="18" height="6" rx="1.5" />
+    <rect x="7" y="4" width="10" height="6" rx="1.5" />
+    <path d="M12 14v-2M10 11.5l2-2 2 2" />
+  </I>
+);
+
+export const IconLayerDown = (p: P) => (
+  <I {...p}>
+    <rect x="3" y="14" width="18" height="6" rx="1.5" />
+    <rect x="7" y="4" width="10" height="6" rx="1.5" />
+    <path d="M12 10v2.5M10 11l2 2 2-2" />
+  </I>
+);

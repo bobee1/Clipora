@@ -741,3 +741,42 @@ export function removeMarker(p: Project, id: Id): boolean {
   sortMarkers(p);
   return (p.markers?.length ?? 0) < n;
 }
+
+/** Whether a clip can switch between the main track and an overlay: a picture kind on an unlocked main or overlay track. */
+export function canSwitchTrack(p: Project, c: Clip): boolean {
+  const t = trackById(p, c.trackId);
+  if (!t || t.locked || !accepts('main', c.kind)) return false;
+  if (t.kind === 'main') return true;
+  return t.kind === 'overlay' && !mainTrack(p).locked;
+}
+
+/**
+ * Switches clips between the main track and an overlay, keeping their edits. A main-track clip keeps its time and goes
+ * on the nearest free overlay track (its transition stays behind, as transitions only play on the main track); an
+ * overlay clip goes into the main track at the place nearest its middle. Returns how many moved each way.
+ */
+export function switchTrack(p: Project, ids: Id[]): { toOverlay: number; toMain: number } {
+  const main = mainTrack(p);
+  const list = ids
+    .map((id) => clipById(p, id))
+    .filter((c): c is Clip => !!c && canSwitchTrack(p, c))
+    .sort((a, b) => a.start - b.start);
+  let toOverlay = 0;
+  let toMain = 0;
+  // Pull every main-track clip out first, keeping its time, so the others pack around the ones that stay.
+  const down = list.filter((c) => c.trackId !== main.id);
+  for (const c of list.filter((x) => x.trackId === main.id)) {
+    delete c.transition;
+    placeOnFreeTrack(p, c);
+    toOverlay++;
+  }
+  for (const c of down) {
+    insertMainAt(p, c, c.start + c.duration / 2, c.start);
+    toMain++;
+  }
+  if (toOverlay || toMain) {
+    packMain(p);
+    removeEmptyTracks(p);
+  }
+  return { toOverlay, toMain };
+}

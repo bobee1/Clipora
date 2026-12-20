@@ -1,4 +1,4 @@
-import { clipById, clipEnd, mainTrack, rotateClips, setCrop, toggleFlip, type Clip, type ClipCrop, type Id } from '@clipora/core';
+import { canSwitchTrack, clipById, clipEnd, mainTrack, rotateClips, switchTrack, setCrop, toggleFlip, type Clip, type ClipCrop, type Id } from '@clipora/core';
 import { createStore, useStore } from './createStore';
 import { edit, editor, getPlayhead, toast } from './editor';
 import { player } from '../engine/player';
@@ -71,4 +71,22 @@ export function closeCrop(): void {
 export function applyCrop(id: Id, crop: ClipCrop | null): void {
   edit((p) => setCrop(p, id, crop));
   cropStore.set({ clipId: null });
+}
+
+/** Switches the selected picture clips between the main track and an overlay, keeping their edits. */
+export function switchSelectionTrack(ids?: Id[]): void {
+  const p = editor.get().project;
+  const list = (ids ?? editor.get().selection).map((id) => clipById(p, id)).filter((c): c is Clip => !!c && canSwitchTrack(p, c));
+  if (!list.length) {
+    toast('Select a video, photo or colour clip on the main track or an overlay');
+    return;
+  }
+  let r = { toOverlay: 0, toMain: 0 };
+  edit((d) => {
+    r = switchTrack(d, list.map((c) => c.id));
+    return r.toOverlay + r.toMain > 0;
+  }, list.map((c) => c.id));
+  const n = (k: number) => (k === 1 ? '1 clip' : `${k} clips`);
+  const parts = [r.toOverlay ? `${n(r.toOverlay)} moved to an overlay` : '', r.toMain ? `${n(r.toMain)} moved into the main track` : ''].filter(Boolean);
+  if (parts.length) toast(parts.join(', ') + '.');
 }

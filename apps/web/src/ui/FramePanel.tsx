@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import {
+  canSwitchTrack,
   applyBackgroundToAll,
   backgroundFor,
   clipById,
@@ -16,17 +17,20 @@ import {
 } from '@clipora/core';
 import { edit, toast, useEditor } from '../state/editor';
 import { importFiles } from '../state/actions';
-import { openCrop } from '../state/frameActions';
+import { openCrop, switchSelectionTrack } from '../state/frameActions';
 import { allMedia } from '../media/library';
 import { PATTERNS, type BackgroundPattern } from '../engine/backgrounds';
 import { ColorField, SliderField } from './controls';
-import { IconCrop, IconFlipV, IconMirror, IconReplace, IconRotate } from './icons';
+import { IconCrop, IconFlipV, IconLayerDown, IconLayerUp, IconMirror, IconReplace, IconRotate } from './icons';
 import { openReplace } from '../state/templateActions';
 
 /** Crop, rotate a quarter turn, mirror and flip, for one clip. */
 export function FrameSection({ c }: { c: Clip }) {
   const canCrop = c.kind === 'video' || c.kind === 'image';
   const cropped = canCrop && !isFullCrop(c.crop);
+  const project = useEditor((s) => s.project);
+  const switchable = canSwitchTrack(project, c);
+  const onMain = c.trackId === mainTrack(project).id;
   return (
     <div className="insp-section">
       <h4>
@@ -48,6 +52,17 @@ export function FrameSection({ c }: { c: Clip }) {
           <button className="frame-tool" onClick={() => openReplace(c.id)} aria-label="Replace" title="Put another video or photo here, keeping timing, look and motion">
             <IconReplace size={20} />
             <span>Replace</span>
+          </button>
+        )}
+        {switchable && (
+          <button
+            className="frame-tool"
+            onClick={() => switchSelectionTrack([c.id])}
+            aria-label={onMain ? 'Move to an overlay' : 'Move to the main track'}
+            title={onMain ? 'Lift this clip onto an overlay track, keeping its time and edits (Alt+O)' : 'Put this clip into the main track, keeping its edits (Alt+O)'}
+          >
+            {onMain ? <IconLayerUp size={20} /> : <IconLayerDown size={20} />}
+            <span>{onMain ? 'Overlay' : 'Main track'}</span>
           </button>
         )}
         <button className="frame-tool" onClick={() => edit((d) => rotateClips(d, [c.id]) > 0)} aria-label="Rotate 90°" title="Turn a quarter turn clockwise">
