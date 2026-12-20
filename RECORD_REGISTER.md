@@ -176,6 +176,7 @@ Generated from git: every commit that built a step.
 | 100 | full check of every step | 2026-12-20 08:02 | 32bd70f |
 | 101 | final readiness, MVP complete in code | 2026-12-20 08:14 | 6cdbaa1 |
 | 102 | 3D zoom for photos | 2026-12-20 11:53 | eb897c8 |
+| 103 | AI remove | 2026-12-20 12:36 | 26b7327 |
 <!-- steps:end -->
 
 ## Commit log
@@ -342,4 +343,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-20 11:17 | 6373a2c | Live check 2: rechecks on the live site; legal and firstload fetch through the browser |
 | 2026-12-20 11:17 | 00f2997 | Register: live check 2 rechecks |
 | 2026-12-20 11:53 | eb897c8 | Step 102: 3D zoom for photos |
+| 2026-12-20 11:53 | 426dd8b | Register: step 102 |
+| 2026-12-20 12:36 | 26b7327 | Step 103: AI remove |
 <!-- commits:end -->
