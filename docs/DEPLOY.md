@@ -36,6 +36,13 @@ Then open `http://SERVER:8080/`. Build options:
 
 The container answers `/healthz` for load balancers and uptime checks.
 
+- `--build-arg CLIPORA_BUILD="$(git rev-parse --short HEAD) $(date -u +%F)"` stamps the build shown on the crash
+  screen and in Settings (the image has no `.git`, so without it the stamp reads `dev`).
+
+Checked 2026-12-20 (step 101): the image builds (its unit tests pass during the build), and the container answers
+`/healthz`, serves the split AI engine parts as `application/wasm`, sends unknown paths to the editor and passes the
+smoke, first-load, legal-pages and real-speech caption checks.
+
 ## Option 2: any web server or static host
 
 ```
@@ -64,16 +71,46 @@ with CORS allowing GET from the site) and build with `VITE_MODELS_URL=https://yo
 Both serve the same build with no server code. The build carries a `_headers` file with the caching rules above, and
 both hosts send any unknown path to `index.html` (Pages by default, Workers through `wrangler.jsonc`).
 
-Cloudflare Pages, from the dashboard (Workers & Pages, Create, Pages, connect the GitHub repo):
+### Step by step: Cloudflare Pages from the GitHub repo
+
+Menu names as Cloudflare's own guide gave them on 2026-12-20 (developers.cloudflare.com/pages/get-started/git-integration).
+
+1. Sign in at dash.cloudflare.com and open **Workers & Pages**.
+2. Select **Create application**, then at the bottom **Get started** (or **Continue to Pages**), then **Import an
+   existing Git repository**.
+3. Select **GitHub**. If asked, allow Cloudflare's GitHub app to see the `bobee1/Clipora` repository (it is private,
+   which Pages supports; you can give it just this one repository).
+4. Pick `bobee1/Clipora` and select **Begin setup**.
+5. On **Set up builds and deployments**, fill in:
 
 | Setting | Value |
 |---|---|
+| Project name | `clipora` (this becomes `clipora.pages.dev`; pick another if it is taken) |
+| Production branch | `main` |
 | Framework preset | None |
 | Build command | `npm ci && npm run build` |
 | Build output directory | `apps/web/dist` |
-| Root directory | (leave empty) |
+| Root directory (advanced) | leave empty |
 | Environment variable | `NODE_VERSION` = `22` |
-| Environment variable (optional) | `VITE_MODELS_URL` = the R2 bucket's public address, if the models are there |
+| Environment variable (optional) | `VITE_MODELS_URL` = the R2 bucket's public address, only if the models are put there |
+
+6. Select **Save and Deploy** and wait for the build to finish (about a minute). Every later push to `main` deploys
+   again by itself.
+7. Open the `https://clipora.pages.dev` address Cloudflare shows and check it (next section).
+
+### Checking the live site
+
+1. The projects screen opens, with Terms of use, Privacy and Licences at the bottom and the build (commit and date).
+2. **Open a sample project**: the editor opens, the sample plays, and **Export** makes an MP4 that plays.
+3. Import a video of your own, cut it, add a text, and export again.
+4. Select a text clip, open **Text to speech** and make speech: the first time, the voice model downloads from Hugging
+   Face (about 260 MB), so it takes a while; after that it is quick.
+5. Reload the page: the project is still there.
+6. Use Chrome or Edge on a computer. Safari and Firefox haven't been checked, and windows smaller than 900 by 560 get a
+   notice.
+
+The terms and privacy pages are drafts with highlighted gaps (operator name, web address, contact email, governing
+law). Fill them in and approve the wording before telling people about the site.
 
 Or upload a build made elsewhere: `npm run build`, then `npx wrangler pages deploy apps/web/dist --project-name clipora`.
 

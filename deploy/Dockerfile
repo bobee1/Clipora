@@ -19,6 +19,10 @@ COPY apps apps
 COPY scripts scripts
 ARG VITE_MODELS_URL=
 ENV VITE_MODELS_URL=${VITE_MODELS_URL}
+# The build stamp shown on the crash screen and in Settings (the image has no .git): pass the commit, for example
+#   --build-arg CLIPORA_BUILD="$(git rev-parse --short HEAD) $(date -u +%F)"
+ARG CLIPORA_BUILD=
+ENV CLIPORA_BUILD=${CLIPORA_BUILD}
 RUN npm test && npm run build
 
 FROM build AS models

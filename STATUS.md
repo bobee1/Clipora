@@ -1,13 +1,13 @@
 # Clipora status
 
-Updated 2026-12-20 (step 100). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-20 (step 101). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
 
-Clipora is a browser video editor with CapCut's feature set and layout under its own name and design. 100 build steps
-are done; the MVP finish line below has 1 step left. It is not live anywhere yet: it runs from the repo and from
-AJ's private preview page.
+Clipora is a browser video editor with CapCut's feature set and layout under its own name and design. **The MVP is
+complete in code** (101 build steps). It is not live anywhere yet: it runs from the repo and from AJ's private preview
+page, and going live on Cloudflare Pages is AJ's step (docs/DEPLOY.md has the steps).
 
 ## Done
 
@@ -36,8 +36,9 @@ AJ's private preview page.
 - **Terms, privacy and licences (step 99):** drafts at legal/terms.html and legal/privacy.html, with the voice
   model's use restrictions; legal/licences.html from NOTICE.md; linked from the projects screen, Settings and the
   Text to speech tab.
-- **Ready to deploy:** Docker image with nginx (step "server-ready", 2026-12-18) and Cloudflare Pages or Workers
-  (step 95): no file over 25 MiB, caching rules in `_headers`, `wrangler.jsonc`, settings in docs/DEPLOY.md.
+- **Ready to deploy (steps 95 and 101):** Cloudflare Pages or Workers (no file over 25 MiB, caching rules in
+  `_headers`, `wrangler.jsonc`; a fresh clone builds and passes Cloudflare's own dry run) and a Docker image with
+  nginx (built and checked 2026-12-20). Step-by-step Cloudflare setup and what to check are in docs/DEPLOY.md.
 
 ## MVP finish line
 
@@ -51,13 +52,13 @@ These are the steps between today and that, in order:
 | 98 | Faster first load: the editor opens without downloading every tool up front | done |
 | 99 | About, privacy and terms pages (drafts for AJ to review), with the model licences, including the voice model's banned uses | done |
 | 100 | Full check of every step's end-to-end checks together, fixing anything broken | done |
-| 101 | Final readiness: build checks for Cloudflare and Docker, this file marked MVP complete | next |
+| 101 | Final readiness: build checks for Cloudflare and Docker, this file marked MVP complete | done |
 
-After step 101 the MVP is complete in code. Putting it live is AJ's step (see below).
+The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's step (see below).
 
 ## In progress
 
-- Step 101, final readiness.
+- Nothing. Waiting on AJ to deploy to Cloudflare Pages and check it in the browser.
 
 ## Waits on AJ
 
@@ -77,7 +78,6 @@ After step 101 the MVP is complete in code. Putting it live is AJ's step (see be
   smart cutout, makeup and face retouch) work from Clipora's own address or the repo, not from the private preview
   page. They load models from Hugging Face unless the models are placed on the server or in storage.
 - Export needs WebCodecs (current Chrome, Edge, Opera). Safari and Firefox haven't been checked.
-- The Docker image hasn't been test-built here (Docker Hub refused this environment with 429).
 - The text to speech model's use restrictions are in the draft terms (step 99); the terms need AJ's approval before
   going public.
 
