@@ -172,6 +172,7 @@ Generated from git: every commit that built a step.
 | 99 | terms, privacy and licences pages | 2026-12-20 06:51 | a9fbf45 |
 | 100 | full check of every step | 2026-12-20 08:02 | 32bd70f |
 | 101 | final readiness, MVP complete in code | 2026-12-20 08:14 | 6cdbaa1 |
+| 102 | 3D zoom for photos | 2026-12-20 11:53 | eb897c8 |
 <!-- steps:end -->
 
 ## Commit log
@@ -336,4 +337,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-20 10:57 | 685e0d3 | Live check 2: clip dragged to the start of the main track goes first |
 | 2026-12-20 10:57 | b3e1594 | Register: live check 2 |
 | 2026-12-20 11:17 | 6373a2c | Live check 2: rechecks on the live site; legal and firstload fetch through the browser |
+| 2026-12-20 11:17 | 00f2997 | Register: live check 2 rechecks |
+| 2026-12-20 11:53 | eb897c8 | Step 102: 3D zoom for photos |
 <!-- commits:end -->
