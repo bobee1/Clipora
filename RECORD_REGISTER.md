@@ -325,4 +325,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-20 08:02 | 32bd70f | Step 100: full check of every step |
 | 2026-12-20 08:02 | 91f9eec | Register: step 100 |
 | 2026-12-20 08:14 | 6cdbaa1 | Step 101: final readiness, MVP complete in code |
+| 2026-12-20 08:14 | cb63b68 | Register: step 101 |
+| 2026-12-20 09:34 | f2ec820 | Live check 1: fixes from testing clipora-6ti.pages.dev |
 <!-- commits:end -->
