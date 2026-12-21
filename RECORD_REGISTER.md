@@ -387,4 +387,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-21 09:15 | 1f4493a | Step 109: beat zoom and flash |
 | 2026-12-21 09:15 | 9b8a458 | Register: step 109 |
 | 2026-12-21 10:01 | e1a6cbc | Step 110: dub into English |
+| 2026-12-21 10:01 | 5c80f51 | Register: step 110 |
+| 2026-12-21 10:05 | 830ae19 | Dub check: wait for the Listening stage instead of reading it at once |
 <!-- commits:end -->
