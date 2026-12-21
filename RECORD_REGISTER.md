@@ -184,6 +184,7 @@ Generated from git: every commit that built a step.
 | 102 | 3D zoom for photos | 2026-12-20 11:53 | eb897c8 |
 | 103 | AI remove | 2026-12-20 12:36 | 26b7327 |
 | 104 | remove moving objects | 2026-12-20 17:15 | 6b0074e |
+| 105 | faster AI tools | 2026-12-21 02:55 | 7392414 |
 <!-- steps:end -->
 
 ## Commit log
@@ -354,4 +355,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-20 12:36 | 26b7327 | Step 103: AI remove |
 | 2026-12-20 12:36 | 2a49110 | Register: step 103 |
 | 2026-12-20 17:15 | 6b0074e | Step 104: remove moving objects |
+| 2026-12-20 17:15 | 05791ee | Register: step 104 |
+| 2026-12-21 02:55 | 7392414 | Step 105: faster AI tools |
 <!-- commits:end -->
