@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 113, body retouch). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-21 (step 114, blur the background). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -41,8 +41,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   check of steps 102 to 110 on the live site (1,329 checks pass, nothing to fix); 112 glitch on the beat (colours
   pulled apart and bands of the picture jumping sideways on each beat, with the zoom, shake and flash or alone); 113
   body retouch (slim waist, wider shoulders, slim arms, smaller head, slim body and longer legs following the
-  person's body points, and a Figure look).
-- **Checks:** 577 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  person's body points, and a Figure look); 114 blur the background (the people sharp and what's behind them
+  softened, in the Cutout tab).
+- **Checks:** 580 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -102,7 +103,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 113, body retouch: done (on a drawn figure each tool changes only its own part: waist 24% to 20% of the width,
   shoulders 18% to 20%, arms 12% to 10%, head 13% to 11% of the height, legs longer from the hips; the real body
   finder finds the astronaut photo's shoulders in about 4 s and keeps them after a reload; the exported frame is the
-  retouched one). Next: AJ's pick for step 114.
+  retouched one).
+- Step 114, blur the background: done (on the astronaut photo the flag and shuttle behind her lose about 60% of
+  their fine detail at 60 while her face keeps all of it; the exported frame is the blurred one; kept after a reload;
+  a video is looked through for people). Next: AJ's pick for step 115.
 
 ## Waits on AJ
 
@@ -126,6 +130,8 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   keep their shape, so brush a little past its edges; an object that turns or changes shape a lot can leave edges.
 - Body retouch follows one person per clip (the most prominent one). Slim waist and longer legs need the hips in
   view; slim arms needs the elbows. Like face retouch, it runs from Clipora's own address, not the private page.
+- Blur the background blurs everything the people matte doesn't count as a person; with no one in the picture the
+  whole picture is blurred. The person's own outline can leave a faint glow in the blur close to them.
 - Dub into English speaks each line in one of the ten voices; it doesn't copy the speaker's own voice. Lines that
   run long are sped up to at most 1.35 times, so a fast speaker's English can trail a little behind the picture.
 - The AI tools use several cores in Chrome, Edge and Firefox; Safari doesn't support the header that allows it yet,

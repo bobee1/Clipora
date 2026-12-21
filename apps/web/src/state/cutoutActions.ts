@@ -15,6 +15,8 @@ import {
   matteRange,
   matteSpot,
   MATTE_FPS,
+  needsPeopleMatte,
+  setBackgroundBlur,
   objectFrameOrder,
   OBJECT_STEP,
   setCutout,
@@ -56,7 +58,12 @@ const waiting: string[] = [];
 /** Clips whose clicks changed while their matte was being worked out, to start again once it stops. */
 const again = new Set<string>();
 
+/** Clips whose people finding for the blur was stopped by hand: not started again by itself until asked. */
+const held = new Set<string>();
+
 export function stopCutout(): void {
+  const id = cutoutJob.get().clipId;
+  if (id) held.add(id);
   stopped = true;
   waiting.length = 0;
   again.clear();
@@ -85,6 +92,27 @@ export function cutoutMissing(c: Clip): number[] | null {
   if (c.kind === 'image') return missingFrames(key, 0, 0, false);
   const [from, to] = frameRange(c, m.asset.duration);
   return missingFrames(key, from, to, true, hasObjectTarget(c) ? OBJECT_STEP : 1);
+}
+
+/** People matte frames the clip still needs to blur its background, or null for a clip that can't have one. */
+export function blurMissing(c: Clip): number[] | null {
+  if (!c.mediaId || (c.kind !== 'video' && c.kind !== 'image')) return null;
+  const m = getMedia(c.mediaId);
+  if (!m) return null;
+  if (c.kind === 'image') return missingFrames(c.mediaId, 0, 0, false);
+  const [from, to] = frameRange(c, m.asset.duration);
+  return missingFrames(c.mediaId, from, to, true);
+}
+
+/** Whether the clip's background blur is on but its people still need finding, and nothing stops that starting. */
+export function shouldFindPeople(c: Clip): boolean {
+  return (c.backgroundBlur ?? 0) > 0 && !c.cutout && !held.has(c.id) && !cutoutLoading(c) && (blurMissing(c)?.length ?? 0) > 0;
+}
+
+/** Sets the background blur; the people are found the first time it is turned up. */
+export function setBlurBackground(d: Parameters<Parameters<typeof edit>[0]>[0], clipId: string, v: number): boolean {
+  const c = clipById(d, clipId);
+  return c ? setBackgroundBlur(c, v) : false;
 }
 
 /** Whether the clip's matte is still being read from storage. */
@@ -170,6 +198,7 @@ function restart(clipId: string): void {
 
 /** Works out the clip's missing matte frames. A second call while one runs waits its turn. */
 export async function processCutout(clipId: string): Promise<void> {
+  held.delete(clipId);
   if (cutoutJob.get().phase === 'working') {
     if (cutoutJob.get().clipId !== clipId && !waiting.includes(clipId)) waiting.push(clipId);
     return;
@@ -187,17 +216,17 @@ export async function processCutout(clipId: string): Promise<void> {
 
 async function runOne(clipId: string): Promise<void> {
   const c = clipById(editor.get().project, clipId);
-  if (!c?.cutout || !c.mediaId) return;
-  if (c.cutout.target) {
-    if (hasObjectTarget(c)) await runObject(c);
-    return;
-  }
+  if (!c?.mediaId) return;
+  if (c.cutout?.target && hasObjectTarget(c)) await runObject(c);
+  // The people matte: for Remove background with people, or to blur what's behind them.
+  if (!needsPeopleMatte(c)) return;
   const mediaId = c.mediaId;
   const m = getMedia(mediaId);
   if (!m) return;
-  const todo = cutoutMissing(c) ?? [];
+  const todo = blurMissing(c) ?? [];
   if (!todo.length) return;
-  cutoutJob.set({ phase: 'working', progress: 0, clipId });
+  const removing = !!c.cutout && !c.cutout.target;
+  cutoutJob.set({ phase: 'working', progress: 0, clipId, label: removing ? undefined : 'Finding the people' });
   try {
     if (c.kind === 'image') {
       if (!m.image) throw new Error('The photo is not loaded yet');
@@ -223,7 +252,7 @@ async function runOne(clipId: string): Promise<void> {
       }
     }
   } catch (e) {
-    toast('Could not remove the background: ' + (e as Error).message, 5000);
+    toast((removing ? 'Could not remove the background: ' : 'Could not find the people: ') + (e as Error).message, 5000);
   }
   await saveMatte(mediaId);
   bumpMedia();

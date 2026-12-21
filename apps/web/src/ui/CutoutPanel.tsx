@@ -3,6 +3,9 @@ import { STROKE_COLORS, newCutout, timecode, timelineAt, type Clip } from '@clip
 import { edit, useEditor } from '../state/editor';
 import { player } from '../engine/player';
 import {
+  blurMissing,
+  setBlurBackground,
+  shouldFindPeople,
   clearCutoutClicks,
   cutoutLoading,
   cutoutMissing,
@@ -35,6 +38,12 @@ export function CutoutSection({ c }: { c: Clip }) {
   useEffect(() => {
     if (objectMissing) void processCutout(c.id);
   }, [objectMissing, cut, c.id]);
+  // Blur the background finds the people by itself the first time it's turned up, unless that was stopped.
+  const blurWaits = !cut && job < 0 && shouldFindPeople(c);
+  useEffect(() => {
+    if (blurWaits) void processCutout(c.id);
+  }, [blurWaits, c.id]);
+  const blurMissingNow = !cut && (c.backgroundBlur ?? 0) > 0 && job < 0 && !cutoutLoading(c) ? (blurMissing(c)?.length ?? 0) : 0;
   const pct = { toDisplay: (v: number) => v * 100, fromDisplay: (v: number) => v / 100, step: 0.01 };
   return (
     <>
@@ -97,11 +106,11 @@ export function CutoutSection({ c }: { c: Clip }) {
         )}
         {job >= 0 && (
           <div className="cutout-work" data-testid="cutout-progress">
-            <div className="cutout-bar" role="progressbar" aria-label={target ? 'Cutting out the object' : 'Removing background'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={job}>
+            <div className="cutout-bar" role="progressbar" aria-label={target ? 'Cutting out the object' : cut ? 'Removing background' : 'Finding the people'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={job}>
               <span style={{ width: job + '%' }} />
             </div>
             <div className="cutout-work-row">
-              <span>{target ? `${jobLabel ?? 'Finding the object'} ${job}%` : `Removing background ${job}%`}</span>
+              <span>{target ? `${jobLabel ?? 'Finding the object'} ${job}%` : cut ? `Removing background ${job}%` : `${jobLabel ?? 'Finding the people'} ${job}%`}</span>
               <button type="button" className="btn small" onClick={stopCutout}>
                 Stop
               </button>
@@ -115,6 +124,27 @@ export function CutoutSection({ c }: { c: Clip }) {
               {c.kind === 'image' ? 'Remove now' : 'Finish cut-out'}
             </button>
           </div>
+        )}
+      </div>
+      <div className="insp-section" data-testid="blur-background">
+        <h4>
+          <span className="h4-title">Blur the background</span>
+        </h4>
+        {cut ? (
+          <p className="kf-hint">The background is removed, so there is nothing to blur. Turn Remove background off to blur it instead.</p>
+        ) : (
+          <>
+            <SliderField label="Background blur" value={c.backgroundBlur ?? 0} min={0} max={100} step={1} apply={(d, v) => setBlurBackground(d, c.id, v)} />
+            <p className="kf-hint">Keeps the people sharp and softens what's behind them, like a portrait lens. Found on this device.</p>
+            {blurMissingNow > 0 && !blurWaits && (
+              <div className="cutout-work">
+                <p className="kf-hint">{c.kind === 'image' ? 'The people in this photo are not found yet.' : 'Part of this clip has not been looked at yet.'}</p>
+                <button type="button" className="btn small" onClick={() => void processCutout(c.id)}>
+                  Find the people
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
       {cut && (

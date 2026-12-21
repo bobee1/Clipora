@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createClip, matteCurve, matteIndex, matteRange, setCutout, setCutoutValue, setStrokeColor, MATTE_FPS } from '../src';
+import { backgroundBlurRadius, createClip, matteCurve, needsPeopleMatte, setBackgroundBlur, matteIndex, matteRange, setCutout, setCutoutValue, setStrokeColor, MATTE_FPS } from '../src';
 
 describe('remove background', () => {
   it('turns on for video and photos only', () => {
@@ -40,5 +40,39 @@ describe('remove background', () => {
     // Out: a weaker matte value already counts as kept.
     expect(matteCurve(1)[90]!).toBeGreaterThan(mid[90]!);
     expect(matteCurve(-1)[170]!).toBeLessThan(mid[170]!);
+  });
+});
+
+describe('blur the background', () => {
+  it('is kept for video and photos only, 0 to 100, and 0 takes it off', () => {
+    const v = createClip('video', { duration: 4, mediaId: 'a' });
+    const t = createClip('text', { duration: 4 });
+    expect(setBackgroundBlur(v, 60)).toBe(true);
+    expect(v.backgroundBlur).toBe(60);
+    expect(setBackgroundBlur(v, 60)).toBe(false);
+    expect(setBackgroundBlur(v, 250)).toBe(true);
+    expect(v.backgroundBlur).toBe(100);
+    expect(setBackgroundBlur(v, Number.NaN)).toBe(false);
+    expect(setBackgroundBlur(v, 0)).toBe(true);
+    expect(v.backgroundBlur).toBeUndefined();
+    expect(setBackgroundBlur(t, 50)).toBe(false);
+  });
+
+  it('blurs up to 4% of the short side', () => {
+    expect(backgroundBlurRadius(100)).toBeCloseTo(0.04);
+    expect(backgroundBlurRadius(25)).toBeCloseTo(0.01);
+    expect(backgroundBlurRadius(0)).toBe(0);
+  });
+
+  it('needs the people matte for the blur, or for removing the background with people', () => {
+    const v = createClip('video', { duration: 4, mediaId: 'a' });
+    expect(needsPeopleMatte(v)).toBe(false);
+    setBackgroundBlur(v, 30);
+    expect(needsPeopleMatte(v)).toBe(true);
+    setBackgroundBlur(v, 0);
+    setCutout(v, true);
+    expect(needsPeopleMatte(v)).toBe(true);
+    v.cutout!.target = { at: 0, points: [] };
+    expect(needsPeopleMatte(v)).toBe(false);
   });
 });

@@ -390,6 +390,8 @@ export interface Clip {
   chroma?: ClipChroma;
   /** Remove background: keeps the people in the picture. */
   cutout?: ClipCutout;
+  /** Blur the background: how strongly what's behind the people is blurred, 1 to 100. */
+  backgroundBlur?: number;
   /** Auto reframe: filled to the canvas and moved to follow its subject. */
   reframe?: ClipReframe;
   /** Retouch: face and body touch-ups, each 0 to 100. */

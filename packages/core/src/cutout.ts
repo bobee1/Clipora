@@ -56,6 +56,29 @@ export function setCutout(c: Clip, on: boolean): boolean {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/**
+ * Blur the background: sets how strongly what's behind the people is blurred, 0 (off) to 100. It works from the
+ * same people matte as Remove background. Returns false when nothing changed.
+ */
+export function setBackgroundBlur(c: Clip, v: number): boolean {
+  if (!canCutout(c) || !Number.isFinite(v)) return false;
+  const next = Math.round(clamp(v, 0, 100));
+  if (next === (c.backgroundBlur ?? 0)) return false;
+  if (next) c.backgroundBlur = next;
+  else delete c.backgroundBlur;
+  return true;
+}
+
+/** How far the background is blurred, as a share of the picture's short side; 100 is 4%. */
+export function backgroundBlurRadius(amount: number): number {
+  return (clamp(amount, 0, 100) / 100) * 0.04;
+}
+
+/** Whether the clip needs the people matte: for Remove background with people, or to blur the background. */
+export function needsPeopleMatte(c: Clip): boolean {
+  return canCutout(c) && ((!!c.cutout && !c.cutout.target) || (c.backgroundBlur ?? 0) > 0);
+}
+
 /** Changes one setting, kept in range. */
 export function setCutoutValue(c: Clip, key: 'feather' | 'edge' | 'strokeWidth', v: number): boolean {
   if (!c.cutout || !Number.isFinite(v)) return false;

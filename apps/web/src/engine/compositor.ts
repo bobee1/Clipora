@@ -40,6 +40,7 @@ import {
   isVertical,
   bodyGuideOf,
   needsBody,
+  backgroundBlurRadius,
 } from '@clipora/core';
 import { patternById } from './backgrounds';
 import { getMedia } from '../media/library';
@@ -313,14 +314,17 @@ function drawClipNow(ctx: Ctx2D, p: Project, clip0: Clip, t: number, src: FrameS
     const css0 = !graded && g ? cssGrade(g) : null;
     // Remove background: the graded picture through its person matte, with the outline behind it.
     const cut = clip.cutout ? cutOut(p, clip, t, img, css0, w, h, k) : null;
+    // Blur the background: the picture blurred, with the sharp people over it. Nothing to do once it's removed.
+    const blurred = !cut && clip.backgroundBlur ? blurBehind(clip, t, img, css0, w, h) : null;
+    const made = cut ?? blurred;
     // Stabilize last, on the finished picture, so faces, mattes and keys still line up with the source.
     const fix = clip.stabilize && clip.kind === 'video' ? stabilizeAt(clip.mediaId, clip.stabilize, sourceTime(clip, t)) : null;
-    const still = fix ? steadied(cut ?? img, fix, clip, w, h) : (cut ?? img);
+    const still = fix ? steadied(made ?? img, fix, clip, w, h) : (made ?? img);
     // 3D zoom moves the finished photo as a camera would, near parts more than far ones, inside the clip's box.
     const moved = (clip.zoom3d && zoom3dPicture(clip, t, still, w, h)) || still;
     // A beat glitch, last, on the picture as it will be shown.
     const shown = (clip.beatHits?.glitch && glitchedPicture(clip, t, moved, w, h)) || moved;
-    const css = cut ? null : css0;
+    const css = made ? null : css0;
     const m = maskAt(clip, t - clip.start);
     drawBorder(ctx, clip, m, w, h, k);
     if (m) drawMasked(ctx, shown, css, m, w, h);
@@ -518,6 +522,45 @@ function cutOut(p: Project, clip: Clip, t: number, img: CanvasImageSource, css: 
     for (const reach of r > 3 ? [r, r * 0.5] : [r]) for (const [dx, dy] of RING) out.ctx.drawImage(ink.canvas, dx * reach, dy * reach);
   }
   out.ctx.globalCompositeOperation = 'source-over';
+  return out.canvas;
+}
+
+/**
+ * The picture with what's behind the people blurred, w by h (capped), from the people matte; null until the matte
+ * for this frame is known.
+ */
+function blurBehind(clip: Clip, t: number, img: CanvasImageSource, css: string | null, w: number, h: number): Layer | null {
+  const f = matteAt(clip.mediaId, matteIndex(sourceTime(clip, t), clip.kind === 'video'));
+  if (!f) return null;
+  const s = Math.min(1, MASK_MAX / Math.max(w, h));
+  const W = Math.max(1, Math.round(w * s));
+  const H = Math.max(1, Math.round(h * s));
+  const c = clip.crop;
+  const shape = layer(7, W, H);
+  shape.ctx.imageSmoothingEnabled = true;
+  shape.ctx.imageSmoothingQuality = 'high';
+  // A soft edge, so the people blend into the blur rather than being cut out.
+  shape.ctx.filter = `blur(${Math.max(0.5, Math.min(W, H) * 0.004).toFixed(2)}px)`;
+  shape.ctx.drawImage(mattePicture(f, 0), (c?.x ?? 0) * f.w, (c?.y ?? 0) * f.h, Math.max(0.5, (c?.w ?? 1) * f.w), Math.max(0.5, (c?.h ?? 1) * f.h), 0, 0, W, H);
+  shape.ctx.filter = 'none';
+  const r = backgroundBlurRadius(clip.backgroundBlur ?? 0) * Math.min(W, H);
+  const out = layer(6, W, H);
+  // The sharp picture underneath fills the frame's edges, where the blur fades out, without moving anything.
+  if (css) out.ctx.filter = css;
+  out.ctx.drawImage(img, 0, 0, W, H);
+  if (r > 0.3) {
+    out.ctx.filter = (css ? css + ' ' : '') + `blur(${r.toFixed(2)}px)`;
+    out.ctx.drawImage(img, 0, 0, W, H);
+  }
+  out.ctx.filter = 'none';
+  const sharp = layer(8, W, H);
+  if (css) sharp.ctx.filter = css;
+  sharp.ctx.drawImage(img, 0, 0, W, H);
+  sharp.ctx.filter = 'none';
+  sharp.ctx.globalCompositeOperation = 'destination-in';
+  sharp.ctx.drawImage(shape.canvas, 0, 0);
+  sharp.ctx.globalCompositeOperation = 'source-over';
+  out.ctx.drawImage(sharp.canvas, 0, 0);
   return out.canvas;
 }
 
