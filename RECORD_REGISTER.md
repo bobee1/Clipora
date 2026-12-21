@@ -200,6 +200,7 @@ Generated from git: every commit that built a step.
 | 106 | MOV, MP3 and FLAC export | 2026-12-21 04:03 | 55161d5 |
 | 107 | teleprompter | 2026-12-21 04:48 | 61c55cc |
 | 108 | velocity edit | 2026-12-21 05:13 | b02b0ec |
+| 109 | beat zoom and flash | 2026-12-21 09:15 | 1f4493a |
 <!-- steps:end -->
 
 ## Commit log
@@ -378,4 +379,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-21 04:48 | 61c55cc | Step 107: teleprompter |
 | 2026-12-21 04:48 | f6ad751 | Register: step 107 |
 | 2026-12-21 05:13 | b02b0ec | Step 108: velocity edit |
+| 2026-12-21 05:13 | 0740c0c | Register: step 108 |
+| 2026-12-21 09:15 | 1f4493a | Step 109: beat zoom and flash |
 <!-- commits:end -->
