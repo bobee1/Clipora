@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 117, dub into more languages). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-21 (step 118, full check of every step on the live site). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -45,10 +45,10 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   softened, in the Cutout tab); 115 text on the beat (titles and captions pop, bounce, shake or change colour on each
   beat, with Apply to all text); 116 full check of steps 112 to 115 on the live site (903 checks pass, plus 13 for
   the features used together; a project file now carries the body found for body retouch); 117 dub into more
-  languages (Spanish, French and Portuguese as well as English, with captions in the same language).
+  languages (Spanish, French and Portuguese as well as English, with captions in the same language); 118 full
+  check of every step on the live site (3,484 checks pass, plus 90 with the real models; one check fixed).
 - **Checks:** 586 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
-  2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
-  fixed and rechecked.
+  the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows smaller than 900 by 560.
 - **Faster first load (step 98):** the projects screen needs 0.89 MB of scripts instead of 1.87 MB; the editor,
@@ -118,7 +118,12 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   body found for body retouch, so opening it looked for the body again; it now goes in the file.
 - Step 117, dub into more languages: done (with the real models, an English recording was dubbed into Spanish,
   Portuguese and French, each in two spoken lines with captions that read correctly; the routes through the
-  translation models are checked with stand-ins). Next: AJ's pick for step 118.
+  translation models are checked with stand-ins).
+- Step 118, full check of every step (2026-12-21, on the live site): all 118 check files (3,484 checks) and the AI
+  tools again with the real models (3D zoom 40, AI remove 35, dub 5, dub languages 10). No app bug found. One check
+  was fixed: since step 107 the teleprompter scrolls at a reading pace, so the recording check now expects about a
+  third of a line in 1.6 s instead of 20 px, and compares the clip's length with the time actually recorded rather
+  than a fixed limit that a busy machine went over. Next: AJ's pick for step 119.
 
 ## Waits on AJ
 
