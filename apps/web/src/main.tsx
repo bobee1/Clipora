@@ -106,6 +106,8 @@ warmDownloads();
   proxyReport,
   mediaProxy: (id: string) => getMedia(id)?.proxy,
   exportReading: () => ({ ...lastExportReading }),
+  /** Reads a finished file back (size, frames, picture, sound) with the app's own file reader. */
+  debug: { readMedia: (blob: Blob, t: number) => import('./media/readBack').then((m) => m.readMedia(blob, t)) },
   /** Translate captions; `translator.run` can be swapped for a stand-in. */
   translator,
   translateCaptions,

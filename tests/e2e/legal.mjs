@@ -35,6 +35,8 @@ const notice = fs.readFileSync(path.join(here, '..', '..', 'NOTICE.md'), 'utf8')
 const heads = [...notice.matchAll(/^## (.+)$/gm)].map((m) => m[1].replace(/&/g, '&amp;'));
 ok(heads.length >= 13 && heads.every((h) => lic.body.includes(`<h2>${h}</h2>`)), `the licences page carries every notice in NOTICE.md (${heads.length})`);
 ok(/Mozilla Public License 2\.0/.test(lic.body) && /github\.com\/Vanilagy\/mediabunny/.test(lic.body), 'it gives Mediabunny\'s licence and where its source is');
+ok(/lame\.sourceforge\.io/.test(lic.body) && /Library General Public License/.test(lic.body) && /sourceforge\.net\/projects\/lame/.test(lic.body), 'it credits LAME with a link, its licence and where its source is');
+ok(/<pre class="licence">Copyright \(C\) 2000-2009  Josh Coalson[\s\S]*Xiph\.Org Foundation[\s\S]*NEGLIGENCE OR OTHERWISE/.test(lic.body), 'it carries libFLAC\'s full BSD licence text');
 ok(/SIL Open Font License/.test(lic.body), 'and the fonts\' licence');
 
 // ---- projects screen ----

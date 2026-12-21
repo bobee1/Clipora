@@ -43,6 +43,8 @@ today is in [STATUS.md](STATUS.md).
 | 2026-12-20 | Claude | Moving objects are followed with Clipora's own box tracker (from step 35), pulled back onto the object as first drawn each frame; the marks move and resize but keep their shape. |
 | 2026-12-21 01:32 | AJ | Picked faster AI tools as step 105. |
 | 2026-12-21 | Claude | The site is served cross-origin isolated (COOP same-origin, COEP credentialless) so ONNX Runtime can use threads; credentialless keeps Hugging Face model downloads working, and browsers without it fall back to one core. |
+| 2026-12-21 03:33 | AJ | Picked MOV, MP3 and FLAC export as step 106. |
+| 2026-12-21 | Claude | MOV is written by Mediabunny (already shipped for reading files) rather than a new muxer; MP3 and FLAC use Mediabunny's LAME and libFLAC encoders (MPL-2.0 wrappers; LAME LGPL with its credit and link, libFLAC BSD-3 with its text in NOTICE.md), each in its own file loaded only when used, so the first download doesn't grow. Where the browser has no AAC encoder, the MOV carries uncompressed PCM sound instead of none. |
 | 2026-12-20 | Claude | MVP finish line set in STATUS.md: steps 96 to 101 (register and status, crash safety, faster first load, about, privacy and terms drafts, full check, final readiness). The terms include the voice model's banned uses, needed before going public. |
 
 ## Work log
@@ -74,6 +76,7 @@ today is in [STATUS.md](STATUS.md).
 | 2026-12-20 | Step 103: AI remove (brush, eraser, size, undo stroke, Remove all) for photos and video; MI-GAN fill on the device; unchanged video frames reuse the fill; app's working note no longer moves other busy parts (tracking box, smart cutout) | erase.mjs 29 checks with the stand-in filler and with the real model (photo about 6 s); 527 unit tests; 15 older check files pass |
 | 2026-12-20 | Step 104: remove moving objects (Moving object switch in AI remove; marks follow the object through the video, shown where it is on the preview; a stroke on another frame keeps the earlier marks on the object) | erase.mjs 37 checks, with the stand-in and with the real model (moving square gone at start, middle and end); 531 unit tests; 9 older check files pass |
 | 2026-12-21 | Step 105: faster AI tools (cross-origin isolation headers in _headers and nginx; AI workers stay out of the engine's helper threads; every core but one, up to 8) | threads.mjs 9 checks (same results, depth 4.0 to 1.8 s, AI remove 2.4 to 1.2 s on 4 cores); all 105 check files with threads on: 3171 pass, the one miss (transitions, a timing check under load) passes alone; hostready 12/12; 531 unit tests |
+| 2026-12-21 | Step 106: MOV, MP3 and FLAC export (MOV option for H.264 and HEVC in the Export window, MP3 and FLAC in the Sound part, size estimates, a note when a MOV's sound is PCM; licences page keeps licence texts as written) | exportformats.mjs 34 checks (MOV boxes, brand and index first, H.264 and PCM tracks, 450 frames read back and its sound matching the WAV; MP3 192 kbps, same length and sound as the WAV; FLAC sample-exact and smaller); exportsettings 51, smoke, firstload, hostready, legal and the older export checks |
 
 ## Step register
 

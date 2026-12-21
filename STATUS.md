@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 105, faster AI tools). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-21 (step 106, MOV, MP3 and FLAC export). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -13,7 +13,7 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
 
 - **Editor core (steps 1 to 16):** multi-track timeline, keyframes with easing and a curve editor, on-canvas editing,
   text, animations, transitions, filters and Adjust, effects track, masks, chroma key, speed curves, audio tools,
-  stickers, timeline power tools, crop and backgrounds, export settings (480p to 4K, MP4 and WebM), shortcuts.
+  stickers, timeline power tools, crop and backgrounds, export settings (480p to 4K, MP4, MOV and WebM; sound as WAV, MP3, FLAC, AAC or Opus), shortcuts.
 - **AI and pro tools in the browser (steps 17 to 49):** split screen, templates, remove background, auto reframe,
   retouch, stabilize and smooth slow motion, auto captions, text to speech, text templates, sound effects, beat sync,
   HSL, colour curves, LUTs, auto ducking, remove silences, compound clips, motion tracking, scene detection, screen and
@@ -31,7 +31,8 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   103 AI remove (brush over something in a photo or video and it is taken out, the gap filled on the device by a
   small model downloaded once; photos clean after each stroke, videos in every frame when Remove is pressed);
   104 remove moving objects (with Moving object on, the marks follow the object through the video); 105 faster AI
-  tools (the AI engine uses every processor core but one, up to 8, where the browser allows it).
+  tools (the AI engine uses every processor core but one, up to 8, where the browser allows it); 106 MOV, MP3 and FLAC
+  export (video in a QuickTime MOV for Apple apps and editors, sound as MP3 or lossless FLAC).
 - **Checks:** 531 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
@@ -71,7 +72,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 103, AI remove: done and live.
 - Step 104, remove moving objects: done and live.
 - Step 105, faster AI tools: done (on a 4-core machine depth 4.0 s to 1.8 s, AI remove 2.4 s to 1.2 s; every check
-  file run with threads on). Next: AJ's pick for step 106, one feature at a time.
+  file run with threads on).
+- Step 106, MOV, MP3 and FLAC export: done (a MOV read back frame by frame with its sound matching the WAV; the
+  FLAC keeps every sample; the MP3 is 192 kbps and matches the WAV). Next: AJ's pick for step 107, one feature at a
+  time.
 
 ## Waits on AJ
 
@@ -96,6 +100,8 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - The AI tools use several cores in Chrome, Edge and Firefox; Safari doesn't support the header that allows it yet,
   so there they run on one core as before.
 - Export needs WebCodecs (current Chrome, Edge, Opera). Safari and Firefox haven't been checked.
+- Where the browser can't make AAC sound (Chromium on Linux, for one), a MOV's sound is stored uncompressed (PCM).
+  It plays in Apple apps and editors, and the file is a little larger; the Export window says so when it happens.
 - The text to speech model's use restrictions are in the draft terms (step 99); the terms need AJ's approval before
   going public.
 

@@ -208,7 +208,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'settings' });
   const [saveNote, setSaveNote] = useState<string | null>(null);
   const [support, setSupport] = useState<Record<number, Record<VideoCodecId, boolean>> | null>(null);
-  const [audioSupport, setAudioSupport] = useState<Record<AudioFormat, boolean>>({ wav: true, aac: false, opus: false });
+  const [audioSupport, setAudioSupport] = useState<Record<AudioFormat, boolean>>({ wav: true, mp3: true, flac: true, aac: false, opus: false });
   const cancelled = useRef(false);
   const supported = canExport();
   const duration = projectDuration(project);
@@ -279,7 +279,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const estimate = useMemo(() => {
     let bytes = 0;
     if (s.video) bytes += estimateBytes(duration, bitrate, AUDIO_BPS);
-    if (s.audio) bytes += audioFormat === 'wav' ? duration * 48000 * 4 : estimateBytes(duration, 0, AUDIO_BPS);
+    // FLAC keeps every sample, at about half of WAV's size for music; the rest are compressed at 192 kbps.
+    if (s.audio) bytes += audioFormat === 'wav' ? duration * 48000 * 4 : audioFormat === 'flac' ? duration * 48000 * 4 * 0.55 : estimateBytes(duration, 0, AUDIO_BPS);
     if (s.gif) bytes += gw * gh * duration * GIF_FPS * 0.35;
     return bytes;
   }, [s.video, s.audio, s.gif, duration, bitrate, audioFormat, gw, gh]);
@@ -460,7 +461,12 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
                     <Seg
                       label="Format"
                       value={container}
-                      options={(['mp4', 'webm'] as const).map((c) => ({ id: c, label: c.toUpperCase(), disabled: !containers.includes(c) }))}
+                      options={(['mp4', 'mov', 'webm'] as const).map((c) => ({
+                        id: c,
+                        label: c.toUpperCase(),
+                        disabled: !containers.includes(c),
+                        title: c === 'mov' ? 'QuickTime file, for Apple apps and editors (H.264 or HEVC)' : undefined,
+                      }))}
                       set={(v) => put({ container: v })}
                     />
                     <Seg label="Frame rate" value={fps} options={EXPORT_FRAME_RATES.map((f) => ({ id: f as number, label: String(f) }))} set={setFps} />
@@ -477,7 +483,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
                         id: f.id,
                         label: f.label,
                         disabled: !audioSupport[f.id],
-                        title: audioSupport[f.id] ? undefined : `This browser can't write ${f.label}`,
+                        title: audioSupport[f.id] ? f.note : `This browser can't write ${f.label}`,
                       }))}
                       set={(v) => put({ audioFormat: v })}
                     />
@@ -608,6 +614,12 @@ function Done({
           : `${files.length} ${files.length === 1 ? 'file' : 'files'} · made in ${phase.seconds.toFixed(0)} s`}
       </p>
       {video?.silent && <div className="note">This browser couldn't encode sound, so the video has no audio. Chrome or Edge on a computer can.</div>}
+      {video && video.container === 'mov' && video.audio === 'PCM' && (
+        <div className="note" data-testid="pcm-note">
+          This browser can't make AAC sound, so the MOV's sound is stored uncompressed. It plays everywhere and the
+          file is a little larger.
+        </div>
+      )}
       {video && video.container === 'mp4' && video.audio === 'Opus' && (
         <div className="note" data-testid="opus-note">
           This browser can't make AAC sound, so the MP4's sound is Opus. It plays in browsers, YouTube and most apps, but

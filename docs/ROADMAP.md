@@ -45,7 +45,7 @@ clipora/
 | State + undo | Central store, immutable updates, snapshot history (200 steps), autosave. |
 | Preview | `requestAnimationFrame` clock, pooled `<video>`/`<audio>` elements kept in sync, WebAudio gain graph per clip (volume above 100%, keyframed volume, mute/solo). |
 | Compositor | Canvas 2D for layout, transforms, masks and blend modes; WebGL2 pass per layer for colour, filters, chroma key and effects. The same code renders preview and export frames. |
-| Export | Frame-accurate seek → compose → `VideoEncoder`; `OfflineAudioContext` mix → `AudioEncoder`; muxed with mp4-muxer / webm-muxer. |
+| Export | Frame-accurate seek → compose → `VideoEncoder`; `OfflineAudioContext` mix → `AudioEncoder`; muxed with mp4-muxer / webm-muxer, MOV with Mediabunny; MP3 (LAME) and FLAC (libFLAC) through Mediabunny's encoders. |
 | Storage | IndexedDB: projects, media blobs, thumbnails, waveforms. Phase 3 syncs to the cloud. |
 
 ---
@@ -210,6 +210,7 @@ AJ asked for a full CapCut feature set. These are the CapCut tools Clipora still
 | 103 | AI remove: brush over something in a photo or video and it is taken out, the gap filled from what is around it; eraser, brush size, undo stroke, Remove all | MI-GAN fill model (MIT, 28 MB, downloaded once) on the device; a photo is cleaned after each stroke into a copy (original kept); a video in every frame of its processed copy, where frames that don't change round the marks reuse the fill | [x] |
 | 104 | Remove moving objects: with Moving object on, the AI remove marks follow the object under them through the video, and it is taken out of every frame where it is | the marked area is followed frame to frame from the frame it was drawn on (15 times a second, pulled back onto the object as first drawn so it doesn't creep); the marks move and resize with it and are shown there on the preview | [x] |
 | 105 | Faster AI tools: the AI engine runs on every processor core but one (up to 8) where the browser allows it, for depth, AI remove, captions, voices, cutout, translation and vocal isolation | the page is served cross-origin isolated (COOP same-origin, COEP credentialless in _headers and nginx); the AI workers stay out of the engine's helper threads; about 2.2 times faster on a 4-core machine (depth 4.0 to 1.8 s, AI remove 2.4 to 1.2 s); one core as before where the browser can't | [x] |
+| 106 | MOV, MP3 and FLAC export: video in a QuickTime MOV (H.264 or HEVC) for Apple apps and editors; sound saved as MP3 (192 kbps) or FLAC (lossless) | MOV written by Mediabunny with its index first; AAC sound in the MOV where the browser makes AAC, uncompressed sound otherwise; MP3 by LAME and FLAC by libFLAC, both in their own files loaded only when used | [x] |
 
 ### Phase 3: cloud and accounts (needs AJ's yes for any paid service)
 | Feature | Approach |

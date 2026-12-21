@@ -11,8 +11,15 @@ const inline = (s) =>
     .replace(/https:\/\/[^\s),]+[^\s),.;]/g, (u) => `<a href="${u}">${u}</a>`);
 const out = [];
 let list = false;
+let pre = null; // lines of a fenced block, kept as they are (licence texts)
 for (const line of md.split('\n')) {
   const close = () => list && (out.push('</ul>'), (list = false));
+  if (line.startsWith('```')) {
+    if (pre) { out.push(`<pre class="licence">${esc(pre.join('\n'))}</pre>`); pre = null; }
+    else { close(); pre = []; }
+    continue;
+  }
+  if (pre) { pre.push(line); continue; }
   if (/^# /.test(line)) continue;
   if (/^## /.test(line)) { close(); out.push(`<h2>${inline(line.slice(3))}</h2>`); }
   else if (/^- /.test(line)) { if (!list) { out.push('<ul>'); list = true; } out.push(`<li>${inline(line.slice(2))}</li>`); }

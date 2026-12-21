@@ -14,3 +14,4 @@ ol.restrictions li { margin-bottom: 6px; }
 blockquote { margin: 12px 0; padding: 8px 16px; border-left: 3px solid #25262c; color: #c9cbd2; background: #16171b; border-radius: 0 6px 6px 0; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #25262c; vertical-align: top; }
+pre.licence { white-space: pre-wrap; font-size: 12px; line-height: 1.5; background: rgba(127,127,127,0.08); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }

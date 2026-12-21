@@ -7,7 +7,7 @@ import { clipPicture, clipSound, getMedia, SAMPLE_RATE } from '../media/library'
 import { ReaderPool } from '../media/frames';
 
 export type VideoCodecId = 'h264' | 'hevc' | 'vp9' | 'av1';
-export type Container = 'mp4' | 'webm';
+export type Container = 'mp4' | 'webm' | 'mov';
 
 export interface VideoChoice {
   config: VideoEncoderConfig;
@@ -22,8 +22,8 @@ export interface AudioChoice {
 
 /** The video codecs the export window offers, and the file types each can go in. */
 export const VIDEO_CODECS: { id: VideoCodecId; label: string; containers: Container[]; note: string }[] = [
-  { id: 'h264', label: 'H.264', containers: ['mp4'], note: 'Plays everywhere' },
-  { id: 'hevc', label: 'HEVC', containers: ['mp4'], note: 'Smaller files, newer devices' },
+  { id: 'h264', label: 'H.264', containers: ['mp4', 'mov'], note: 'Plays everywhere' },
+  { id: 'hevc', label: 'HEVC', containers: ['mp4', 'mov'], note: 'Smaller files, newer devices' },
   { id: 'vp9', label: 'VP9', containers: ['webm', 'mp4'], note: 'Open format, good for the web' },
   { id: 'av1', label: 'AV1', containers: ['mp4', 'webm'], note: 'Smallest files, slowest to make' },
 ];
@@ -97,6 +97,8 @@ async function audioChoice(codec: 'mp4a.40.2' | 'opus', bitrate = 192000): Promi
 /** The sound codec for a file type: AAC first in MP4, Opus in WebM (the only one WebM files take here). */
 export async function pickAudio(container: Container = 'mp4'): Promise<AudioChoice | null> {
   if (container === 'webm') return audioChoice('opus');
+  // MOV: AAC, or plain samples (see encodeVideo); Opus in a MOV plays almost nowhere.
+  if (container === 'mov') return audioChoice('mp4a.40.2');
   return (await audioChoice('mp4a.40.2')) ?? (await audioChoice('opus'));
 }
 
@@ -136,8 +138,11 @@ export interface EncodeResult {
 interface AnyMuxer {
   addVideoChunk(chunk: EncodedVideoChunk, meta?: EncodedVideoChunkMetadata): void;
   addAudioChunk(chunk: EncodedAudioChunk, meta?: EncodedAudioChunkMetadata): void;
-  finalize(): void;
+  finalize(): void | Promise<void>;
 }
+
+/** The MIME type of each video file type. */
+export const CONTAINER_TYPES: Record<Container, string> = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
 
 /** Added to a seek so a time right on a frame's start shows that frame and not the one before it (see player). */
 export const FRAME_NUDGE = 2e-4;
@@ -147,7 +152,10 @@ async function makeMuxer(
   container: Container,
   video: { mux: VideoChoice['mux']; width: number; height: number; fps: number } | null,
   audio: AudioChoice | null,
+  /** MOV only: sound written as plain 16-bit samples, for a browser that can't make AAC. */
+  pcm?: AudioBuffer | null,
 ): Promise<{ muxer: AnyMuxer; buffer: () => ArrayBuffer }> {
+  if (container === 'mov') return movMuxer(video, audio, pcm ?? null);
   if (container === 'webm') {
     const { ArrayBufferTarget: WebmTarget, Muxer: WebmMuxer } = await import('webm-muxer');
     const target = new WebmTarget();
@@ -169,6 +177,50 @@ async function makeMuxer(
     firstTimestampBehavior: 'offset',
   });
   return { muxer, buffer: () => target.buffer };
+}
+
+/**
+ * A QuickTime (.mov) file, written with Mediabunny: the encoded video and AAC sound as they come, or the sound as
+ * plain 16-bit samples added at the end. Mediabunny's calls are async, so packets are queued in order.
+ */
+async function movMuxer(
+  video: { mux: VideoChoice['mux']; width: number; height: number; fps: number } | null,
+  audio: AudioChoice | null,
+  pcm: AudioBuffer | null,
+): Promise<{ muxer: AnyMuxer; buffer: () => ArrayBuffer }> {
+  const mb = await import('mediabunny');
+  const target = new mb.BufferTarget();
+  const output = new mb.Output({ format: new mb.MovOutputFormat({ fastStart: 'in-memory' }), target });
+  const vsrc = video ? new mb.EncodedVideoPacketSource(video.mux) : null;
+  if (vsrc) output.addVideoTrack(vsrc, { frameRate: video!.fps });
+  const asrc = audio ? new mb.EncodedAudioPacketSource(audio.mux) : null;
+  if (asrc) output.addAudioTrack(asrc);
+  const psrc = !asrc && pcm ? new mb.AudioBufferSource({ codec: 'pcm-s16' }) : null;
+  if (psrc) output.addAudioTrack(psrc);
+  let chain: Promise<unknown> = output.start();
+  const queue = (fn: () => Promise<unknown>) => {
+    chain = chain.then(fn);
+    // A failure is reported when the file is finished.
+    chain.catch(() => {});
+  };
+  return {
+    muxer: {
+      addVideoChunk(c, m) {
+        const p = mb.EncodedPacket.fromEncodedChunk(c);
+        queue(() => vsrc!.add(p, m));
+      },
+      addAudioChunk(c, m) {
+        const p = mb.EncodedPacket.fromEncodedChunk(c);
+        queue(() => asrc!.add(p, m));
+      },
+      async finalize() {
+        await chain;
+        if (psrc && pcm) await psrc.add(pcm);
+        await output.finalize();
+      },
+    },
+    buffer: () => target.buffer!,
+  };
 }
 
 /** Feeds a sound buffer to an audio encoder up to a time, in 0.1 s pieces. */
@@ -214,7 +266,9 @@ export async function encodeVideo(job: EncodeJob): Promise<EncodeResult> {
         : 'This browser cannot encode video. Use a recent Chrome or Edge.',
     );
   const ac = job.audio ? await pickAudio(container) : null;
-  const { muxer, buffer } = await makeMuxer(container, { mux: vc.mux, width, height, fps }, ac);
+  // A MOV without AAC takes the sound as plain samples, which QuickTime and editors read everywhere.
+  const pcm = container === 'mov' && job.audio && !ac ? job.audio : null;
+  const { muxer, buffer } = await makeMuxer(container, { mux: vc.mux, width, height, fps }, ac, pcm);
   let failure: Error | null = null;
   const venc = new VideoEncoder({
     output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
@@ -262,13 +316,13 @@ export async function encodeVideo(job: EncodeJob): Promise<EncodeResult> {
     if (aenc) await aenc.flush();
     if (failure) throw failure;
     close();
-    muxer.finalize();
+    await muxer.finalize();
     job.onProgress?.(1);
     return {
-      blob: new Blob([buffer()], { type: container === 'webm' ? 'video/webm' : 'video/mp4' }),
+      blob: new Blob([buffer()], { type: CONTAINER_TYPES[container] }),
       video: vc.label,
-      audio: ac ? ac.label : null,
-      silent: !!job.audio && !ac,
+      audio: ac ? ac.label : pcm ? 'PCM' : null,
+      silent: !!job.audio && !ac && !pcm,
       container,
     };
   } catch (e) {
@@ -284,16 +338,45 @@ export function encodeMp4(job: EncodeJob): Promise<EncodeResult> {
 
 // ---------- sound only ----------
 
-export type AudioFormat = 'wav' | 'aac' | 'opus';
-export const AUDIO_FORMATS: { id: AudioFormat; label: string; ext: string }[] = [
-  { id: 'wav', label: 'WAV', ext: 'wav' },
-  { id: 'aac', label: 'AAC', ext: 'm4a' },
-  { id: 'opus', label: 'Opus', ext: 'webm' },
+export type AudioFormat = 'wav' | 'mp3' | 'flac' | 'aac' | 'opus';
+export const AUDIO_FORMATS: { id: AudioFormat; label: string; ext: string; note: string }[] = [
+  { id: 'wav', label: 'WAV', ext: 'wav', note: 'Full quality, large file' },
+  { id: 'mp3', label: 'MP3', ext: 'mp3', note: 'Plays everywhere' },
+  { id: 'flac', label: 'FLAC', ext: 'flac', note: 'Full quality, about half the size of WAV' },
+  { id: 'aac', label: 'AAC', ext: 'm4a', note: 'Small, for phones and Apple devices' },
+  { id: 'opus', label: 'Opus', ext: 'webm', note: 'Smallest, for the web' },
 ];
 
-/** Which sound formats this browser can write. WAV always works. */
+/** Which sound formats this browser can write. WAV, MP3 and FLAC always work (Clipora carries its own encoders). */
 export async function probeAudioFormats(): Promise<Record<AudioFormat, boolean>> {
-  return { wav: true, aac: !!(await audioChoice('mp4a.40.2')), opus: !!(await audioChoice('opus')) };
+  return { wav: true, mp3: true, flac: true, aac: !!(await audioChoice('mp4a.40.2')), opus: !!(await audioChoice('opus')) };
+}
+
+/**
+ * MP3 or FLAC, written with Mediabunny. Browsers can't make either themselves, so Clipora's own encoders (LAME for
+ * MP3, libFLAC for FLAC, both built to WebAssembly) are loaded the first time they are needed.
+ */
+async function encodeLosslessOrMp3(buf: AudioBuffer, format: 'mp3' | 'flac', bitrate: number): Promise<Blob> {
+  const mb = await import('mediabunny');
+  if (!(await mb.canEncodeAudio(format, { numberOfChannels: 2, sampleRate: buf.sampleRate }).catch(() => false))) {
+    if (format === 'mp3') (await import('@mediabunny/mp3-encoder')).registerMp3Encoder();
+    else (await import('@mediabunny/flac-encoder')).registerFlacEncoder();
+  }
+  // Always stereo, as the other sound files are.
+  let stereo = buf;
+  if (buf.numberOfChannels !== 2) {
+    stereo = new AudioBuffer({ length: buf.length, numberOfChannels: 2, sampleRate: buf.sampleRate });
+    stereo.copyToChannel(buf.getChannelData(0), 0);
+    stereo.copyToChannel(buf.getChannelData(Math.min(1, buf.numberOfChannels - 1)), 1);
+  }
+  const target = new mb.BufferTarget();
+  const output = new mb.Output({ format: format === 'mp3' ? new mb.Mp3OutputFormat() : new mb.FlacOutputFormat(), target });
+  const src = new mb.AudioBufferSource(format === 'mp3' ? { codec: 'mp3', bitrate } : { codec: 'flac', bitrate: mb.QUALITY_HIGH });
+  output.addAudioTrack(src);
+  await output.start();
+  await src.add(stereo);
+  await output.finalize();
+  return new Blob([target.buffer!], { type: format === 'mp3' ? 'audio/mpeg' : 'audio/flac' });
 }
 
 /** A 16-bit stereo WAV file of the buffer. */
@@ -330,8 +413,9 @@ export function wavFile(buf: AudioBuffer): Blob {
   return new Blob([out], { type: 'audio/wav' });
 }
 
-/** Encodes sound alone to an AAC (.m4a) or Opus (.webm) file. */
-export async function encodeAudioFile(buf: AudioBuffer, format: 'aac' | 'opus', bitrate = 192000): Promise<Blob> {
+/** Encodes sound alone to an MP3, FLAC, AAC (.m4a) or Opus (.webm) file. */
+export async function encodeAudioFile(buf: AudioBuffer, format: 'mp3' | 'flac' | 'aac' | 'opus', bitrate = 192000): Promise<Blob> {
+  if (format === 'mp3' || format === 'flac') return encodeLosslessOrMp3(buf, format, bitrate);
   const ac = await audioChoice(format === 'aac' ? 'mp4a.40.2' : 'opus', bitrate);
   if (!ac) throw new Error(`This browser can't write ${format === 'aac' ? 'AAC' : 'Opus'} sound. WAV always works.`);
   const container: Container = format === 'aac' ? 'mp4' : 'webm';

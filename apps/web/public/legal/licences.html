@@ -105,15 +105,67 @@
 <h2>Mediabunny</h2>
 <ul>
 <li>Package: <code>mediabunny</code></li>
-<li>Used for: reading video files frame by frame and copying sound out of a video</li>
+<li>Used for: reading video files frame by frame, copying sound out of a video, and writing MOV, MP3 and FLAC files</li>
 <li>Copyright Vanilagy</li>
 <li>Licence: Mozilla Public License 2.0, <a href="https://www.mozilla.org/MPL/2.0/">https://www.mozilla.org/MPL/2.0/</a></li>
 </ul>
 <p>The files are shipped unchanged. Their source code is at <a href="https://github.com/Vanilagy/mediabunny">https://github.com/Vanilagy/mediabunny</a></p>
+<h2>Mediabunny MP3 and FLAC encoders</h2>
+<ul>
+<li>Packages: <code>@mediabunny/mp3-encoder</code> and <code>@mediabunny/flac-encoder</code></li>
+<li>Used for: saving exported sound as MP3 or FLAC, on the user's device</li>
+<li>Copyright Vanilagy</li>
+<li>Licence: Mozilla Public License 2.0, <a href="https://www.mozilla.org/MPL/2.0/">https://www.mozilla.org/MPL/2.0/</a></li>
+</ul>
+<p>The files are shipped unchanged. Their source code is at <a href="https://github.com/Vanilagy/mediabunny">https://github.com/Vanilagy/mediabunny</a></p>
+<h2>LAME MP3 encoder</h2>
+<p>Clipora's MP3 export uses the LAME MP3 encoder, <a href="https://lame.sourceforge.io/">https://lame.sourceforge.io/</a> (LAME 3.100, unmodified, built to</p>
+<p>WebAssembly by <code>@mediabunny/mp3-encoder</code>).</p>
+<ul>
+<li>Licence: GNU Library General Public License, version 2 or later, <a href="https://www.gnu.org/licenses/old-licenses/lgpl-2.0.html">https://www.gnu.org/licenses/old-licenses/lgpl-2.0.html</a></li>
+<li>LAME is kept in a file of its own (the MP3 encoder file in the assets folder), loaded only when a sound is saved as</li>
+</ul>
+<p>  MP3, so it can be replaced with another build of LAME. Its source code is at</p>
+<p>  <a href="https://sourceforge.net/projects/lame/files/lame/3.100/">https://sourceforge.net/projects/lame/files/lame/3.100/</a> and the steps to build it are in the README of</p>
+<p>  <a href="https://github.com/Vanilagy/mediabunny/tree/main/packages/mp3-encoder">https://github.com/Vanilagy/mediabunny/tree/main/packages/mp3-encoder</a></p>
+<h2>libFLAC</h2>
+<p>Clipora's FLAC export uses libFLAC, <a href="https://github.com/xiph/flac">https://github.com/xiph/flac</a>, built to WebAssembly by <code>@mediabunny/flac-encoder</code>.</p>
+<ul>
+<li>Licence: BSD 3-Clause License, as below.</li>
+</ul>
+<pre class="licence">Copyright (C) 2000-2009  Josh Coalson
+Copyright (C) 2011-2025  Xiph.Org Foundation
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+- Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+- Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+- Neither the name of the Xiph.Org Foundation nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre>
 <h2>mp4-muxer and webm-muxer</h2>
 <ul>
 <li>Packages: <code>mp4-muxer</code> and <code>webm-muxer</code></li>
-<li>Used for: writing exported MP4 and WebM files</li>
+<li>Used for: writing exported MP4 and WebM files (MOV files are written by Mediabunny)</li>
 <li>Copyright (c) 2023 Vanilagy (mp4-muxer) and Copyright (c) 2022 Vanilagy (webm-muxer)</li>
 <li>Licence: MIT License, <a href="https://github.com/Vanilagy/mp4-muxer/blob/main/LICENSE">https://github.com/Vanilagy/mp4-muxer/blob/main/LICENSE</a> and <a href="https://github.com/Vanilagy/webm-muxer/blob/main/LICENSE">https://github.com/Vanilagy/webm-muxer/blob/main/LICENSE</a></li>
 </ul>
