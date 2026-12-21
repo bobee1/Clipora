@@ -9,7 +9,7 @@ export const SPEED_MAX = 100;
 export const CURVE_MIN = 0.1;
 export const CURVE_MAX = 10;
 
-export type CurveId = 'custom' | 'montage' | 'hero' | 'bullet' | 'jumpcut' | 'flashin' | 'flashout';
+export type CurveId = 'custom' | 'montage' | 'hero' | 'bullet' | 'jumpcut' | 'flashin' | 'flashout' | 'velocity';
 
 export interface SpeedPoint {
   /** Where along the clip, from 0 (start) to 1 (end). */

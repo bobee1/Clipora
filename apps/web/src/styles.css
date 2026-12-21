@@ -7010,3 +7010,32 @@ img.export-preview {
   color: var(--text-2, #aab);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- velocity edit (Speed tab) ---------- */
+.velocity-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.velocity-grid .curve-tile span {
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+}
+.velocity-bpm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.velocity-bpm input {
+  width: 64px;
+}
+.velocity .seg button {
+  font-size: 11px;
+}
+.velocity-actions {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.velocity-actions .btn {
+  flex: 1;
+}

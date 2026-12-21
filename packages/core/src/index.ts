@@ -32,6 +32,7 @@ export * from './track';
 export * from './scenes';
 export * from './record';
 export * from './teleprompter';
+export * from './velocity';
 export * from './autocolor';
 export * from './quality';
 export * from './fontfile';

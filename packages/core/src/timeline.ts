@@ -415,6 +415,7 @@ export function setSpeed(p: Project, id: Id, speed: number, mediaDur: MediaDurat
   speed = clampSpeed(speed);
   const L = c.duration * c.speed;
   delete c.speedCurve;
+  delete c.velocity;
   let dur = L / speed;
   if (c.mediaId && hasSourceLimit(c)) {
     const src = mediaDur(c.mediaId);
@@ -433,6 +434,7 @@ export function setSpeedCurve(p: Project, id: Id, curve: SpeedCurve | null): boo
   const c = clipById(p, id);
   if (!c || (c.kind !== 'video' && c.kind !== 'audio')) return false;
   const L = c.duration * c.speed;
+  if (curve?.id !== 'velocity') delete c.velocity;
   if (!curve) {
     if (!c.speedCurve) return false;
     delete c.speedCurve;

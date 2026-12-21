@@ -629,9 +629,9 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
           </span>
         )}
         {(clip.speedCurve || Math.abs(clip.speed - 1) > 1e-3) && (
-          <span className="clip-speed" title={clip.speedCurve ? `Speed curve: ${curveById(clip.speedCurve.id)?.name ?? 'Custom'}` : `Speed ${speedLabel(clip.speed)}`} aria-label={clip.speedCurve ? 'Has a speed curve' : `Speed ${speedLabel(clip.speed)}`}>
+          <span className="clip-speed" title={clip.speedCurve ? (clip.speedCurve.id === 'velocity' ? 'Velocity edit' : `Speed curve: ${curveById(clip.speedCurve.id)?.name ?? 'Custom'}`) : `Speed ${speedLabel(clip.speed)}`} aria-label={clip.speedCurve ? 'Has a speed curve' : `Speed ${speedLabel(clip.speed)}`}>
             <IconSpeed size={11} />
-            {clip.speedCurve ? curveById(clip.speedCurve.id)?.name ?? 'Curve' : speedLabel(clip.speed)}
+            {clip.speedCurve ? (clip.speedCurve.id === 'velocity' ? 'Velocity' : (curveById(clip.speedCurve.id)?.name ?? 'Curve')) : speedLabel(clip.speed)}
           </span>
         )}
         {w > 70 && <span className="d">{shortDuration(clip.duration)}</span>}

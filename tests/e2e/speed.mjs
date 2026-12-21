@@ -65,7 +65,7 @@ const L = v1.duration;
 // ---------- Normal speed ----------
 await page.click(`[data-clip="${v1.id}"]`);
 await page.click('.insp-tab:has-text("Speed")');
-ok(await page.locator('.speed-modes button[role="tab"]').count() === 2 && await page.locator('.speed-modes button.on:has-text("Normal")').count() === 1, 'the Speed tab opens on Normal, with a Curve tab beside it');
+ok(await page.locator('.speed-modes button[role="tab"]').count() === 3 && await page.locator('.speed-modes button.on:has-text("Normal")').count() === 1, 'the Speed tab opens on Normal, with Curve and Velocity tabs beside it');
 const range = await page.locator('input[type="range"][aria-label="Speed"]').evaluate((e) => [2 ** +e.min, 2 ** +e.max]);
 ok(near(range[0], 0.1, 0.001) && near(range[1], 100, 0.01), `the speed slider runs from 0.1x to 100x (${range.map((x) => x.toFixed(2)).join(' to ')})`);
 await setNum('Speed value', 2);

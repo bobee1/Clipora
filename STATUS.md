@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 107, teleprompter). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-21 (step 108, velocity edit). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -34,8 +34,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   tools (the AI engine uses every processor core but one, up to 8, where the browser allows it); 106 MOV, MP3 and FLAC
   export (video in a QuickTime MOV for Apple apps and editors, sound as MP3 or lossless FLAC); 107 teleprompter
   (the script is kept with each project and scrolls over the camera view at a pace in words a minute, with
-  Rehearse, pause, speed, size, mirror and "Pause when I stop talking").
-- **Checks:** 539 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  Rehearse, pause, speed, size, mirror and "Pause when I stop talking"); 108 velocity edit (a video clip
+  rushes and slows in time with the music's beats or a steady tempo, keeping its place and length).
+- **Checks:** 549 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -78,7 +79,9 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 106, MOV, MP3 and FLAC export: done (a MOV read back frame by frame with its sound matching the WAV; the
   FLAC keeps every sample; the MP3 is 192 kbps and matches the WAV).
 - Step 107, teleprompter: done (moves at the set pace within a few words a minute; waits while you are quiet with
-  "Pause when I stop talking"). Next: AJ's pick for step 108, one feature at a time.
+  "Pause when I stop talking").
+- Step 108, velocity edit: done (the export shows the frame the curve asks for at every one of 150 frames; it slows
+  once a beat at the music's tempo). Next: AJ's pick for step 109, one feature at a time.
 
 ## Waits on AJ
 

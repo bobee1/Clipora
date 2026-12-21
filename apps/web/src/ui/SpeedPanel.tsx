@@ -18,33 +18,47 @@ import {
   type CurveId,
   type SpeedCurve,
   type SpeedPoint,
+  DEFAULT_VELOCITY,
+  VELOCITY_STYLES,
+  hasVelocity,
+  velocityMarks,
+  velocityPoints,
+  type ClipVelocity,
+  type VelocityStyle,
 } from '@clipora/core';
-import { useEffect, useRef, useState } from 'react';
+import { useEditor } from '../state/editor';
+import { musicClips } from '../state/beatSyncActions';
+import { applyVelocity, removeVelocity, velocityBeats } from '../state/velocityActions';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { mediaDuration } from '../media/library';
 import { player } from '../engine/player';
 import { beginGesture, edit, endGesture, gestureUpdate } from '../state/editor';
-import { SliderField } from './controls';
+import { PlainSlider, SliderField } from './controls';
 import { withClip } from './kf';
 import { speedLabel } from './ClipView';
 
-type Mode = 'normal' | 'curve';
+type Mode = 'normal' | 'curve' | 'velocity';
+
+const modeOf = (c: Clip): Mode => (hasVelocity(c) ? 'velocity' : c.speedCurve ? 'curve' : 'normal');
 
 /** The inspector's Speed tab: a constant speed (Normal) or a speed curve (Curve), as in CapCut. */
 export function SpeedSection({ c, t }: { c: Clip; t: number }) {
-  const [mode, setMode] = useState<Mode>(c.speedCurve ? 'curve' : 'normal');
-  useEffect(() => setMode(c.speedCurve ? 'curve' : 'normal'), [c.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [mode, setMode] = useState<Mode>(modeOf(c));
+  useEffect(() => setMode(modeOf(c)), [c.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const modes: Mode[] = c.kind === 'video' ? ['normal', 'curve', 'velocity'] : ['normal', 'curve'];
   const source = c.duration * c.speed;
   return (
     <div className="insp-section speed-section">
       <div className="seg speed-modes" role="tablist" aria-label="Speed type">
-        {(['normal', 'curve'] as Mode[]).map((m) => (
+        {modes.map((m) => (
           <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>
-            {m === 'normal' ? 'Normal' : 'Curve'}
-            {m === 'curve' && c.speedCurve && <span className="anim-dot" aria-label="set" />}
+            {m === 'normal' ? 'Normal' : m === 'curve' ? 'Curve' : 'Velocity'}
+            {m === 'curve' && c.speedCurve && !hasVelocity(c) && <span className="anim-dot" aria-label="set" />}
+            {m === 'velocity' && hasVelocity(c) && <span className="anim-dot" aria-label="set" />}
           </button>
         ))}
       </div>
-      {mode === 'normal' ? <NormalSpeed c={c} /> : <CurveSpeed c={c} t={t} />}
+      {mode === 'normal' ? <NormalSpeed c={c} /> : mode === 'curve' ? <CurveSpeed c={c} t={t} /> : <VelocitySpeed c={c} />}
       <div className="speed-foot">
         <span>
           Source {shortDuration(source)} <span aria-hidden="true">→</span> <strong data-testid="speed-length">{shortDuration(c.duration)}</strong> on the timeline
@@ -303,7 +317,7 @@ function CurveEditor({ c, curve, t }: { c: Clip; curve: SpeedCurve; t: number })
   return (
     <div className="curve-editor">
       <div className="curve-head">
-        <span>{curveById(curve.id)?.name ?? 'Custom'}</span>
+        <span>{curve.id === 'velocity' ? 'Velocity' : (curveById(curve.id)?.name ?? 'Custom')}</span>
         <button className="reset" onClick={() => edit(apply(presetCurve(curve.id).points))}>
           Reset
         </button>
@@ -377,4 +391,135 @@ function pathFor(c: SpeedCurve): string {
     d += (i ? ' L' : 'M') + lx(x).toFixed(1) + ' ' + ly(curveSpeedAt(c, x)).toFixed(1);
   }
   return d;
+}
+
+/** A small picture of a velocity style over four beats. */
+function MiniVelocity({ style }: { style: VelocityStyle }) {
+  const pts = velocityPoints([0.2, 0.4, 0.6, 0.8], 4, { style, strength: 80, every: 1 });
+  return (
+    <svg viewBox="0 0 48 30" width="48" height="30" aria-hidden="true" className="curve-mini">
+      <line x1="3" x2="45" y1="15" y2="15" className="mid" />
+      <path d={curvePath({ id: 'velocity', points: pts }, 48, 30, 3)} />
+    </svg>
+  );
+}
+
+/** Settings remembered between clips, so the next clip gets the same feel. */
+let lastVelocity: ClipVelocity = { ...DEFAULT_VELOCITY, source: null, bpm: 120 };
+
+/**
+ * The Velocity tab: the clip rushes and slows in time with the music's beats. It keeps its place and length on
+ * the timeline, so the beats still land where they are.
+ */
+function VelocitySpeed({ c }: { c: Clip }) {
+  const project = useEditor((s) => s.project);
+  const music = useMemo(() => musicClips(project).filter((m) => m.id !== c.id), [project, c.id]);
+  const on = hasVelocity(c);
+  const saved = c.velocity;
+  const [v, setV] = useState<ClipVelocity>(() => {
+    if (saved) return { ...saved, bpm: saved.bpm ?? lastVelocity.bpm };
+    const src = lastVelocity.source && music.some((m) => m.id === lastVelocity.source) ? lastVelocity.source : (music[0]?.id ?? null);
+    return { ...lastVelocity, source: src };
+  });
+  useEffect(() => {
+    if (saved) setV({ ...saved, bpm: saved.bpm ?? lastVelocity.bpm });
+  }, [c.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const source = v.source && music.some((m) => m.id === v.source) ? v.source : null;
+  const b = useMemo(() => velocityBeats(project, c, source, v.bpm ?? 120), [project, c, source, v.bpm]);
+  const count = b.beats ? velocityMarks(c.start, c.duration, b.beats, v.every).length : 0;
+  const change = (patch: Partial<ClipVelocity>, apply = on) => {
+    const next = { ...v, source, ...patch };
+    setV(next);
+    lastVelocity = next;
+    if (apply) applyVelocity(c.id, next);
+  };
+  return (
+    <div className="velocity" data-testid="velocity">
+      <div className="curve-grid velocity-grid" role="listbox" aria-label="Velocity styles">
+        {VELOCITY_STYLES.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            role="option"
+            aria-selected={on && v.style === s.id}
+            className={'curve-tile' + (on && v.style === s.id ? ' on' : '')}
+            aria-label={`Velocity: ${s.name}`}
+            title={s.hint}
+            onClick={() => change({ style: s.id }, true)}
+          >
+            <MiniVelocity style={s.id} />
+            <span>{s.name}</span>
+          </button>
+        ))}
+      </div>
+      <label className="field">
+        <span>Follow</span>
+        <select
+          aria-label="Beats to follow"
+          value={source ?? 'tempo'}
+          onChange={(e) => change({ source: e.target.value === 'tempo' ? null : e.target.value })}
+        >
+          {music.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+          <option value="tempo">A steady tempo</option>
+        </select>
+      </label>
+      {source === null && (
+        <label className="field">
+          <span>Tempo</span>
+          <span className="velocity-bpm">
+            <input
+              type="number"
+              aria-label="Beats a minute"
+              min={30}
+              max={300}
+              step={1}
+              value={v.bpm ?? 120}
+              onChange={(e) => {
+                const n = Math.round(Number(e.target.value));
+                if (n >= 30 && n <= 300) change({ bpm: n });
+              }}
+            />
+            <span className="muted">beats a minute</span>
+          </span>
+        </label>
+      )}
+      <div className="field">
+        <span>Use</span>
+        <div className="seg" role="group" aria-label="Which beats">
+          {([1, 2, 4] as const).map((n) => (
+            <button key={n} type="button" className={v.every === n ? 'on' : ''} aria-pressed={v.every === n} onClick={() => change({ every: n })}>
+              {n === 1 ? 'Every beat' : n === 2 ? 'Every 2nd' : 'Every 4th'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <PlainSlider label="Strength" value={v.strength} min={10} max={100} step={5} show={(x) => `${x}`} set={(x) => change({ strength: x })} />
+      <p className="kf-hint" data-testid="velocity-info">
+        {b.beats
+          ? count
+            ? `${count} ${count === 1 ? 'beat' : 'beats'} in this clip${b.found === 'sound' ? ', found in the music' : ''}. The clip keeps its length; the fast parts show more of the video.`
+            : 'No beats fall inside this clip. Move it under the music, or use a steady tempo.'
+          : b.why === 'loading'
+            ? 'The music is still loading.'
+            : music.length
+              ? 'No beats were found in that music. Try a steady tempo.'
+              : 'Add music to follow its beats, or use a steady tempo.'}
+      </p>
+      <div className="velocity-actions">
+        {on ? (
+          <button className="btn" data-testid="velocity-remove" onClick={() => removeVelocity(c.id)}>
+            Remove velocity
+          </button>
+        ) : (
+          <button className="btn primary" data-testid="velocity-apply" disabled={!count} onClick={() => change({}, true)}>
+            Apply velocity
+          </button>
+        )}
+      </div>
+    </div>
+  );
 }

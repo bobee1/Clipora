@@ -1,7 +1,7 @@
 import { meterReading } from './ui/SoundMeters';
 import { brandState, loadBrand } from './state/brandActions';
 import { StrictMode } from 'react';
-import { blendPixel, type BlendMode } from '@clipora/core';
+import { blendPixel, sourceTime, type BlendMode } from '@clipora/core';
 import { drawTemplate, TEMPLATES } from './texttemplates/library';
 import { renderSfx, SFX } from './media/sfx';
 import { sfxState } from './state/sfxActions';
@@ -107,7 +107,14 @@ warmDownloads();
   mediaProxy: (id: string) => getMedia(id)?.proxy,
   exportReading: () => ({ ...lastExportReading }),
   /** Reads a finished file back (size, frames, picture, sound) with the app's own file reader. */
-  debug: { readMedia: (blob: Blob, t: number) => import('./media/readBack').then((m) => m.readMedia(blob, t)) },
+  debug: {
+    readMedia: (blob: Blob, t: number) => import('./media/readBack').then((m) => m.readMedia(blob, t)),
+    /** Where a clip's source is at timeline time t, as the app computes it. */
+    sourceTime: (id: string, t: number) => {
+      const c = editor.get().project.clips.find((x) => x.id === id);
+      return c ? sourceTime(c, t) : null;
+    },
+  },
   /** Translate captions; `translator.run` can be swapped for a stand-in. */
   translator,
   translateCaptions,
