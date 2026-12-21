@@ -5,7 +5,7 @@
  */
 import { env, pipeline, type TranslationPipeline } from '@huggingface/transformers';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
-import { pointOrt } from './ortRuntime';
+import { isOrtThread, pointOrt } from './ortRuntime';
 import { pointAtModels } from './modelsHome';
 
 export type TranslateIn =
@@ -71,7 +71,7 @@ function load(id: number, model: string, base: string): Promise<TranslationPipel
 
 let current = -1;
 
-self.onmessage = async (ev: MessageEvent<TranslateIn>) => {
+if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<TranslateIn>) => {
   const m = ev.data;
   if (m.type === 'cancel') {
     if (current === m.id) current = -1;

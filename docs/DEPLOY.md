@@ -58,6 +58,10 @@ Upload `apps/web/dist` as the site root and use the rules in `deploy/nginx.conf`
 - `/assets/` cached for a year (the file names change with every build).
 - `/models/` cached for a month.
 - Any unknown path answered with `index.html`.
+- `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless` on the page and its
+  scripts (since step 105). They make the page "cross-origin isolated", which lets the AI tools run on several
+  processor cores (about twice as fast on a 4-core laptop, more with more cores). `credentialless` still lets the
+  page fetch the models from Hugging Face. Browsers that don't support it (Safari for now) run the tools on one core.
 
 Some static hosts cap the size of one file (Cloudflare Pages and Workers: 25 MiB). The build keeps every file under
 that: ONNX Runtime's engine for the AI tools is about 25.6 MiB, so the build splits it into
@@ -68,7 +72,8 @@ with CORS allowing GET from the site) and build with `VITE_MODELS_URL=https://yo
 
 ## Option 3: Cloudflare Pages or Cloudflare Workers (free plans)
 
-Both serve the same build with no server code. The build carries a `_headers` file with the caching rules above, and
+Both serve the same build with no server code. The build carries a `_headers` file with the caching rules and the
+cross-origin isolation headers above, and
 both hosts send any unknown path to `index.html` (Pages by default, Workers through `wrangler.jsonc`).
 
 ### Step by step: Cloudflare Pages from the GitHub repo

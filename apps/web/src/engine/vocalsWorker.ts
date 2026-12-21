@@ -5,7 +5,7 @@
  */
 import * as ort from 'onnxruntime-web/webgpu';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
-import { pointOrt } from './ortRuntime';
+import { isOrtThread, pointOrt } from './ortRuntime';
 import { separateVoice, SEP_BINS, SEP_SPLIT } from '@clipora/core';
 import { modelsHome } from './modelsHome';
 
@@ -86,7 +86,7 @@ function load(id: number, base: string): Promise<ort.InferenceSession[]> {
 
 let current = -1;
 
-self.onmessage = async (ev: MessageEvent<VocalsIn>) => {
+if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<VocalsIn>) => {
   const m = ev.data;
   if (m.type === 'cancel') {
     if (current === m.id) current = -1;

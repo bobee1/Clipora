@@ -41,6 +41,8 @@ today is in [STATUS.md](STATUS.md).
 | 2026-12-20 | Claude | AI remove uses MI-GAN (MIT, Picsart AI Research), 28 MB, on the device. Photos become a cleaned copy (original kept); video is cleaned in its processed copy. Marks stay in one spot; following a moving object is left for later. |
 | 2026-12-20 16:51 | AJ | Picked removing moving objects as step 104. |
 | 2026-12-20 | Claude | Moving objects are followed with Clipora's own box tracker (from step 35), pulled back onto the object as first drawn each frame; the marks move and resize but keep their shape. |
+| 2026-12-21 01:32 | AJ | Picked faster AI tools as step 105. |
+| 2026-12-21 | Claude | The site is served cross-origin isolated (COOP same-origin, COEP credentialless) so ONNX Runtime can use threads; credentialless keeps Hugging Face model downloads working, and browsers without it fall back to one core. |
 | 2026-12-20 | Claude | MVP finish line set in STATUS.md: steps 96 to 101 (register and status, crash safety, faster first load, about, privacy and terms drafts, full check, final readiness). The terms include the voice model's banned uses, needed before going public. |
 
 ## Work log
@@ -71,6 +73,7 @@ today is in [STATUS.md](STATUS.md).
 | 2026-12-20 | Step 102: 3D zoom for photos (six moves, strength, speed, all photos); depth found on the device, kept with the media and in project files; WebGL2 warp; export waits for the depth | zoom3d.mjs 40 checks with the real depth model on a test photo; 523 unit tests; 20 older check files pass (accuracy alone, a timing check) |
 | 2026-12-20 | Step 103: AI remove (brush, eraser, size, undo stroke, Remove all) for photos and video; MI-GAN fill on the device; unchanged video frames reuse the fill; app's working note no longer moves other busy parts (tracking box, smart cutout) | erase.mjs 29 checks with the stand-in filler and with the real model (photo about 6 s); 527 unit tests; 15 older check files pass |
 | 2026-12-20 | Step 104: remove moving objects (Moving object switch in AI remove; marks follow the object through the video, shown where it is on the preview; a stroke on another frame keeps the earlier marks on the object) | erase.mjs 37 checks, with the stand-in and with the real model (moving square gone at start, middle and end); 531 unit tests; 9 older check files pass |
+| 2026-12-21 | Step 105: faster AI tools (cross-origin isolation headers in _headers and nginx; AI workers stay out of the engine's helper threads; every core but one, up to 8) | threads.mjs 9 checks (same results, depth 4.0 to 1.8 s, AI remove 2.4 to 1.2 s on 4 cores); all 105 check files with threads on: 3171 pass, the one miss (transitions, a timing check under load) passes alone; hostready 12/12; 531 unit tests |
 
 ## Step register
 

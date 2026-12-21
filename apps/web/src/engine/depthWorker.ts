@@ -7,7 +7,7 @@
 import { env, pipeline, RawImage, type DepthEstimationPipeline } from '@huggingface/transformers';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 import { depthSize, prepareDepth } from '@clipora/core';
-import { pointOrt } from './ortRuntime';
+import { isOrtThread, pointOrt } from './ortRuntime';
 import { pointAtModels } from './modelsHome';
 
 export const DEPTH_MODEL = 'onnx-community/depth-anything-v2-small';
@@ -63,7 +63,7 @@ function shrink(src: Uint8Array | Uint8ClampedArray, sw: number, sh: number, w: 
   return out;
 }
 
-self.onmessage = async (ev: MessageEvent<DepthIn>) => {
+if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<DepthIn>) => {
   const m = ev.data;
   if (m.type === 'cancel') {
     if (current === m.id) current = -1;

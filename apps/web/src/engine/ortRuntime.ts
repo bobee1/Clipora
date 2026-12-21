@@ -61,11 +61,13 @@ export function ortWasm(asset: string, base: string): Promise<OrtWasm> {
   return p;
 }
 
-type WasmEnv = { wasmPaths?: unknown; wasmBinary?: unknown };
+type WasmEnv = { wasmPaths?: unknown; wasmBinary?: unknown; numThreads?: number };
 
 /** Points an ONNX Runtime wasm env (ort.env.wasm or transformers' env.backends.onnx.wasm) at the file. */
 export async function pointOrt(wasm: WasmEnv | undefined, asset: string, base: string): Promise<void> {
   if (!wasm) return;
+  // Every core but one where the page allows threads (see ortThreads); one otherwise.
+  wasm.numThreads = ortThreads();
   const got = await ortWasm(asset, base);
   if ('wasmBinary' in got) {
     wasm.wasmBinary = got.wasmBinary;
@@ -73,4 +75,22 @@ export async function pointOrt(wasm: WasmEnv | undefined, asset: string, base: s
   } else {
     wasm.wasmPaths = got.wasmPaths;
   }
+}
+
+/**
+ * True inside one of ONNX Runtime's own helper threads. With all processor cores in use (the page is cross-origin
+ * isolated), ONNX Runtime starts extra threads from the same script as the AI worker, named "em-pthread…"; there the
+ * worker's own message handler must stay out of the way so the helper can run.
+ */
+export function isOrtThread(): boolean {
+  const name = (globalThis as { name?: unknown }).name;
+  return typeof name === 'string' && name.startsWith('em-pthread');
+}
+
+/** How many threads the AI engine may use: every core but one (up to 8) when the page allows threads, else one. */
+export function ortThreads(): number {
+  const iso = (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated === true;
+  if (!iso || typeof SharedArrayBuffer === 'undefined') return 1;
+  const cores = (globalThis.navigator as { hardwareConcurrency?: number } | undefined)?.hardwareConcurrency ?? 2;
+  return Math.max(1, Math.min(8, cores - 1));
 }

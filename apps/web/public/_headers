@@ -9,3 +9,9 @@
   Cache-Control: public, max-age=31536000, immutable
 /models/*
   Cache-Control: public, max-age=2592000
+# Lets the AI tools use every processor core (the page becomes "cross-origin isolated", which threads need).
+# "credentialless" still lets the page fetch the AI models from Hugging Face. Browsers that don't know it run the
+# tools on one core as before.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless

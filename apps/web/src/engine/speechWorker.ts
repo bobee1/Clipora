@@ -6,7 +6,7 @@
 import { env, pipeline, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
 import * as ort from 'onnxruntime-web/webgpu';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
-import { pointOrt } from './ortRuntime';
+import { isOrtThread, pointOrt } from './ortRuntime';
 import { pointAtModels } from './modelsHome';
 
 export const SPEECH_MODEL = 'onnx-community/whisper-base_timestamped';
@@ -99,7 +99,7 @@ function load(id: number, base: string): Promise<AutomaticSpeechRecognitionPipel
 
 let current = -1;
 
-self.onmessage = async (ev: MessageEvent<SpeechIn>) => {
+if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<SpeechIn>) => {
   const m = ev.data;
   if (m.type === 'cancel') {
     if (current === m.id) current = -1;

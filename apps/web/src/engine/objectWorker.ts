@@ -6,7 +6,7 @@
  */
 import { AutoProcessor, env, RawImage, SamModel, Tensor, type Processor } from '@huggingface/transformers';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
-import { pointOrt } from './ortRuntime';
+import { isOrtThread, pointOrt } from './ortRuntime';
 import { pointAtModels } from './modelsHome';
 
 export const OBJECT_MODEL = 'Xenova/slimsam-77-uniform';
@@ -97,7 +97,7 @@ let current = -1;
 
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
-self.onmessage = async (ev: MessageEvent<ObjectIn>) => {
+if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<ObjectIn>) => {
   const m = ev.data;
   if (m.type === 'cancel') {
     if (current === m.id) current = -1;

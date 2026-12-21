@@ -19,6 +19,7 @@ ok(files.length <= 20000, `${files.length} files, under the 20,000 limit`);
 const headers = files.find((p) => p.endsWith('/_headers'));
 ok(!!headers && /\/assets\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/.test(readFileSync(headers, 'utf8')), 'the _headers file caches assets for a year');
 ok(!!headers && /\/index\.html\n\s+Cache-Control: no-cache/.test(readFileSync(headers, 'utf8')), 'the _headers file keeps index.html fresh');
+ok(!!headers && /\/\*\n\s+Cross-Origin-Opener-Policy: same-origin\n\s+Cross-Origin-Embedder-Policy: credentialless/.test(readFileSync(headers, 'utf8')), 'the _headers file lets the AI tools use every core (cross-origin isolation)');
 
 const parts = files.filter((p) => /ort-wasm-simd-threaded\.asyncify-[^/]+\.part\d+\.wasm$/.test(p)).sort();
 ok(parts.length >= 2, `the AI engine file is in ${parts.length} parts`);

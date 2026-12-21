@@ -5,7 +5,7 @@
  */
 import { env, pipeline, type TextToAudioPipeline } from '@huggingface/transformers';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
-import { pointOrt } from './ortRuntime';
+import { isOrtThread, pointOrt } from './ortRuntime';
 import { modelsHome, pointAtModels } from './modelsHome';
 
 export const TTS_MODEL = 'onnx-community/Supertonic-TTS-ONNX';
@@ -139,7 +139,7 @@ async function voiceStyle(voice: string, base: string): Promise<Float32Array> {
 
 let current = -1;
 
-self.onmessage = async (ev: MessageEvent<TtsIn>) => {
+if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<TtsIn>) => {
   const m = ev.data;
   if (m.type === 'cancel') {
     if (current === m.id) current = -1;

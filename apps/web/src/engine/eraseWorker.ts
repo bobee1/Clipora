@@ -7,7 +7,7 @@
  */
 import * as ort from 'onnxruntime-web/webgpu';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
-import { pointOrt } from './ortRuntime';
+import { isOrtThread, pointOrt } from './ortRuntime';
 import { modelsHome } from './modelsHome';
 
 export const ERASE_REPO = 'andraniksargsyan/migan';
@@ -92,7 +92,7 @@ function load(id: number, base: string): Promise<ort.InferenceSession> {
   return session;
 }
 
-self.onmessage = async (ev: MessageEvent<EraseIn>) => {
+if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<EraseIn>) => {
   const m = ev.data;
   if (m.type === 'cancel') {
     if (current === m.id) current = -1;
