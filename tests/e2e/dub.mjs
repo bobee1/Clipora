@@ -157,7 +157,8 @@ if (!REAL) {
   const before = (await lines(id)).map((c) => c.id).join();
   await page.click('[data-testid="dub-go"]');
   await page.waitForSelector('[data-testid="dub-progress"]');
-  ok(/Listening/.test(await page.textContent('[data-testid="dub-progress"]')), 'while working it shows how far it is');
+  const shown = await page.waitForFunction(() => /Listening/.test(document.querySelector('[data-testid="dub-progress"]')?.textContent ?? ''), null, { timeout: 15000 }).then(() => true, () => false);
+  ok(shown, 'while working it shows how far it is');
   await page.click('[data-testid="dub-progress"] button:has-text("Stop")');
   await wait(4500);
   ok((await lines(id)).map((c) => c.id).join() === before && (await page.evaluate(() => window.__clipora.dubJob.get().phase)) === 'idle', 'Stop leaves the project as it was');
