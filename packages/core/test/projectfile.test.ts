@@ -74,7 +74,10 @@ describe('project files', () => {
             { asset: { ...asset, id: 'm3' }, file: '../../etc/passwd' },
           ],
           [{ id: 'f', family: 'X', style: 'Bold', weight: 700, italic: false, fileName: 'x.ttf', file: 'fonts/f.ttf' }],
-          [{ kind: 'matte', mediaId: 'm1', meta: { w: 1 }, file: 'extras/m1.matte' }],
+          [
+            { kind: 'matte', mediaId: 'm1', meta: { w: 1 }, file: 'extras/m1.matte' },
+            { kind: 'bodies', mediaId: 'm1', meta: { video: false, frames: [] } },
+          ],
         ),
       ),
     );
@@ -84,7 +87,7 @@ describe('project files', () => {
     expect(r.manifest.media.map((m) => m.asset.id)).toEqual(['m1']);
     expect(r.missing).toEqual(['gone.png']);
     expect(r.manifest.fonts[0]!.weight).toBe(700);
-    expect(r.manifest.extras).toHaveLength(1);
+    expect(r.manifest.extras.map((x) => x.kind)).toEqual(['matte', 'bodies']);
     expect(r.manifest.project.ratio).toBe('9:16');
     expect(readManifest({ format: 'other' }, new Set()).ok).toBe(false);
     const newer = readManifest({ ...raw, version: 99 }, new Set());

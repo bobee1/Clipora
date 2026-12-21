@@ -46,6 +46,9 @@ export async function packProject(projectId: string, onProgress?: (f: number) =>
     }
     const faces = await db.getFaceRecord(m.id).catch(() => undefined);
     if (faces) extras.push({ kind: 'faces', mediaId: m.id, meta: faces });
+    // The body found for body retouch is kept beside the faces, under its own key.
+    const bodies = await db.getFaceRecord('body:' + m.id).catch(() => undefined);
+    if (bodies) extras.push({ kind: 'bodies', mediaId: m.id, meta: bodies });
     const motion = await db.getMotionRecord(m.id).catch(() => undefined);
     if (motion) extras.push({ kind: 'motion', mediaId: m.id, meta: motion });
     const depth = await db.getDepthRecord(m.id).catch(() => undefined);
@@ -129,6 +132,9 @@ export async function openProjectFile(file: Blob): Promise<string | null> {
           if (!(await db.getMatteRecord(x.mediaId))) await db.putMatteRecord({ ...(x.meta as Omit<db.MatteRecord, 'data'>), id: x.mediaId, data: new Blob([byName.get(x.file)!.blob]) });
         } else if (x.kind === 'faces') {
           if (!(await db.getFaceRecord(x.mediaId))) await db.putFaceRecord({ ...(x.meta as db.FaceRecord), id: x.mediaId });
+        } else if (x.kind === 'bodies') {
+          const id = 'body:' + x.mediaId;
+          if (!(await db.getFaceRecord(id))) await db.putFaceRecord({ ...(x.meta as db.FaceRecord), id });
         } else if (x.kind === 'motion') {
           if (!(await db.getMotionRecord(x.mediaId))) await db.putMotionRecord({ ...(x.meta as db.MotionRecord), id: x.mediaId });
         } else if (x.kind === 'depth' && x.file) {

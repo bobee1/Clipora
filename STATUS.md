@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 115, text on the beat). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-21 (step 116, full check of steps 112 to 115). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -43,7 +43,8 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   body retouch (slim waist, wider shoulders, slim arms, smaller head, slim body and longer legs following the
   person's body points, and a Figure look); 114 blur the background (the people sharp and what's behind them
   softened, in the Cutout tab); 115 text on the beat (titles and captions pop, bounce, shake or change colour on each
-  beat, with Apply to all text).
+  beat, with Apply to all text); 116 full check of steps 112 to 115 on the live site (903 checks pass, plus 13 for
+  the features used together; a project file now carries the body found for body retouch).
 - **Checks:** 583 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
@@ -109,8 +110,12 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   their fine detail at 60 while her face keeps all of it; the exported frame is the blurred one; kept after a reload;
   a video is looked through for people).
 - Step 115, text on the beat: done (words pop bigger on the beat and settle, jump up and land, and take the next
-  colour of the set on each beat, in the preview and in an exported video; Apply to all text). Next: AJ's pick for
-  step 116.
+  colour of the set on each beat, in the preview and in an exported video; Apply to all text).
+- Step 116, full check of steps 112 to 115 (2026-12-21, on the live site): the 4 step files with the 6 nearest older
+  ones (294 checks), 21 more older files (609) and a new check of blur, body look, glitch and text on the beat on one
+  project, exported, saved and opened in a fresh browser (13). All pass. One fix: a saved project file left out the
+  body found for body retouch, so opening it looked for the body again; it now goes in the file. Next: AJ's pick
+  for step 117.
 
 ## Waits on AJ
 
