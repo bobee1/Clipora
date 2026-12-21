@@ -211,6 +211,7 @@ Generated from git: every commit that built a step.
 | 109 | beat zoom and flash | 2026-12-21 09:15 | 1f4493a |
 | 110 | dub into English | 2026-12-21 10:01 | e1a6cbc |
 | 111 | full check of steps 102 to 110 | 2026-12-21 10:40 | 95b8d27 |
+| 112 | glitch on the beat | 2026-12-21 11:36 | 0dac110 |
 <!-- steps:end -->
 
 ## Commit log
@@ -397,4 +398,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-21 10:05 | 830ae19 | Dub check: wait for the Listening stage instead of reading it at once |
 | 2026-12-21 10:05 | 03e6e04 | Register: dub check fix |
 | 2026-12-21 10:40 | 95b8d27 | Step 111: full check of steps 102 to 110 |
+| 2026-12-21 10:40 | 7fe89de | Register: step 111 |
+| 2026-12-21 11:36 | 0dac110 | Step 112: glitch on the beat |
 <!-- commits:end -->
