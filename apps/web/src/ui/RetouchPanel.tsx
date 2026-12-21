@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { MAKEUP_ITEMS, MAKEUP_LOOKS, makeupActive, makeupLookOf, needsFaces, RETOUCH_ITEMS, RETOUCH_PRESETS, retouchPresetOf, type Clip, type RetouchGroup } from '@clipora/core';
+import { MAKEUP_ITEMS, MAKEUP_LOOKS, makeupActive, makeupLookOf, needsBody, needsFaces, RETOUCH_ITEMS, RETOUCH_PRESETS, retouchPresetOf, type Clip, type RetouchGroup } from '@clipora/core';
 import { useEditor } from '../state/editor';
-import { facesLoading, facesMissing, processFaces, retouchAll, setMakeupColour, setMakeupValue, setRetouchValue, shouldFindFaces, stopFaces, useFaceJob, useMakeupLook, useRetouchPreset } from '../state/retouchActions';
+import { facesLoading, processFaces, stillToFind, retouchAll, setMakeupColour, setMakeupValue, setRetouchValue, shouldFindFaces, stopFaces, useFaceJob, useMakeupLook, useRetouchPreset } from '../state/retouchActions';
 import { faceFinderFailed, faceStats } from '../engine/faces';
+import { bodyFinderFailed, bodyStats } from '../engine/poses';
 import { retouchOnGpu } from '../engine/retouch';
 import { SliderField } from './controls';
 
@@ -16,14 +17,20 @@ const GROUPS: { id: RetouchGroup; title: string }[] = [
 export function RetouchSection({ c }: { c: Clip }) {
   useEditor((s) => s.mediaVersion);
   const job = useFaceJob((s) => (s.clipId === c.id ? Math.round(s.progress * 100) : -1));
+  const jobWhat = useFaceJob((s) => s.what);
   const r = c.retouch ?? {};
   const preset = retouchPresetOf(c.retouch);
   const wantsFaces = needsFaces(c.retouch) || makeupActive(c.makeup);
   const failed = faceFinderFailed();
   const loading = facesLoading(c);
-  const missing = job < 0 && !loading ? (facesMissing(c)?.length ?? 0) : 0;
+  const missing = job < 0 && !loading ? stillToFind(c) : 0;
   const stats = faceStats(c.mediaId);
   const noFace = !missing && job < 0 && stats.frames > 0 && stats.withFaces === 0;
+  const wantsBody = needsBody(c.retouch);
+  const bodyFailed = bodyFinderFailed();
+  const bStats = bodyStats(c.mediaId);
+  const noBody = wantsBody && !missing && job < 0 && bStats.frames > 0 && bStats.withBody === 0;
+  const finding = jobWhat === 'body' ? 'Finding the body' : jobWhat === 'both' ? 'Finding faces and the body' : 'Finding faces';
 
   // Face tools find the faces by themselves the first time they're used, as long as nobody stopped it.
   useEffect(() => {
@@ -53,11 +60,13 @@ export function RetouchSection({ c }: { c: Clip }) {
         </div>
         {job >= 0 && (
           <div className="cutout-work" data-testid="face-progress">
-            <div className="cutout-bar" role="progressbar" aria-label="Finding faces" aria-valuemin={0} aria-valuemax={100} aria-valuenow={job}>
+            <div className="cutout-bar" role="progressbar" aria-label={finding} aria-valuemin={0} aria-valuemax={100} aria-valuenow={job}>
               <span style={{ width: job + '%' }} />
             </div>
             <div className="cutout-work-row">
-              <span>Finding faces {job}%</span>
+              <span>
+                {finding} {job}%
+              </span>
               <button type="button" className="btn small" onClick={stopFaces}>
                 Stop
               </button>
@@ -69,11 +78,16 @@ export function RetouchSection({ c }: { c: Clip }) {
             The face finder couldn't load here, so dark circles, teeth, eyes, face shape and makeup have nothing to work on. Skin and body tools still work.
           </p>
         )}
-        {!failed && wantsFaces && job < 0 && missing > 0 && !shouldFindFaces(c) && !loading && (
+        {bodyFailed && wantsBody && (
+          <p className="kf-hint" data-testid="body-unavailable">
+            The body finder couldn't load here, so slim waist, wider shoulders, slim arms and smaller head have nothing to work on.
+          </p>
+        )}
+        {(wantsFaces || wantsBody) && job < 0 && missing > 0 && !shouldFindFaces(c) && !loading && (
           <div className="cutout-work">
-            <p className="kf-hint">{c.kind === 'image' ? 'The faces in this photo are not found yet.' : 'Part of this clip has not been looked at for faces yet.'}</p>
+            <p className="kf-hint">{c.kind === 'image' ? 'This photo has not been looked at yet.' : 'Part of this clip has not been looked at yet.'}</p>
             <button type="button" className="btn small" onClick={() => void processFaces(c.id)}>
-              Find faces
+              {wantsBody && !wantsFaces ? 'Find the body' : 'Find faces'}
             </button>
           </div>
         )}
@@ -84,8 +98,17 @@ export function RetouchSection({ c }: { c: Clip }) {
         )}
       </div>
       {GROUPS.map((g) => (
-        <div className="insp-section" key={g.id}>
+        <div className="insp-section" key={g.id} data-group={g.id}>
           <h4>{g.title}</h4>
+          {g.id === 'body' && (
+            <p className="kf-hint">
+              {noBody ? (
+                <span data-testid="no-body">No person's body was found in this clip, so the waist, shoulders, arms and head tools have nothing to work on.</span>
+              ) : (
+                'Follows the person Clipora finds, one per clip. Waist and legs need the hips in view.'
+              )}
+            </p>
+          )}
           {RETOUCH_ITEMS.filter((i) => i.group === g.id).map((i) => (
             <SliderField
               key={i.key}
@@ -94,7 +117,7 @@ export function RetouchSection({ c }: { c: Clip }) {
               min={0}
               max={100}
               step={1}
-              disabled={i.face && failed && !(r[i.key] ?? 0)}
+              disabled={((i.face && failed) || (!!i.pose && bodyFailed)) && !(r[i.key] ?? 0)}
               apply={(d, v) => setRetouchValue(d, c.id, i.key, v)}
             />
           ))}

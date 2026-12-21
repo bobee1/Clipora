@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 112, glitch on the beat). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-21 (step 113, body retouch). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -39,8 +39,10 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   flash (a zoom punch, shake or white flash on each beat, in the Animation tab); 110 dub into English (a
   clip's speech heard, put into English and spoken again by a voice, line by line, with English captions); 111 full
   check of steps 102 to 110 on the live site (1,329 checks pass, nothing to fix); 112 glitch on the beat (colours
-  pulled apart and bands of the picture jumping sideways on each beat, with the zoom, shake and flash or alone).
-- **Checks:** 571 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  pulled apart and bands of the picture jumping sideways on each beat, with the zoom, shake and flash or alone); 113
+  body retouch (slim waist, wider shoulders, slim arms, smaller head, slim body and longer legs following the
+  person's body points, and a Figure look).
+- **Checks:** 577 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -96,8 +98,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   velocity, beat hits, a script and a dub on one clip, exported as MOV and MP3, saved as a project file and opened in a
   fresh browser (15). 1,329 checks pass, none fail; nothing needed fixing.
 - Step 112, glitch on the beat: done (frames on the beat have red and blue pulled apart and bands of rows pushed
-  sideways, a new pattern a few frames later, clean by 0.3 s; found again in an exported MP4). Next: AJ's pick for
-  step 113.
+  sideways, a new pattern a few frames later, clean by 0.3 s; found again in an exported MP4).
+- Step 113, body retouch: done (on a drawn figure each tool changes only its own part: waist 24% to 20% of the width,
+  shoulders 18% to 20%, arms 12% to 10%, head 13% to 11% of the height, legs longer from the hips; the real body
+  finder finds the astronaut photo's shoulders in about 4 s and keeps them after a reload; the exported frame is the
+  retouched one). Next: AJ's pick for step 114.
 
 ## Waits on AJ
 
@@ -119,6 +124,8 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - AI remove on video fills each frame that changes round the marks, about 1 to 3 seconds a frame on a laptop
   (frames that don't change reuse the fill). With Moving object on, the marks move and resize with the object but
   keep their shape, so brush a little past its edges; an object that turns or changes shape a lot can leave edges.
+- Body retouch follows one person per clip (the most prominent one). Slim waist and longer legs need the hips in
+  view; slim arms needs the elbows. Like face retouch, it runs from Clipora's own address, not the private page.
 - Dub into English speaks each line in one of the ten voices; it doesn't copy the speaker's own voice. Lines that
   run long are sped up to at most 1.35 times, so a fast speaker's English can trail a little behind the picture.
 - The AI tools use several cores in Chrome, Edge and Firefox; Safari doesn't support the header that allows it yet,

@@ -3,7 +3,7 @@
  * skin, eyes and teeth. Faces come in as points (see FACE_POINTS) in the picture's own shares; without faces the
  * skin tools work on all skin-coloured parts of the picture. One small GL canvas is shared and must be used at once.
  */
-import { FACE_POINT_NAMES, MAKEUP_PARTS, makeupRgb, MAX_FACES, type ClipMakeup, type ClipRetouch } from '@clipora/core';
+import { BODY_POINT_NAMES, BODY_SEEN, FACE_POINT_NAMES, MAKEUP_PARTS, makeupRgb, MAX_FACES, type ClipMakeup, type ClipRetouch } from '@clipora/core';
 
 const N_POINTS = FACE_POINT_NAMES.length;
 const P = Object.fromEntries(FACE_POINT_NAMES.map((n, i) => [n, i])) as Record<(typeof FACE_POINT_NAMES)[number], number>;
@@ -15,6 +15,9 @@ void main() {
   v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
   gl_Position = vec4(a_pos, 0.0, 1.0);
 }`;
+
+const N_BODY = BODY_POINT_NAMES.length;
+const B = Object.fromEntries(BODY_POINT_NAMES.map((n, i) => [n, i])) as Record<(typeof BODY_POINT_NAMES)[number], number>;
 
 const pt = (name: keyof typeof P) => `u_pts[i * ${N_POINTS} + ${P[name]}] * u_res`;
 
@@ -28,6 +31,10 @@ uniform int u_faces;
 uniform vec2 u_pts[${MAX_FACES * N_POINTS}];
 uniform float u_smooth, u_even, u_shine, u_circles, u_teeth, u_eyes, u_slim, u_jaw, u_big, u_nose, u_body, u_legs;
 uniform float u_bodyX, u_bodyW, u_legY;
+uniform float u_waist, u_shoulders, u_head, u_arms;
+uniform int u_hasBody;
+// The body's points in pixels, and whether each is seen (1) or not (0).
+uniform vec3 u_bp[${N_BODY}];
 uniform float u_radius;
 uniform float u_mk[5];
 uniform vec3 u_mkc[5];
@@ -35,6 +42,34 @@ in vec2 v_uv;
 out vec4 outColor;
 
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+vec2 bp(int i) { return u_bp[i].xy; }
+bool seen(int i) { return u_bp[i].z > 0.5; }
+// Thinner across the segment a-b: what lies within R of it is read from further out, so it draws closer to the
+// line. Fades at the segment's ends so the joints carry on smoothly into what's next. amt stays below 0.5.
+vec2 thin(vec2 p, vec2 a, vec2 b, float R, float amt) {
+  vec2 ab = b - a;
+  float L2 = max(dot(ab, ab), 1e-4);
+  float tt = dot(p - a, ab) / L2;
+  float t = clamp(tt, 0.0, 1.0);
+  vec2 c = a + ab * t;
+  vec2 d = p - c;
+  float dd = dot(d, d);
+  if (dd >= R * R) return p;
+  float ends = smoothstep(-0.15, 0.12, tt) * (1.0 - smoothstep(0.88, 1.15, tt));
+  return c + d * (1.0 + amt * ends * (1.0 - dd / (R * R)));
+}
+// Across the body at centre c, along the body's axis u (unit, head to feet) and its length T: pixels within R
+// across are read from further out (amt > 0, narrower) or nearer in (amt < 0, wider), weighted by w.
+vec2 across(vec2 p, vec2 c, vec2 u, float R, float amt, float w) {
+  vec2 v = vec2(-u.y, u.x);
+  vec2 d = p - c;
+  float a = dot(d, u);
+  float x = dot(d, v);
+  if (abs(x) >= R || w <= 0.0) return p;
+  float x2 = x * (1.0 + amt * w * (1.0 - (x * x) / (R * R)));
+  return c + u * a + v * x2;
+}
 
 // Content at c shows at m; pixels within R of c move with it, fading out at R.
 vec2 shift(vec2 p, vec2 c, vec2 m, float R) {
@@ -92,6 +127,51 @@ void main() {
     if (abs(t) < 1.0) q.x = u_bodyX + dx * (1.0 + u_body * 0.2 * (1.0 - t * t));
   }
   if (u_legs > 0.0 && q.y > u_legY) q.y = u_legY + (q.y - u_legY) * (1.0 - u_legs * 0.16);
+  // Body points: waist, shoulders, arms and head.
+  if (u_hasBody > 0) {
+    bool shoulders = seen(${B.shoulderLeft}) && seen(${B.shoulderRight});
+    bool hips = seen(${B.hipLeft}) && seen(${B.hipRight});
+    vec2 sl = bp(${B.shoulderLeft}), sr = bp(${B.shoulderRight});
+    float sw = max(length(sr - sl), 4.0);
+    vec2 S = mix(sl, sr, 0.5);
+    if (u_waist > 0.0 && shoulders && hips) {
+      vec2 H = mix(bp(${B.hipLeft}), bp(${B.hipRight}), 0.5);
+      float T = max(length(H - S), 4.0);
+      vec2 u = (H - S) / T;
+      vec2 W = S + (H - S) * 0.72;
+      float a = dot(q - W, u) / T;
+      float hw = max(length(bp(${B.hipRight}) - bp(${B.hipLeft})), sw * 0.5);
+      q = across(q, W, u, max(hw * 1.5, sw * 0.9), u_waist * 0.3, exp(-(a * a) / (0.3 * 0.3)));
+    }
+    if (u_shoulders > 0.0 && shoulders) {
+      // Down the body from the shoulders; with no hips seen, straight down the picture.
+      vec2 H = hips ? mix(bp(${B.hipLeft}), bp(${B.hipRight}), 0.5) : S + vec2(0.0, sw * 1.4);
+      float T = max(length(H - S), 4.0);
+      vec2 u = (H - S) / T;
+      float a = dot(q - S, u) / T;
+      float w = exp(-(a * a) / (0.28 * 0.28)) * smoothstep(-0.2, -0.03, a);
+      q = across(q, S, u, sw * 1.05, -u_shoulders * 0.16, w);
+    }
+    if (u_arms > 0.0) {
+      // An arm is about a third of the shoulder width across; the reach goes a little past its edges.
+      float R = sw * 0.36;
+      for (int k = 0; k < 2; k++) {
+        int s0 = k == 0 ? ${B.shoulderLeft} : ${B.shoulderRight};
+        int e0 = k == 0 ? ${B.elbowLeft} : ${B.elbowRight};
+        int w0 = k == 0 ? ${B.wristLeft} : ${B.wristRight};
+        if (seen(s0) && seen(e0)) q = thin(q, mix(bp(s0), bp(e0), 0.12), bp(e0), R, u_arms * 0.3);
+        if (seen(e0) && seen(w0)) q = thin(q, bp(e0), bp(w0), R * 0.85, u_arms * 0.3);
+      }
+    }
+    if (u_head > 0.0 && (seen(${B.nose}) || (seen(${B.earLeft}) && seen(${B.earRight})))) {
+      bool ears = seen(${B.earLeft}) && seen(${B.earRight});
+      vec2 c = ears ? mix(bp(${B.earLeft}), bp(${B.earRight}), 0.5) : bp(${B.nose});
+      float ew = ears ? length(bp(${B.earRight}) - bp(${B.earLeft})) : 0.0;
+      // From the ears' middle the reach takes in the crown and the chin.
+      float R = max(ew * 2.0, shoulders ? sw * 0.7 : 20.0);
+      q = lens(q, c, R, -u_head * 0.26);
+    }
+  }
   // Faces: slimmer cheeks, a narrower jaw, bigger eyes and a smaller nose.
   for (int i = 0; i < MAX_FACES; i++) {
     if (i >= u_faces) break;
@@ -309,6 +389,10 @@ const AMOUNTS = {
   nose: 'u_nose',
   body: 'u_body',
   legs: 'u_legs',
+  waist: 'u_waist',
+  shoulders: 'u_shoulders',
+  head: 'u_head',
+  arms: 'u_arms',
 } as const;
 
 function init(): GLState | null {
@@ -336,7 +420,7 @@ function init(): GLState | null {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     const loc: Record<string, WebGLUniformLocation | null> = {};
-    for (const n of ['u_tex', 'u_res', 'u_faces', 'u_pts', 'u_bodyX', 'u_bodyW', 'u_legY', 'u_radius', 'u_mk', 'u_mkc', ...Object.values(AMOUNTS)]) loc[n] = gl.getUniformLocation(prog, n);
+    for (const n of ['u_tex', 'u_res', 'u_faces', 'u_pts', 'u_bodyX', 'u_bodyW', 'u_legY', 'u_hasBody', 'u_bp', 'u_radius', 'u_mk', 'u_mkc', ...Object.values(AMOUNTS)]) loc[n] = gl.getUniformLocation(prog, n);
     gl.uniform1i(loc.u_tex!, 0);
     return { canvas, gl, tex, loc };
   } catch (e) {
@@ -358,6 +442,7 @@ export interface BodyGuide {
 }
 
 const MAX_SIDE = 2048;
+const bodyPts = new Float32Array(N_BODY * 3);
 const pts = new Float32Array(MAX_FACES * N_POINTS * 2);
 const mkAmounts = new Float32Array(MAKEUP_PARTS.length);
 const mkColors = new Float32Array(MAKEUP_PARTS.length * 3);
@@ -376,6 +461,7 @@ export function retouchPicture(
   faces: Float32Array[],
   body: BodyGuide,
   makeup?: ClipMakeup,
+  pose?: Float32Array | null,
 ): GLCanvas | null {
   if (state === undefined) state = init();
   if (!state || !srcW || !srcH) return null;
@@ -406,6 +492,17 @@ export function retouchPicture(
   gl.uniform1f(loc.u_bodyX!, body.x * w);
   gl.uniform1f(loc.u_bodyW!, body.halfW * w);
   gl.uniform1f(loc.u_legY!, body.hipY * h);
+  // Body points, in this picture's shares, go in as pixels.
+  bodyPts.fill(0);
+  if (pose) {
+    for (let i = 0; i < N_BODY; i++) {
+      bodyPts[i * 3] = pose[i * 3]! * w;
+      bodyPts[i * 3 + 1] = pose[i * 3 + 1]! * h;
+      bodyPts[i * 3 + 2] = pose[i * 3 + 2]! >= BODY_SEEN ? 1 : 0;
+    }
+  }
+  gl.uniform1i(loc.u_hasBody!, pose ? 1 : 0);
+  gl.uniform3fv(loc.u_bp!, bodyPts);
   // Makeup has nothing to go on without faces.
   for (let i = 0; i < MAKEUP_PARTS.length; i++) {
     const m = makeup?.[MAKEUP_PARTS[i]!];

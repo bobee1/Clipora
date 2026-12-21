@@ -18,7 +18,7 @@ import { BUILD, browserGaps, crashTest } from './ui/Safety';
 import { loadFonts } from './fonts';
 import { requestPersistence } from './storage/db';
 import { warmDownloads } from './platform/downloads';
-import { editor, getPlayhead, rootProject } from './state/editor';
+import { bumpMedia, editor, getPlayhead, rootProject } from './state/editor';
 import { dubber, dubJob } from './state/dubActions';
 import { app, importFiles } from './state/actions';
 import { captionJob, captionsFromWords, speechProbe } from './state/speechActions';
@@ -35,7 +35,8 @@ import { cutoutJob } from './state/cutoutActions';
 import { reframeJob } from './state/reframeActions';
 import { faceJob } from './state/retouchActions';
 import { faceStats, facesAt } from './engine/faces';
-import { FACE_POINT_NAMES } from '@clipora/core';
+import { BODY_POINT_NAMES, BODY_SIZE, FACE_POINT_NAMES } from '@clipora/core';
+import { bodyAt, bodyStats, putBodyFrame } from './engine/poses';
 import { processJob, stabilizeJob } from './state/motionActions';
 import { trackJob, trackUi } from './state/trackActions';
 import { sceneJob } from './state/sceneActions';
@@ -139,6 +140,19 @@ warmDownloads();
   /** Extract audio from a project video. */
   extractFromMedia,
   faceStats,
+  bodyStats,
+  /** The body found in a photo, as named points [x, y, how surely seen], or null. */
+  bodyPoints: (mediaId: string) => {
+    const b = bodyAt(mediaId, 0, false);
+    return b ? Object.fromEntries(BODY_POINT_NAMES.map((n, i) => [n, [b[i * 3], b[i * 3 + 1], b[i * 3 + 2]]])) : null;
+  },
+  /** Puts a body on a photo by hand (named points [x, y, seen]), for checks that bring their own. */
+  putBody: (mediaId: string, pts: Record<string, [number, number, number]>) => {
+    const b = new Float32Array(BODY_SIZE);
+    BODY_POINT_NAMES.forEach((n, i) => b.set(pts[n] ?? [0, 0, 0], i * 3));
+    putBodyFrame(mediaId, 0, b, false);
+    bumpMedia();
+  },
   /** The faces found in a photo, each as named points (shares of the picture), for the makeup checks. */
   facePoints: (mediaId: string) => facesAt(mediaId, 0, false).map((f) => Object.fromEntries(FACE_POINT_NAMES.map((n, i) => [n, [f[i * 2], f[i * 2 + 1]]]))),
   /** Captions: the auto-caption job, and the step after the speech model, for tests that bring their own words. */

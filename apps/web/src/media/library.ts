@@ -3,6 +3,7 @@ import { animType, decodeAnimated, type AnimFrames } from './animated';
 import { bumpMedia } from '../state/editor';
 import { dropMatte, loadMatte } from '../engine/mattes';
 import { dropFaces, loadFaces } from '../engine/faces';
+import { dropBodies, loadBodies } from '../engine/poses';
 import { dropMotion, loadMotion } from '../engine/stabilize';
 import { dropDepth } from '../engine/zoom3d';
 
@@ -78,6 +79,7 @@ export function clearLibrary(): void {
     closeAnim(m);
     dropMatte(m.asset.id);
     dropFaces(m.asset.id);
+    dropBodies(m.asset.id);
     dropMotion(m.asset.id);
     dropDepth(m.asset.id);
   }
@@ -95,6 +97,7 @@ export function removeFromLibrary(id: string): void {
   closeAnim(m);
   dropMatte(id);
   dropFaces(id);
+  dropBodies(id);
   dropMotion(id);
   dropDepth(id);
   lib.delete(id);
@@ -221,6 +224,7 @@ export async function loadMedia(asset: MediaAsset, blob: Blob): Promise<RuntimeM
   if (asset.kind === 'image' || asset.kind === 'video') {
     void loadMatte(asset.id);
     void loadFaces(asset.id);
+    void loadBodies(asset.id);
     if (asset.kind === 'video') void loadMotion(asset.id);
   }
   try {

@@ -127,10 +127,10 @@ const pts = {
   const tab = page.locator('.insp-tab:has-text("Retouch")');
   ok(await tab.count() === 1 && (await tab.getAttribute('aria-selected')) === 'true', 'photos have a Retouch tab');
   const looks = await page.locator('.retouch-looks[aria-label="Retouch looks"] button').allTextContents();
-  ok(looks.join(',') === 'None,Natural,Glow,Sculpt,Doll', `it offers the looks ${looks.join(', ')}`);
+  ok(looks.join(',') === 'None,Natural,Glow,Sculpt,Doll,Figure', `it offers the looks ${looks.join(', ')}`);
   ok((await page.locator('.retouch-looks[aria-label="Retouch looks"] button:has-text("None")').getAttribute('aria-pressed')) === 'true', 'None is on for a new clip');
   const sliders = await page.locator('.insp-body .insp-section:not([data-testid=makeup]) input[type="range"]').count();
-  ok(sliders === 12, `and 12 amounts in Skin and features, Face shape and Body (${sliders})`);
+  ok(sliders === 16, `and 16 amounts in Skin and features, Face shape and Body (${sliders})`);
   await page.screenshot({ path: out + 'r1-tab.png' });
 
   const base = {};

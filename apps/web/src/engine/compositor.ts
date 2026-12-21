@@ -38,6 +38,8 @@ import {
   panZoomRect,
   scrollCentre,
   isVertical,
+  bodyGuideOf,
+  needsBody,
 } from '@clipora/core';
 import { patternById } from './backgrounds';
 import { getMedia } from '../media/library';
@@ -53,6 +55,7 @@ import { drawVisualizer, visualizerSize } from './visualizer';
 import { drawTemplate, templateById } from '../texttemplates/library';
 import { matteAt, mattePicture } from './mattes';
 import { facesAt } from './faces';
+import { bodyAt } from './poses';
 import { retouchPicture, type BodyGuide } from './retouch';
 import { stabilizeAt } from './stabilize';
 import type { MatteFrame } from './segment';
@@ -420,8 +423,20 @@ function retouched(clip: Clip, t: number, pic: Picture, w: number, h: number): P
   } else if (body) {
     body = { x: (body.x - c.x) / c.w, halfW: body.halfW / c.w, hipY: (body.hipY - c.y) / c.h };
   }
+  // The body points, when known, in shares of the cropped picture; they give the best guide of all.
+  const found = needsBody(clip.retouch) ? bodyAt(clip.mediaId, st, video) : null;
+  let pose: Float32Array | null = null;
+  if (found) {
+    pose = new Float32Array(found.length);
+    for (let i = 0; i < found.length; i += 3) {
+      pose[i] = (found[i]! - c.x) / Math.max(1e-6, c.w);
+      pose[i + 1] = (found[i + 1]! - c.y) / Math.max(1e-6, c.h);
+      pose[i + 2] = found[i + 2]!;
+    }
+    body = bodyGuideOf(pose) ?? body;
+  }
   body ??= { x: 0.5, halfW: 0.3, hipY: 0.6 };
-  const out = retouchPicture(pic.el, pic.w, pic.h, w, h, clip.retouch ?? {}, faces, body, clip.makeup);
+  const out = retouchPicture(pic.el, pic.w, pic.h, w, h, clip.retouch ?? {}, faces, body, clip.makeup, pose);
   return out ? { el: out, w: out.width, h: out.height } : null;
 }
 

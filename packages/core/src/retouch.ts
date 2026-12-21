@@ -18,6 +18,11 @@ export const RETOUCH_KEYS = [
   'nose',
   'body',
   'legs',
+  // Added for body retouch (step 113); these follow the body points the pose finder found.
+  'waist',
+  'shoulders',
+  'head',
+  'arms',
 ] as const;
 export type RetouchKey = (typeof RETOUCH_KEYS)[number];
 export type ClipRetouch = Partial<Record<RetouchKey, number>>;
@@ -29,6 +34,8 @@ export interface RetouchItem {
   group: RetouchGroup;
   /** Whether it can only work once the faces in the picture are known. */
   face: boolean;
+  /** Whether it can only work once the body (shoulders, hips, arms) is known. */
+  pose?: boolean;
 }
 
 export const RETOUCH_ITEMS: readonly RetouchItem[] = [
@@ -43,6 +50,10 @@ export const RETOUCH_ITEMS: readonly RetouchItem[] = [
   { key: 'bigEyes', label: 'Bigger eyes', group: 'shape', face: true },
   { key: 'nose', label: 'Smaller nose', group: 'shape', face: true },
   { key: 'body', label: 'Slim body', group: 'body', face: false },
+  { key: 'waist', label: 'Slim waist', group: 'body', face: false, pose: true },
+  { key: 'shoulders', label: 'Wider shoulders', group: 'body', face: false, pose: true },
+  { key: 'arms', label: 'Slim arms', group: 'body', face: false, pose: true },
+  { key: 'head', label: 'Smaller head', group: 'body', face: false, pose: true },
   { key: 'legs', label: 'Longer legs', group: 'body', face: false },
 ];
 
@@ -57,6 +68,7 @@ export const RETOUCH_PRESETS: readonly RetouchPreset[] = [
   { id: 'glow', name: 'Glow', values: { smooth: 60, even: 40, shine: 30, circles: 45, teeth: 40, eyes: 35 } },
   { id: 'sculpt', name: 'Sculpt', values: { smooth: 30, slim: 40, jaw: 35, bigEyes: 25, nose: 30 } },
   { id: 'doll', name: 'Doll', values: { smooth: 70, even: 50, bigEyes: 55, nose: 35, slim: 30, eyes: 40 } },
+  { id: 'figure', name: 'Figure', values: { body: 20, waist: 40, shoulders: 20, arms: 25, legs: 30 } },
 ];
 
 /** Frames per second the faces are found at, for video; frames between are blended. */
@@ -146,6 +158,11 @@ export function retouchActive(r: ClipRetouch | undefined): r is ClipRetouch {
   return !!r && RETOUCH_KEYS.some((k) => (r[k] ?? 0) > 0);
 }
 
+/** Whether any amount set needs the body points. Slim body and longer legs use them too, when they're known. */
+export function needsBody(r: ClipRetouch | undefined): boolean {
+  return !!r && RETOUCH_ITEMS.some((i) => i.group === 'body' && (r[i.key] ?? 0) > 0);
+}
+
 /** Whether any amount set needs the faces. */
 export function needsFaces(r: ClipRetouch | undefined): boolean {
   return !!r && RETOUCH_ITEMS.some((i) => i.face && (r[i.key] ?? 0) > 0);
@@ -214,4 +231,69 @@ function centre(face: Float32Array): [number, number] {
 export function facePoint(face: Float32Array, p: FacePoint): [number, number] {
   const i = FACE_POINT_NAMES.indexOf(p) * 2;
   return [face[i]!, face[i + 1]!];
+}
+
+/**
+ * The body points kept per person, each as x, y (shares of the source picture) and how sure the finder is that the
+ * point is seen (0 to 1), in this order. The numbers are the pose landmarks they come from.
+ */
+export const BODY_POINTS = {
+  nose: 0,
+  earLeft: 7,
+  earRight: 8,
+  shoulderLeft: 11,
+  shoulderRight: 12,
+  elbowLeft: 13,
+  elbowRight: 14,
+  wristLeft: 15,
+  wristRight: 16,
+  hipLeft: 23,
+  hipRight: 24,
+  kneeLeft: 25,
+  kneeRight: 26,
+  ankleLeft: 27,
+  ankleRight: 28,
+} as const;
+export type BodyPoint = keyof typeof BODY_POINTS;
+export const BODY_POINT_NAMES = Object.keys(BODY_POINTS) as BodyPoint[];
+/** Numbers per body: three per point. */
+export const BODY_SIZE = BODY_POINT_NAMES.length * 3;
+/** How sure the finder must be before a point is used. */
+export const BODY_SEEN = 0.5;
+
+/** One point of a body, and whether it is seen well enough to use. */
+export function bodyPoint(b: Float32Array, p: BodyPoint): { x: number; y: number; seen: boolean } {
+  const i = BODY_POINT_NAMES.indexOf(p) * 3;
+  return { x: b[i]!, y: b[i + 1]!, seen: b[i + 2]! >= BODY_SEEN };
+}
+
+/** Bodies between two found frames, blended; a point seen in only one of them keeps that frame's place. */
+export function blendBodies(a: Float32Array | null, b: Float32Array | null, f: number): Float32Array | null {
+  if (!a || f >= 1) return b ?? a;
+  if (!b || f <= 0) return a;
+  const out = new Float32Array(a.length);
+  for (let i = 0; i < a.length; i += 3) {
+    const sa = a[i + 2]! >= BODY_SEEN;
+    const sb = b[i + 2]! >= BODY_SEEN;
+    const w = sa && sb ? f : sa ? 0 : sb ? 1 : f;
+    out[i] = a[i]! + (b[i]! - a[i]!) * w;
+    out[i + 1] = a[i + 1]! + (b[i + 1]! - a[i + 1]!) * w;
+    out[i + 2] = a[i + 2]! + (b[i + 2]! - a[i + 2]!) * f;
+  }
+  return out;
+}
+
+/**
+ * Where the body is, as shares of the picture, from its points: its middle and half width across and the hip line
+ * down. Null without both shoulders, or without both hips.
+ */
+export function bodyGuideOf(b: Float32Array): { x: number; halfW: number; hipY: number } | null {
+  const sl = bodyPoint(b, 'shoulderLeft');
+  const sr = bodyPoint(b, 'shoulderRight');
+  const hl = bodyPoint(b, 'hipLeft');
+  const hr = bodyPoint(b, 'hipRight');
+  if (!sl.seen || !sr.seen || !hl.seen || !hr.seen) return null;
+  const sw = Math.abs(sr.x - sl.x);
+  const hw = Math.abs(hr.x - hl.x);
+  return { x: (sl.x + sr.x + hl.x + hr.x) / 4, halfW: Math.max(0.05, Math.max(sw, hw * 1.4) * 0.75), hipY: (hl.y + hr.y) / 2 };
 }

@@ -20,6 +20,15 @@ The files are shipped unchanged.
 
 The files are shipped unchanged.
 
+## MediaPipe Pose
+
+- Package: `@mediapipe/pose` (script, WebAssembly files and the full pose landmark model)
+- Used for: finding a person's body for body retouch, which runs on the user's device
+- Copyright Google LLC
+- Licence: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+
+The files are shipped unchanged.
+
 ## Transformers.js
 
 - Package: `@huggingface/transformers`

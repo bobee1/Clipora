@@ -258,8 +258,11 @@ export async function putFaceRecord(rec: FaceRecord): Promise<void> {
   await wrap((await store('faces', 'readwrite')).put(rec));
 }
 
+/** Deletes a media file's faces, and the bodies kept beside them under 'body:' and its id. */
 export async function deleteFaceRecord(id: string): Promise<void> {
-  await wrap((await store('faces', 'readwrite')).delete(id));
+  const s = await store('faces', 'readwrite');
+  await wrap(s.delete(id));
+  if (!id.startsWith('body:')) await wrap(s.delete('body:' + id));
 }
 
 /** Asks the browser to keep this site's storage, so projects aren't cleared under storage pressure. */
