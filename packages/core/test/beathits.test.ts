@@ -4,6 +4,10 @@ import {
   animAt,
   beatFlashAt,
   beatGlitchAt,
+  beatColorAt,
+  beatColorSetOf,
+  BEAT_COLOR_SETS,
+  BOUNCE_LENGTH,
   DEFAULT_BEAT_HITS,
   GLITCH_LENGTH,
   glitchPattern,
@@ -64,12 +68,14 @@ describe('beat zoom and flash', () => {
     expect(beatFlashAt(c(), 1.3)).toBeLessThan(0.02);
     expect(beatFlashAt(c(), 0.2)).toBe(0);
   });
-  it('needs something turned on, a picture and beats inside', () => {
+  it('needs something turned on and beats inside', () => {
     const { p, c } = setup();
     expect(setBeatHits(p, c().id, beats, { ...opts, zoom: 0 })).toBe(false);
     expect(setBeatHits(p, c().id, [10, 11], opts)).toBe(false);
     const t = setup('text');
-    expect(setBeatHits(t.p, t.c().id, beats, opts)).toBe(false);
+    // Text can't flash or glitch, so those alone turn nothing on.
+    expect(setBeatHits(t.p, t.c().id, beats, { ...opts, zoom: 0, flash: 100, glitch: 100 })).toBe(false);
+    expect(setBeatHits(t.p, t.c().id, beats, opts)).toBe(true);
     const i = setup('image');
     expect(setBeatHits(i.p, i.c().id, beats, opts)).toBe(true);
     expect(clearBeatHits(p, c().id)).toBe(false);
@@ -178,5 +184,41 @@ describe('glitch pixels', () => {
     const out = new Uint8ClampedArray(a.length);
     glitchPixels(a, out, W, H, { split: 1, slices: [] });
     expect(out[3]).toBe(255);
+  });
+});
+
+describe('text on the beat', () => {
+  it('bounces text up and back down on each beat', () => {
+    const { p, c } = setup('text');
+    expect(setBeatHits(p, c().id, beats, { ...opts, zoom: 0, bounce: 100 })).toBe(true);
+    expect(c().beatHits?.bounce).toBe(100);
+    expect(beatHitAnim(c(), 1.0)?.dy ?? 0).toBeCloseTo(0);
+    const top = beatHitAnim(c(), 1 + BOUNCE_LENGTH / 2)!.dy!;
+    expect(top).toBeCloseTo(-0.06);
+    expect(beatHitAnim(c(), 1 + BOUNCE_LENGTH * 0.25)!.dy!).toBeGreaterThan(top);
+    expect(beatHitAnim(c(), 1 + BOUNCE_LENGTH + 0.01)?.dy ?? 0).toBe(0);
+  });
+
+  it('takes the next colour on each beat and keeps it until the next', () => {
+    const { p, c } = setup('text');
+    const set = BEAT_COLOR_SETS[0]!.colors;
+    expect(setBeatHits(p, c().id, beats, { ...opts, zoom: 0, colors: [...set] })).toBe(true);
+    expect(beatColorAt(c(), 0.2)).toBeNull();
+    expect(beatColorAt(c(), 0.5)).toBe(set[0]);
+    expect(beatColorAt(c(), 0.99)).toBe(set[0]);
+    expect(beatColorAt(c(), 1.0)).toBe(set[1]);
+    expect(beatColorAt(c(), 2.6)).toBe(set[(4 % set.length)]);
+    expect(beatColorSetOf(c().beatHits?.colors)).toBe('bright');
+  });
+
+  it("doesn't bounce or change colour on a picture, and doesn't flash or glitch text", () => {
+    const v = setup('video');
+    setBeatHits(v.p, v.c().id, beats, { ...opts, bounce: 100, colors: ['#ff0000'] });
+    expect(v.c().beatHits?.bounce).toBeUndefined();
+    expect(v.c().beatHits?.colors).toBeUndefined();
+    const t = setup('text');
+    setBeatHits(t.p, t.c().id, beats, { ...opts, flash: 100, glitch: 100 });
+    expect(t.c().beatHits?.flash).toBe(0);
+    expect(t.c().beatHits?.glitch).toBe(0);
   });
 });

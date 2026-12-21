@@ -7039,3 +7039,31 @@ img.export-preview {
 .velocity-actions .btn {
   flex: 1;
 }
+
+/* Text on the beat: colour sets, and text kept for screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.beat-colors {
+  flex-wrap: wrap;
+}
+.beat-colors button {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+.beat-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+.velocity-actions {
+  flex-wrap: wrap;
+}

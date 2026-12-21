@@ -41,6 +41,7 @@ import {
   bodyGuideOf,
   needsBody,
   backgroundBlurRadius,
+  beatColorAt,
 } from '@clipora/core';
 import { patternById } from './backgrounds';
 import { getMedia } from '../media/library';
@@ -285,15 +286,19 @@ function drawClipNow(ctx: Ctx2D, p: Project, clip0: Clip, t: number, src: FrameS
     const def = templateById(clip.textTemplate.id);
     if (def) {
       const tt = clip.textTemplate;
-      drawTemplate(ctx, def, { t: t - clip.start, dur: clip.duration, texts: tt.texts, font: clip.text.font, color: clip.text.color, accent: tt.accent }, w, h);
+      const color = (clip.beatHits && beatColorAt(clip, t - clip.start)) || clip.text.color;
+      drawTemplate(ctx, def, { t: t - clip.start, dur: clip.duration, texts: tt.texts, font: clip.text.font, color, accent: tt.accent }, w, h);
     }
   } else if (clip.kind === 'text' && clip.text) {
     const scale = box.w / Math.max(1, baseSize(p, clip, null).w);
     ctx.scale(scale, scale);
     const mark = !clip.text.highlight ? null : clip.text.karaoke ? karaokeAt(clip, t - clip.start) : spokenRange(clip, t - clip.start);
     const keys = clip.text.keyColor && clip.caption?.keywords ? keywordRanges(clip.text.content, clip.caption.keywords) : null;
-    if (clip.caption && clip.text.wordAnim) drawWordByWord(ctx, clip.text, k, wordSpans(clip), t - clip.start, clip.text.wordAnim, mark, keys);
-    else drawText(ctx, clip.text, k, undefined, box.reveal, mark, keys);
+    // Text on the beat: the next colour of its set on each beat.
+    const beatColor = clip.beatHits ? beatColorAt(clip, t - clip.start) : null;
+    const tx = beatColor ? { ...clip.text, color: beatColor } : clip.text;
+    if (clip.caption && tx.wordAnim) drawWordByWord(ctx, tx, k, wordSpans(clip), t - clip.start, tx.wordAnim, mark, keys);
+    else drawText(ctx, tx, k, undefined, box.reveal, mark, keys);
   } else if (pic0) {
     // Retouch first, on the picture itself, so grading, keys and cut-outs see the touched-up face.
     const pic1 = ((retouchActive(clip.retouch) || makeupActive(clip.makeup)) && retouched(clip, t, pic0, w, h)) || pic0;

@@ -84,6 +84,25 @@ export function applyBeatHits(id: Id, o: BeatHitOptions): boolean {
   return edit((d) => setBeatHits(d, id, b.beats!, o));
 }
 
+/** Puts the same text hits on every title and caption, each lined up with the beats where it sits. */
+export function applyBeatHitsToAllText(id: Id, o: BeatHitOptions): number {
+  const p = editor.get().project;
+  const c = clipById(p, id);
+  if (!c) return 0;
+  const b = velocityBeats(p, c, o.source, o.bpm ?? 120);
+  if (!b.beats) {
+    toast(b.why === 'loading' ? 'The music is still loading. Try again in a moment.' : 'No beats were found in that music. Try a steady tempo instead.', 5000);
+    return 0;
+  }
+  let n = 0;
+  edit((d) => {
+    for (const x of d.clips) if (x.kind === 'text' && setBeatHits(d, x.id, b.beats!, o)) n++;
+    return n > 0;
+  });
+  toast(n ? `On the beat put on ${n} text clip${n === 1 ? '' : 's'}` : 'No text sits over the beats');
+  return n;
+}
+
 export function removeBeatHits(id: Id): boolean {
   return edit((d) => clearBeatHits(d, id));
 }

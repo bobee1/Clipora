@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 114, blur the background). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-21 (step 115, text on the beat). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -42,8 +42,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   pulled apart and bands of the picture jumping sideways on each beat, with the zoom, shake and flash or alone); 113
   body retouch (slim waist, wider shoulders, slim arms, smaller head, slim body and longer legs following the
   person's body points, and a Figure look); 114 blur the background (the people sharp and what's behind them
-  softened, in the Cutout tab).
-- **Checks:** 580 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  softened, in the Cutout tab); 115 text on the beat (titles and captions pop, bounce, shake or change colour on each
+  beat, with Apply to all text).
+- **Checks:** 583 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -106,7 +107,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   retouched one).
 - Step 114, blur the background: done (on the astronaut photo the flag and shuttle behind her lose about 60% of
   their fine detail at 60 while her face keeps all of it; the exported frame is the blurred one; kept after a reload;
-  a video is looked through for people). Next: AJ's pick for step 115.
+  a video is looked through for people).
+- Step 115, text on the beat: done (words pop bigger on the beat and settle, jump up and land, and take the next
+  colour of the set on each beat, in the preview and in an exported video; Apply to all text). Next: AJ's pick for
+  step 116.
 
 ## Waits on AJ
 

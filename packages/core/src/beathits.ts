@@ -16,6 +16,10 @@ export interface BeatHits {
   flash: number;
   /** A colour-split, sliced-picture glitch, 0 (off) to 100. Older projects have none. */
   glitch?: number;
+  /** Text: a jump up and back down on each beat, 0 (off) to 100. */
+  bounce?: number;
+  /** Text: the colours it changes to, one beat after another; none keeps its own colour. */
+  colors?: string[];
   every: 1 | 2 | 4;
   /** The music clip whose beats it follows, or a steady tempo. */
   source: Id | null;
@@ -28,8 +32,22 @@ export type BeatHitOptions = Omit<BeatHits, 'hits'>;
 
 export const DEFAULT_BEAT_HITS: BeatHitOptions = { zoom: 60, shake: 0, flash: 0, glitch: 0, every: 1, source: null, bpm: 120 };
 
-/** Kinds of clip that can be hit: anything with a picture of its own. */
-export const canBeatHit = (c: Clip) => c.kind === 'video' || c.kind === 'image' || c.kind === 'color' || c.kind === 'compound';
+/** Kinds of clip that can be hit: anything with a picture of its own, and titles and captions. */
+export const canBeatHit = (c: Clip) => c.kind === 'video' || c.kind === 'image' || c.kind === 'color' || c.kind === 'compound' || c.kind === 'text';
+
+/** Colour sets for text on the beat: it takes the next colour on each beat. */
+export const BEAT_COLOR_SETS: readonly { id: string; name: string; colors: readonly string[] }[] = [
+  { id: 'bright', name: 'Bright', colors: ['#ffd23f', '#ff4d8d', '#3ad1ff', '#7cff6b'] },
+  { id: 'warm', name: 'Warm', colors: ['#ffb347', '#ff6b4a', '#ffd23f', '#ff8fb1'] },
+  { id: 'cool', name: 'Cool', colors: ['#5ee7ff', '#8f7bff', '#4dffb8', '#ffffff'] },
+  { id: 'mono', name: 'White and yellow', colors: ['#ffffff', '#ffe14d'] },
+];
+
+/** The colour set a list of colours is, if any. */
+export function beatColorSetOf(colors: readonly string[] | undefined): string | null {
+  if (!colors?.length) return null;
+  return BEAT_COLOR_SETS.find((s) => s.colors.length === colors.length && s.colors.every((x, i) => x === colors[i]))?.id ?? null;
+}
 
 const amount = (v: number) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) / 100 : 0);
 
@@ -66,6 +84,9 @@ export function punch(ago: number): number {
   return Math.exp(-(ago - 0.04) / 0.1) * tail;
 }
 
+/** How long a bounce lasts, up and down, in seconds. */
+export const BOUNCE_LENGTH = 0.32;
+
 /** The zoom and shake of a clip's beat hits at lt, as an animation to combine with its own. */
 export function beatHitAnim(c: Clip, lt: number): Partial<AnimState> | null {
   const h = c.beatHits;
@@ -77,10 +98,13 @@ export function beatHitAnim(c: Clip, lt: number): Partial<AnimState> | null {
   const s = amount(h.shake);
   const out: Partial<AnimState> = {};
   if (z > 0) out.scale = 1 + 0.22 * z * e;
+  const b = amount(h.bounce ?? 0);
+  // A jump: up and back down within a third of a second, smooth at both ends.
+  if (b > 0 && ago < BOUNCE_LENGTH) out.dy = -0.06 * b * Math.sin((Math.PI * ago) / BOUNCE_LENGTH);
   if (s > 0) {
     const w = 2 * Math.PI * ago;
     out.dx = 0.035 * s * e * Math.sin(w * 17 + 0.6);
-    out.dy = 0.03 * s * e * Math.cos(w * 13 + 1.7);
+    out.dy = (out.dy ?? 0) + 0.03 * s * e * Math.cos(w * 13 + 1.7);
     out.rotation = 3 * s * e * Math.sin(w * 11);
     // A shaken clip is pushed in a little so its edges stay off screen.
     out.scale = (out.scale ?? 1) * (1 + 0.08 * s * e);
@@ -95,6 +119,14 @@ export function beatFlashAt(c: Clip, lt: number): number {
   const ago = lastHit(h.hits, lt);
   if (ago === null || ago >= 0.3) return 0;
   return 0.85 * amount(h.flash) * Math.exp(-ago / 0.07);
+}
+
+/** The colour text takes at lt: from the first beat on, the next colour of its set on each beat; null before. */
+export function beatColorAt(c: Clip, lt: number): string | null {
+  const h = c.beatHits;
+  if (!h?.hits.length || !h.colors?.length) return null;
+  const i = lastHitIndex(h.hits, lt);
+  return i < 0 ? null : h.colors[i % h.colors.length]!;
 }
 
 /** How long a glitch lasts after its beat, in seconds. */
@@ -199,14 +231,22 @@ export function glitchPixels(src: Uint8ClampedArray | Uint8Array, out: Uint8Clam
 export function setBeatHits(p: Project, id: Id, beats: number[], o: BeatHitOptions): boolean {
   const c = clipById(p, id);
   if (!c || !canBeatHit(c) || !(c.duration > 0)) return false;
-  if (!(amount(o.zoom) || amount(o.shake) || amount(o.flash) || amount(o.glitch ?? 0))) return false;
+  const text = c.kind === 'text';
+  // Text has no picture to flash or glitch; it bounces and changes colour instead, which pictures don't.
+  const flash = text ? 0 : amount(o.flash);
+  const glitch = text ? 0 : amount(o.glitch ?? 0);
+  const bounce = text ? amount(o.bounce ?? 0) : 0;
+  const colors = text && o.colors?.length ? [...o.colors] : undefined;
+  if (!(amount(o.zoom) || amount(o.shake) || flash || glitch || bounce || colors)) return false;
   const hits = velocityMarks(c.start, c.duration, beats, o.every).map((x) => +(x * c.duration).toFixed(4));
   if (!hits.length) return false;
   c.beatHits = {
     zoom: Math.round(amount(o.zoom) * 100),
     shake: Math.round(amount(o.shake) * 100),
-    flash: Math.round(amount(o.flash) * 100),
-    glitch: Math.round(amount(o.glitch ?? 0) * 100),
+    flash: Math.round(flash * 100),
+    glitch: Math.round(glitch * 100),
+    ...(text ? { bounce: Math.round(bounce * 100) } : {}),
+    ...(colors ? { colors } : {}),
     every: o.every,
     source: o.source,
     ...(o.source === null ? { bpm: Math.round(o.bpm ?? 120) } : {}),
