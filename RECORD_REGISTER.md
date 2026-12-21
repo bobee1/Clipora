@@ -231,6 +231,7 @@ Generated from git: every commit that built a step.
 | 114 | blur the background | 2026-12-21 13:19 | 9254743 |
 | 115 | text on the beat | 2026-12-21 13:47 | e764732 |
 | 116 | full check of steps 112 to 115 | 2026-12-21 14:29 | cc8a914 |
+| 117 | dub into more languages | 2026-12-21 18:35 | 50295f1 |
 <!-- steps:end -->
 
 ## Commit log
@@ -427,4 +428,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-21 13:47 | e764732 | Step 115: text on the beat |
 | 2026-12-21 13:47 | 974c661 | Register: step 115 |
 | 2026-12-21 14:29 | cc8a914 | Step 116: full check of steps 112 to 115 |
+| 2026-12-21 14:29 | 170e1c7 | Register: step 116 |
+| 2026-12-21 18:35 | 50295f1 | Step 117: dub into more languages |
 <!-- commits:end -->
