@@ -204,6 +204,7 @@ Generated from git: every commit that built a step.
 | 107 | teleprompter | 2026-12-21 04:48 | 61c55cc |
 | 108 | velocity edit | 2026-12-21 05:13 | b02b0ec |
 | 109 | beat zoom and flash | 2026-12-21 09:15 | 1f4493a |
+| 110 | dub into English | 2026-12-21 10:01 | e1a6cbc |
 <!-- steps:end -->
 
 ## Commit log
@@ -384,4 +385,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-21 05:13 | b02b0ec | Step 108: velocity edit |
 | 2026-12-21 05:13 | 0740c0c | Register: step 108 |
 | 2026-12-21 09:15 | 1f4493a | Step 109: beat zoom and flash |
+| 2026-12-21 09:15 | 9b8a458 | Register: step 109 |
+| 2026-12-21 10:01 | e1a6cbc | Step 110: dub into English |
 <!-- commits:end -->
