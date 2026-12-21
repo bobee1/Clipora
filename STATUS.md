@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 110, dub into English). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-21 (step 111, full check of steps 102 to 110). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -37,7 +37,8 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   Rehearse, pause, speed, size, mirror and "Pause when I stop talking"); 108 velocity edit (a video clip
   rushes and slows in time with the music's beats or a steady tempo, keeping its place and length); 109 beat zoom and
   flash (a zoom punch, shake or white flash on each beat, in the Animation tab); 110 dub into English (a
-  clip's speech heard, put into English and spoken again by a voice, line by line, with English captions).
+  clip's speech heard, put into English and spoken again by a voice, line by line, with English captions); 111 full
+  check of steps 102 to 110 on the live site (1,329 checks pass, nothing to fix).
 - **Checks:** 563 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
@@ -88,7 +89,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   before the next beat).
 - Step 110, dub into English: done (with the real models, an 11-second English recording came back as two spoken
   English lines with every word heard; the paths through a translation model are checked with stand-ins). Next:
-  AJ's pick for step 111, one feature at a time.
+  AJ's pick for step 111.
+- Step 111, full check of steps 102 to 110 (2026-12-21, on the live site): the 13 check files of those steps (409
+  checks), the AI ones again with the real models (80), 27 older check files they touch (825) and a new check of
+  velocity, beat hits, a script and a dub on one clip, exported as MOV and MP3, saved as a project file and opened in a
+  fresh browser (15). 1,329 checks pass, none fail; nothing needed fixing. Next: AJ's pick for step 112.
 
 ## Waits on AJ
 
