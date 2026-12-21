@@ -3,6 +3,11 @@ import {
   addClip,
   animAt,
   beatFlashAt,
+  beatGlitchAt,
+  DEFAULT_BEAT_HITS,
+  GLITCH_LENGTH,
+  glitchPattern,
+  glitchPixels,
   beatHitAnim,
   clearBeatHits,
   createClip,
@@ -88,5 +93,90 @@ describe('beat zoom and flash', () => {
     setSpeed(p, c().id, 2, () => 100);
     expect(c().duration).toBeCloseTo(2);
     expect(c().beatHits?.hits[0]).toBeCloseTo(0.25);
+  });
+});
+
+describe('beat glitch', () => {
+  const clipWith = (glitch: number, hits = [1, 2]) => ({ id: 'g', beatHits: { zoom: 0, shake: 0, flash: 0, glitch, every: 1, source: null, bpm: 120, hits } }) as unknown as Clip;
+
+  it('is off without a glitch strength, before the first beat and once it has faded', () => {
+    expect(beatGlitchAt(clipWith(0), 1.05)).toBeNull();
+    expect(beatGlitchAt({ id: 'x', beatHits: { zoom: 50, shake: 0, flash: 0, every: 1, source: null, hits: [1] } } as unknown as Clip, 1.05)).toBeNull();
+    expect(beatGlitchAt(clipWith(80), 0.9)).toBeNull();
+    expect(beatGlitchAt(clipWith(80), 1 + GLITCH_LENGTH)).toBeNull();
+    expect(beatGlitchAt(clipWith(80), 1.5)).toBeNull();
+  });
+
+  it('is full for the first moment, then fades', () => {
+    expect(beatGlitchAt(clipWith(80), 1.05)!.strength).toBeCloseTo(0.8);
+    const later = beatGlitchAt(clipWith(80), 1.2)!.strength;
+    expect(later).toBeGreaterThan(0.2);
+    expect(later).toBeLessThan(0.8);
+  });
+
+  it('changes pattern 24 times a second and differs between beats, but repeats for the same moment', () => {
+    const a = beatGlitchAt(clipWith(100), 1.01)!.seed;
+    expect(beatGlitchAt(clipWith(100), 1.03)!.seed).toBe(a);
+    expect(beatGlitchAt(clipWith(100), 1.05)!.seed).not.toBe(a);
+    expect(beatGlitchAt(clipWith(100), 2.01)!.seed).not.toBe(a);
+    expect(glitchPattern(1, a, 640, 360)).toEqual(glitchPattern(1, a, 640, 360));
+  });
+
+  it('splits and slices more when stronger, inside the picture', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const p = glitchPattern(1, seed, 1000, 500);
+      expect(p.split).toBeGreaterThanOrEqual(12);
+      expect(p.split).toBeLessThanOrEqual(20);
+      expect(p.slices.length).toBeLessThanOrEqual(5);
+      for (const s of p.slices) {
+        expect(s.y0).toBeGreaterThanOrEqual(0);
+        expect(s.y1).toBeLessThanOrEqual(500);
+        expect(s.y1).toBeGreaterThan(s.y0);
+        expect(Math.abs(s.dx)).toBeLessThanOrEqual(80);
+      }
+      const weak = glitchPattern(0.25, seed, 1000, 500);
+      expect(weak.split).toBeLessThan(p.split);
+    }
+  });
+
+  it('is kept when set, and turns hits on by itself', () => {
+    const { p, c } = setup();
+    expect(setBeatHits(p, c().id, beats, { ...DEFAULT_BEAT_HITS, zoom: 0, glitch: 70 })).toBe(true);
+    expect(c().beatHits?.glitch).toBe(70);
+  });
+});
+
+describe('glitch pixels', () => {
+  // A 6 by 3 picture whose red, green and blue are each the pixel's column, so a move shows as a different column.
+  const W = 6, H = 3;
+  const src = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) src.set([x * 10, x * 10, x * 10, 255], (y * W + x) * 4);
+  const run = (split: number, slices: { y0: number; y1: number; dx: number }[]) => {
+    const out = new Uint8ClampedArray(src.length);
+    glitchPixels(src, out, W, H, { split, slices });
+    return (x: number, y: number) => Array.from(out.slice((y * W + x) * 4, (y * W + x) * 4 + 4));
+  };
+
+  it('moves red right and blue left, repeating the edges', () => {
+    const px = run(1, []);
+    expect(px(2, 0)).toEqual([10, 20, 30, 255]);
+    expect(px(0, 1)).toEqual([0, 0, 10, 255]);
+    expect(px(5, 2)).toEqual([40, 50, 50, 255]);
+  });
+
+  it('pushes only the sliced rows sideways', () => {
+    const px = run(0, [{ y0: 1, y1: 2, dx: 2 }]);
+    expect(px(3, 0)).toEqual([30, 30, 30, 255]);
+    expect(px(3, 1)).toEqual([10, 10, 10, 255]);
+    expect(px(0, 1)).toEqual([0, 0, 0, 255]);
+    expect(px(3, 2)).toEqual([30, 30, 30, 255]);
+  });
+
+  it('keeps the most solid of the three samples, so cut-out edges stay whole', () => {
+    const a = new Uint8ClampedArray(src);
+    a[3] = 0; // first pixel clear
+    const out = new Uint8ClampedArray(a.length);
+    glitchPixels(a, out, W, H, { split: 1, slices: [] });
+    expect(out[3]).toBe(255);
   });
 });

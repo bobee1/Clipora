@@ -1,5 +1,6 @@
 /**
- * Beat zoom and flash: on each beat a clip punches in, shakes or flashes white, and settles before the next.
+ * Beat zoom, flash and glitch: on each beat a clip punches in, shakes, flashes white or glitches, and settles before
+ * the next.
  * The beats are kept with the clip as times inside it, so the hits travel with the clip; applying again lines them
  * up with the music where it is now.
  */
@@ -13,6 +14,8 @@ export interface BeatHits {
   zoom: number;
   shake: number;
   flash: number;
+  /** A colour-split, sliced-picture glitch, 0 (off) to 100. Older projects have none. */
+  glitch?: number;
   every: 1 | 2 | 4;
   /** The music clip whose beats it follows, or a steady tempo. */
   source: Id | null;
@@ -23,15 +26,15 @@ export interface BeatHits {
 
 export type BeatHitOptions = Omit<BeatHits, 'hits'>;
 
-export const DEFAULT_BEAT_HITS: BeatHitOptions = { zoom: 60, shake: 0, flash: 0, every: 1, source: null, bpm: 120 };
+export const DEFAULT_BEAT_HITS: BeatHitOptions = { zoom: 60, shake: 0, flash: 0, glitch: 0, every: 1, source: null, bpm: 120 };
 
 /** Kinds of clip that can be hit: anything with a picture of its own. */
 export const canBeatHit = (c: Clip) => c.kind === 'video' || c.kind === 'image' || c.kind === 'color' || c.kind === 'compound';
 
 const amount = (v: number) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) / 100 : 0);
 
-/** The most recent hit at or before lt (clip seconds), and how long ago it was; null when none is close. */
-function lastHit(hits: number[], lt: number): number | null {
+/** The index of the most recent hit at or before lt (clip seconds), or -1. */
+function lastHitIndex(hits: number[], lt: number): number {
   let lo = 0;
   let hi = hits.length - 1;
   let found = -1;
@@ -42,8 +45,14 @@ function lastHit(hits: number[], lt: number): number | null {
       lo = mid + 1;
     } else hi = mid - 1;
   }
-  if (found < 0) return null;
-  const ago = lt - hits[found]!;
+  return found;
+}
+
+/** How long ago the most recent hit at or before lt was; null when none is close. */
+function lastHit(hits: number[], lt: number): number | null {
+  const i = lastHitIndex(hits, lt);
+  if (i < 0) return null;
+  const ago = lt - hits[i]!;
   return ago <= 0.6 ? ago : null;
 }
 
@@ -88,6 +97,101 @@ export function beatFlashAt(c: Clip, lt: number): number {
   return 0.85 * amount(h.flash) * Math.exp(-ago / 0.07);
 }
 
+/** How long a glitch lasts after its beat, in seconds. */
+export const GLITCH_LENGTH = 0.3;
+/** A glitch's picture changes this many times a second, so it jumps rather than slides. */
+export const GLITCH_STEPS = 24;
+
+/**
+ * The glitch at lt: its strength (0 to 1) and a number that picks its pattern, or null when there is none. It is at
+ * full strength for the first 0.12 s and fades out by 0.3 s; the pattern changes 24 times a second and is the same
+ * every time that moment is drawn, so the preview and the export match.
+ */
+export function beatGlitchAt(c: Clip, lt: number): { strength: number; seed: number } | null {
+  const h = c.beatHits;
+  const g = amount(h?.glitch ?? 0);
+  if (!h?.hits.length || !(g > 0)) return null;
+  const i = lastHitIndex(h.hits, lt);
+  if (i < 0) return null;
+  const ago = lt - h.hits[i]!;
+  if (ago >= GLITCH_LENGTH) return null;
+  const fade = ago < 0.12 ? 1 : Math.max(0, 1 - (ago - 0.12) / (GLITCH_LENGTH - 0.12));
+  const strength = g * fade;
+  if (strength < 0.02) return null;
+  return { strength, seed: i * 131 + Math.floor(ago * GLITCH_STEPS) + 1 };
+}
+
+export interface GlitchSlice {
+  /** Rows from y0 up to (not including) y1, in pixels. */
+  y0: number;
+  y1: number;
+  /** How far the rows are pushed sideways, in pixels. */
+  dx: number;
+}
+
+export interface GlitchPattern {
+  /** How far red is moved right and blue left, in pixels. */
+  split: number;
+  slices: GlitchSlice[];
+}
+
+/** A small repeatable random number maker (mulberry32). */
+function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * The glitch drawn on a w by h picture: the colours pulled apart sideways, and two to five bands of rows pushed left
+ * or right. Stronger glitches split further and push the bands further.
+ */
+export function glitchPattern(strength: number, seed: number, w: number, h: number): GlitchPattern {
+  const e = Math.max(0, Math.min(1, strength));
+  const r = seeded(seed);
+  const split = Math.round(e * 0.02 * w * (0.6 + 0.4 * r()));
+  const n = 2 + Math.floor(r() * 4);
+  const slices: GlitchSlice[] = [];
+  for (let k = 0; k < n; k++) {
+    const y0 = Math.floor(r() * h);
+    const y1 = Math.min(h, y0 + Math.max(1, Math.round(h * (0.02 + 0.1 * r()))));
+    const dx = Math.round((r() * 2 - 1) * e * 0.08 * w);
+    if (dx !== 0) slices.push({ y0, y1, dx });
+  }
+  return { split, slices };
+}
+
+/** Writes the glitched picture of `src` into `out` (both W by H RGBA). Edges repeat rather than wrap. */
+export function glitchPixels(src: Uint8ClampedArray | Uint8Array, out: Uint8ClampedArray | Uint8Array, W: number, H: number, pat: GlitchPattern): void {
+  const shift = new Int32Array(H);
+  for (const sl of pat.slices) for (let y = sl.y0; y < sl.y1 && y < H; y++) shift[y] = sl.dx;
+  const d = pat.split;
+  const last = W - 1;
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    const sx = shift[y]!;
+    for (let x = 0; x < W; x++) {
+      const gx = x - sx;
+      const r = (row + (gx - d < 0 ? 0 : gx - d > last ? last : gx - d)) * 4;
+      const g = (row + (gx < 0 ? 0 : gx > last ? last : gx)) * 4;
+      const b = (row + (gx + d < 0 ? 0 : gx + d > last ? last : gx + d)) * 4;
+      const o = (row + x) * 4;
+      out[o] = src[r]!;
+      out[o + 1] = src[g + 1]!;
+      out[o + 2] = src[b + 2]!;
+      const a0 = src[r + 3]!;
+      const a1 = src[g + 3]!;
+      const a2 = src[b + 3]!;
+      out[o + 3] = a0 > a1 ? (a0 > a2 ? a0 : a2) : a1 > a2 ? a1 : a2;
+    }
+  }
+}
+
 /**
  * Puts beat hits on a clip from `beats` (timeline seconds). Returns false when the clip can't be hit, nothing is
  * turned on, or no beat falls inside it.
@@ -95,13 +199,14 @@ export function beatFlashAt(c: Clip, lt: number): number {
 export function setBeatHits(p: Project, id: Id, beats: number[], o: BeatHitOptions): boolean {
   const c = clipById(p, id);
   if (!c || !canBeatHit(c) || !(c.duration > 0)) return false;
-  if (!(amount(o.zoom) || amount(o.shake) || amount(o.flash))) return false;
+  if (!(amount(o.zoom) || amount(o.shake) || amount(o.flash) || amount(o.glitch ?? 0))) return false;
   const hits = velocityMarks(c.start, c.duration, beats, o.every).map((x) => +(x * c.duration).toFixed(4));
   if (!hits.length) return false;
   c.beatHits = {
     zoom: Math.round(amount(o.zoom) * 100),
     shake: Math.round(amount(o.shake) * 100),
     flash: Math.round(amount(o.flash) * 100),
+    glitch: Math.round(amount(o.glitch ?? 0) * 100),
     every: o.every,
     source: o.source,
     ...(o.source === null ? { bpm: Math.round(o.bpm ?? 120) } : {}),

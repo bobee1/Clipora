@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 111, full check of steps 102 to 110). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-21 (step 112, glitch on the beat). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -38,8 +38,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   rushes and slows in time with the music's beats or a steady tempo, keeping its place and length); 109 beat zoom and
   flash (a zoom punch, shake or white flash on each beat, in the Animation tab); 110 dub into English (a
   clip's speech heard, put into English and spoken again by a voice, line by line, with English captions); 111 full
-  check of steps 102 to 110 on the live site (1,329 checks pass, nothing to fix).
-- **Checks:** 563 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  check of steps 102 to 110 on the live site (1,329 checks pass, nothing to fix); 112 glitch on the beat (colours
+  pulled apart and bands of the picture jumping sideways on each beat, with the zoom, shake and flash or alone).
+- **Checks:** 571 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -93,7 +94,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 111, full check of steps 102 to 110 (2026-12-21, on the live site): the 13 check files of those steps (409
   checks), the AI ones again with the real models (80), 27 older check files they touch (825) and a new check of
   velocity, beat hits, a script and a dub on one clip, exported as MOV and MP3, saved as a project file and opened in a
-  fresh browser (15). 1,329 checks pass, none fail; nothing needed fixing. Next: AJ's pick for step 112.
+  fresh browser (15). 1,329 checks pass, none fail; nothing needed fixing.
+- Step 112, glitch on the beat: done (frames on the beat have red and blue pulled apart and bands of rows pushed
+  sideways, a new pattern a few frames later, clean by 0.3 s; found again in an exported MP4). Next: AJ's pick for
+  step 113.
 
 ## Waits on AJ
 

@@ -7,7 +7,7 @@ export async function readMedia(blob: Blob, t: number) {
   const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
   try {
     const video = await input.getPrimaryVideoTrack();
-    const out: { w?: number; h?: number; frames?: number; sd?: number; mean?: number; low?: number[]; secs?: number; audio?: string | null } = {};
+    const out: { w?: number; h?: number; frames?: number; sd?: number; mean?: number; grid?: number[][]; low?: number[]; secs?: number; audio?: string | null } = {};
     out.secs = await input.computeDuration();
     if (video) {
       out.w = video.displayWidth;
@@ -28,6 +28,13 @@ export async function readMedia(blob: Blob, t: number) {
           s += l;
           q += l * l;
         }
+        // A 32 by 18 grid of pixels, for tests that compare two frames.
+        const grid: number[][] = [];
+        for (let gy = 0; gy < 18; gy++) for (let gx = 0; gx < 32; gx++) {
+          const i = ((gy * 5 + 2) * 160 + gx * 5 + 2) * 4;
+          grid.push([d[i]!, d[i + 1]!, d[i + 2]!]);
+        }
+        out.grid = grid;
         const m = s / (d.length / 4);
         out.mean = m;
         out.sd = Math.sqrt(q / (d.length / 4) - m * m);
