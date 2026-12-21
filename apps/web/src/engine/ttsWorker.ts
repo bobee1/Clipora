@@ -9,6 +9,11 @@ import { isOrtThread, pointOrt } from './ortRuntime';
 import { modelsHome, pointAtModels } from './modelsHome';
 
 export const TTS_MODEL = 'onnx-community/Supertonic-TTS-ONNX';
+/** The second Supertonic voice model (same licence), which also speaks Spanish, French and Portuguese, for dubbing. */
+export const TTS_MODEL_MULTI = 'onnx-community/Supertonic-TTS-2-ONNX';
+/** Languages the second model speaks, besides English. */
+export const MULTI_LANGS = ['es', 'fr', 'pt'];
+const modelFor = (lang: string | undefined) => (lang && MULTI_LANGS.includes(lang) ? TTS_MODEL_MULTI : TTS_MODEL);
 const HUB = 'https://huggingface.co/';
 
 export type TtsIn =
@@ -21,6 +26,8 @@ export type TtsIn =
       steps: number;
       gap: number;
       base: string;
+      /** The language to speak; English when absent. */
+      lang?: string;
     }
   | { type: 'cancel'; id: number };
 
@@ -36,7 +43,7 @@ export type TtsOut =
 
 const post = (m: TtsOut, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
 
-let tts: Promise<TextToAudioPipeline> | null = null;
+const tts = new Map<string, Promise<TextToAudioPipeline>>();
 const files = new Map<string, { loaded: number; total: number }>();
 const voices = new Map<string, Float32Array>();
 
@@ -53,11 +60,11 @@ async function gpuReady(): Promise<boolean> {
   }
 }
 
-async function open(id: number, gpu: boolean, base: string): Promise<TextToAudioPipeline> {
+async function open(id: number, gpu: boolean, base: string, model: string): Promise<TextToAudioPipeline> {
   files.clear();
   await pointOrt((env.backends.onnx as { wasm?: object }).wasm, ortWasm, base);
-  await pointAtModels(env, base, TTS_MODEL);
-  return pipeline('text-to-speech', TTS_MODEL, {
+  await pointAtModels(env, base, model);
+  return pipeline('text-to-speech', model, {
     device: gpu ? 'webgpu' : 'wasm',
     dtype: 'fp32',
     progress_callback: (e: { status: string; file?: string; loaded?: number; total?: number }) => {
@@ -74,21 +81,23 @@ async function open(id: number, gpu: boolean, base: string): Promise<TextToAudio
   }) as unknown as Promise<TextToAudioPipeline>;
 }
 
-function load(id: number, base: string): Promise<TextToAudioPipeline> {
-  if (tts) return tts;
+function load(id: number, base: string, model: string): Promise<TextToAudioPipeline> {
+  const have = tts.get(model);
+  if (have) return have;
   setup(base);
-  tts = (async () => {
+  const p = (async () => {
     if (await gpuReady()) {
       try {
-        return await open(id, true, base);
+        return await open(id, true, base, model);
       } catch (e) {
         console.warn('Voice model on the GPU failed, using the CPU:', e);
       }
     }
-    return open(id, false, base);
+    return open(id, false, base, model);
   })();
-  tts.catch(() => (tts = null));
-  return tts;
+  tts.set(model, p);
+  p.catch(() => tts.delete(model));
+  return p;
 }
 
 /** True for a voice style file: float numbers, none of them odd, and not a web page (which starts with "<"). */
@@ -102,12 +111,12 @@ export function isVoiceStyle(buf: ArrayBuffer): boolean {
 }
 
 /** A voice's style file: from the models folder beside the app, else from Hugging Face; kept by the browser. */
-async function voiceStyle(voice: string, base: string): Promise<Float32Array> {
-  const have = voices.get(voice);
+async function voiceStyle(voice: string, base: string, model = TTS_MODEL): Promise<Float32Array> {
+  const have = voices.get(model + '/' + voice);
   if (have) return have;
   if (!/^[FM][1-5]$/.test(voice)) throw new Error('Unknown voice');
-  const path = `${TTS_MODEL}/voices/${voice}.bin`;
-  const urls = [new URL(path, modelsHome(base)).href, `${HUB}${TTS_MODEL}/resolve/main/voices/${voice}.bin`];
+  const path = `${model}/voices/${voice}.bin`;
+  const urls = [new URL(path, modelsHome(base)).href, `${HUB}${model}/resolve/main/voices/${voice}.bin`];
   let cache: Cache | null = null;
   try {
     cache = await caches.open('clipora-voices');
@@ -128,7 +137,7 @@ async function voiceStyle(voice: string, base: string): Promise<Float32Array> {
       }
       if (!kept) await cache?.put(url, new Response(buf, { headers: { 'content-type': 'application/octet-stream' } })).catch(() => {});
       const style = new Float32Array(buf);
-      voices.set(voice, style);
+      voices.set(model + '/' + voice, style);
       return style;
     } catch {
       /* try the next place */
@@ -148,8 +157,11 @@ if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<TtsIn>) => {
   current = m.id;
   const gone = () => current !== m.id && (post({ type: 'error', id: m.id, message: 'cancelled' }), true);
   try {
-    const run = await load(m.id, m.base);
-    const style = await voiceStyle(m.voice, m.base);
+    const model = modelFor(m.lang);
+    const run = await load(m.id, m.base, model);
+    const style = await voiceStyle(m.voice, m.base, model);
+    // The second model is told the language of each piece by a tag round it.
+    const say = (t: string) => (model === TTS_MODEL_MULTI ? `<${m.lang}>${t}</${m.lang}>` : t);
     if (gone()) return;
     const parts: Float32Array[] = [];
     let rate = 44100;
@@ -161,7 +173,7 @@ if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<TtsIn>) => {
         stage: 'speak',
         progress: i / m.pieces.length,
       });
-      const out = (await run(m.pieces[i]!, {
+      const out = (await run(say(m.pieces[i]!), {
         speaker_embeddings: style,
         num_inference_steps: m.steps,
         speed: m.speed,

@@ -33,6 +33,8 @@ const constant = (f, name) => {
 };
 const SPEECH = constant('apps/web/src/engine/speechWorker.ts', 'SPEECH_MODEL');
 const TTS = constant('apps/web/src/engine/ttsWorker.ts', 'TTS_MODEL');
+const TTS_MULTI = constant('apps/web/src/engine/ttsWorker.ts', 'TTS_MODEL_MULTI');
+const ROMANCE = constant('packages/core/src/dub.ts', 'ROMANCE_MODEL');
 const OBJECT = constant('apps/web/src/engine/objectWorker.ts', 'OBJECT_MODEL');
 const VOCALS = constant('apps/web/src/engine/vocalsWorker.ts', 'VOCALS_REPO');
 const DEPTH = constant('apps/web/src/engine/depthWorker.ts', 'DEPTH_MODEL');
@@ -57,11 +59,13 @@ const isSetting = (f) => !f.startsWith('onnx/') && /\.(json|txt|model|spm)$/.tes
 const MODELS = [
   only.has('speech') && { key: 'speech', repo: SPEECH, onnx: ['encoder_model', 'decoder_model_merged', 'decoder_model_merged_quantized'] },
   only.has('tts') && { key: 'tts', repo: TTS, onnx: 'plain', extra: (f) => f.startsWith('voices/') },
+  only.has('tts') && { key: 'tts (Spanish, French, Portuguese)', repo: TTS_MULTI, onnx: 'plain', extra: (f) => f.startsWith('voices/') },
   only.has('cutout') && { key: 'cutout', repo: OBJECT, onnx: 'quantized' },
   only.has('vocals') && { key: 'vocals', repo: VOCALS, files: ['vocals.int8.onnx', 'accompaniment.int8.onnx'] },
   only.has('depth') && { key: 'depth', repo: DEPTH, onnx: 'quantized' },
   only.has('erase') && { key: 'erase', repo: ERASE, files: [ERASE_FILE] },
   ...pairs.map((p) => ({ key: `translate ${p}`, repo: `Xenova/opus-mt-${p}`, onnx: ['encoder_model_quantized', 'decoder_model_merged_quantized'] })),
+  only.has('translate') && { key: 'translate en-ROMANCE (dubbing into Portuguese)', repo: ROMANCE, onnx: ['encoder_model_quantized', 'decoder_model_merged_quantized'] },
 ].filter(Boolean);
 
 const DTYPE = /_(quantized|q4|q4f16|fp16|int8|uint8|bnb4)$/;

@@ -1,10 +1,14 @@
 /**
- * Dub into English: hear a clip's speech, put each line into English, speak it in a voice, and place it where it was
- * said. Each stage can be swapped for a stand-in (tests, and the page where the models can't load).
+ * Dubbing: hear a clip's speech, put each line into English, Spanish, French or Portuguese, speak it in a voice, and
+ * place it where it was said. Each stage can be swapped for a stand-in (tests, and the page where the models can't
+ * load).
  */
 import {
   clipById,
   clipEnd,
+  dubHearsEnglish,
+  dubLanguageName,
+  dubRoute,
   dubSlots,
   dubCaptionCues,
   DUB_GROUP,
@@ -12,8 +16,6 @@ import {
   hasWords,
   placeDub,
   removeDub,
-  translationModel,
-  translationRoute,
   ttsVoice,
   type CaptionWord,
   type Clip,
@@ -39,6 +41,8 @@ export interface DubOptions {
   voice: string;
   original: DubOriginal;
   captions: boolean;
+  /** The language to dub into; English when absent. */
+  to?: string;
 }
 
 interface DubJob {
@@ -56,12 +60,12 @@ export const dubber = {
   listen: (audio: Float32Array, lang: string | null, task: 'transcribe' | 'translate', on: (stage: 'download' | 'listen', p: number) => void) =>
     speechFromWorker(audio, lang, on, task),
   translate: (model: string, texts: string[], on: (stage: 'download' | 'translate', p: number) => void) => translator.run(model, texts, on),
-  speak: (text: string, voice: string, on: (stage: 'download' | 'speak', p: number) => void) => speak(text, voice, 1, on),
+  speak: (text: string, voice: string, on: (stage: 'download' | 'speak', p: number) => void, lang = 'en') => speak(text, voice, 1, on, lang),
 };
 
-/** True when the speech model should write English itself: the language is unknown, or has no translation model. */
-export function dubByListening(lang: string): boolean {
-  return lang === 'auto' || (lang !== 'en' && !translationRoute(lang, 'en'));
+/** True when the speech model should write English itself first (see dubHearsEnglish). */
+export function dubByListening(lang: string, to = 'en'): boolean {
+  return dubHearsEnglish(lang, to);
 }
 
 let job = 0;
@@ -80,13 +84,20 @@ async function clipSound(p: Project, c: Clip): Promise<Float32Array | null> {
   return mix ? to16k(mix) : null;
 }
 
-/** Dubs a clip into English. Returns the number of lines placed (0 when it stopped or found no speech). */
+/** Dubs a clip. Returns the number of lines placed (0 when it stopped or found no speech). */
 export async function dubClip(id: Id, o: DubOptions): Promise<number> {
   if (dubJob.get().phase !== 'idle') return 0;
   const p0 = editor.get().project;
   const c0 = clipById(p0, id);
   if (!c0 || !hasSound(c0)) {
     toast('Pick a video or audio clip with sound to dub.', 5000);
+    return 0;
+  }
+  const to = o.to ?? 'en';
+  const toName = dubLanguageName(to);
+  // English can be spoken again in another voice; another language into itself has nothing to dub.
+  if (o.lang === to && to !== 'en') {
+    toast(`The clip is already in ${toName}. Pick another language to dub into.`, 5000);
     return 0;
   }
   const my = ++job;
@@ -99,7 +110,7 @@ export async function dubClip(id: Id, o: DubOptions): Promise<number> {
     if (!alive()) return 0;
     if (!audio) throw new Error('This clip has no sound to dub');
     // 1. Listen: 0 to 35%.
-    const byEar = dubByListening(o.lang);
+    const byEar = dubHearsEnglish(o.lang, to);
     const words: CaptionWord[] = await dubber.listen(audio, o.lang === 'auto' ? null : o.lang, byEar ? 'translate' : 'transcribe', (stage, x) =>
       set(stage === 'download' ? x * 0.15 : 0.15 + x * 0.2, stage === 'download' ? 'Loading the speech model' : 'Listening'),
     );
@@ -109,16 +120,16 @@ export async function dubClip(id: Id, o: DubOptions): Promise<number> {
       toast('No speech was heard in this clip.', 5000);
       return 0;
     }
-    // 2. Into English: 35 to 50%.
+    // 2. Into the dub's language: 35 to 50%.
     let texts = cues.map((q) => q.text.replace(/\s*\n\s*/g, ' '));
-    if (!byEar && o.lang !== 'en') {
-      const route = translationRoute(o.lang, 'en')!;
-      for (const pair of route) {
-        texts = await dubber.translate(translationModel(pair), texts, (stage, x) =>
-          set(0.35 + (stage === 'download' ? x * 0.07 : 0.07 + x * 0.08), stage === 'download' ? 'Loading the translation model' : 'Putting it into English'),
-        );
-        if (!alive()) return 0;
-      }
+    const steps = dubRoute(byEar ? 'en' : o.lang, to) ?? [];
+    for (let k = 0; k < steps.length; k++) {
+      const st = steps[k]!;
+      const last = k === steps.length - 1;
+      texts = await dubber.translate(st.model, st.prefix ? texts.map((t) => st.prefix + t) : texts, (stage, x) =>
+        set(0.35 + ((k + (stage === 'download' ? x * 0.5 : 0.5 + x * 0.5)) / steps.length) * 0.15, stage === 'download' ? 'Loading the translation model' : `Putting it into ${last ? toName : 'English'}`),
+      );
+      if (!alive()) return 0;
     }
     // 3. Speak each line: 50 to 98%.
     const slots = dubSlots(
@@ -130,11 +141,15 @@ export async function dubClip(id: Id, o: DubOptions): Promise<number> {
     for (let i = 0; i < slots.length; i++) {
       const s = slots[i]!;
       if (!hasWords(s.text)) continue;
-      const out = await dubber.speak(s.text, o.voice, (stage, x) =>
-        set(0.5 + ((i + (stage === 'download' ? x * 0.3 : 0.3 + x * 0.7)) / slots.length) * 0.48, stage === 'download' ? 'Loading the voice' : `Speaking line ${i + 1} of ${slots.length}`),
+      const out = await dubber.speak(
+        s.text,
+        o.voice,
+        (stage, x) =>
+          set(0.5 + ((i + (stage === 'download' ? x * 0.3 : 0.3 + x * 0.7)) / slots.length) * 0.48, stage === 'download' ? 'Loading the voice' : `Speaking line ${i + 1} of ${slots.length}`),
+        to,
       );
       if (!alive()) return 0;
-      const file = new File([wav(toBuffer(out.audio, out.rate))], `English dub ${i + 1} – ${s.text.slice(0, 32)}.wav`, { type: 'audio/wav' });
+      const file = new File([wav(toBuffer(out.audio, out.rate))], `${toName} dub ${i + 1} – ${s.text.slice(0, 32)}.wav`, { type: 'audio/wav' });
       const asset = await addDerivedMedia(file, { tts: true });
       if (!alive()) return 0;
       pieces.push({ text: s.text, at: s.at, until: s.until, mediaId: asset.id, duration: getMedia(asset.id)?.asset.duration ?? out.audio.length / out.rate });
@@ -149,10 +164,10 @@ export async function dubClip(id: Id, o: DubOptions): Promise<number> {
       if (!src) return false;
       // An earlier dub, its captions and the lowered sound come off first.
       removeDub(d, id);
-      const made = placeDub(d, id, pieces, { lang: o.lang, voice: o.voice, original: o.original });
+      const made = placeDub(d, id, pieces, { lang: o.lang, voice: o.voice, original: o.original, to });
       placed = made.length;
       if (o.captions && made.length) {
-        // Captions follow the English as it is spoken, in short pieces.
+        // Captions follow the new speech as it is spoken, in short pieces.
         const caps = placeCaptions(
           d,
           dubCaptionCues(made.map((m) => ({ text: pieces.find((x) => x.mediaId === m.mediaId)?.text ?? '', start: m.start, end: m.start + m.duration }))),
@@ -160,12 +175,12 @@ export async function dubClip(id: Id, o: DubOptions): Promise<number> {
           false,
           0,
         );
-        for (const m of caps) m.caption!.lang = 'en';
+        for (const m of caps) m.caption!.lang = to;
         const src = clipById(d, id);
         if (src?.dub && caps[0]) src.dub.captions = caps[0].caption!.group;
       }
     }, [id]);
-    if (placed) toast(`Dubbed into English in ${name}'s voice: ${placed} ${placed === 1 ? 'line' : 'lines'}`);
+    if (placed) toast(`Dubbed into ${toName} in ${name}'s voice: ${placed} ${placed === 1 ? 'line' : 'lines'}`);
     return placed;
   } catch (e) {
     if (!alive()) return 0;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addClip, createClip, createProject, dubCaptionCues, dubClips, dubSlots, dubSpeed, placeDub, removeDub, DUB_LOWER, type Project } from '../src';
+import { addClip, createClip, createProject, dubCaptionCues, dubClips, dubHearsEnglish, dubLanguageName, dubRoute, dubSlots, dubSpeed, placeDub, removeDub, DUB_LANGUAGES, DUB_LOWER, ROMANCE_MODEL, type Project } from '../src';
 
 function setup(): { p: Project; id: string } {
   const p = createProject('t');
@@ -87,5 +87,32 @@ describe('dub captions', () => {
     expect(cues[2]!.end).toBeCloseTo(6);
     expect(cues.map((c) => c.text).join(' ')).toBe('This is a long English line that will not fit on one caption at all');
     for (let i = 1; i < cues.length; i++) expect(cues[i]!.start).toBeCloseTo(cues[i - 1]!.end);
+  });
+});
+
+describe('dub into more languages', () => {
+  it('speaks English, Spanish, French and Portuguese', () => {
+    expect(DUB_LANGUAGES.map((l) => l.id)).toEqual(['en', 'es', 'fr', 'pt']);
+    expect(dubLanguageName(undefined)).toBe('English');
+    expect(dubLanguageName('pt')).toBe('Portuguese');
+  });
+
+  it('finds the way from the language heard to the dub', () => {
+    expect(dubRoute('en', 'es')).toEqual([{ model: 'Xenova/opus-mt-en-es' }]);
+    expect(dubRoute('de', 'fr')).toEqual([{ model: 'Xenova/opus-mt-de-fr' }]);
+    expect(dubRoute('ja', 'fr')).toEqual([{ model: 'Xenova/opus-mt-ja-en' }, { model: 'Xenova/opus-mt-en-fr' }]);
+    expect(dubRoute('pt', 'fr')).toBeNull();
+    expect(dubRoute('es', 'es')).toEqual([]);
+    expect(dubRoute('en', 'pt')).toEqual([{ model: ROMANCE_MODEL, prefix: '>>pt_br<< ' }]);
+    expect(dubRoute('de', 'pt')).toEqual([{ model: 'Xenova/opus-mt-de-en' }, { model: ROMANCE_MODEL, prefix: '>>pt_br<< ' }]);
+    expect(dubRoute('en', 'de')).toBeNull();
+  });
+
+  it('has the speech model write English first when there is no way, or the language is unknown', () => {
+    expect(dubHearsEnglish('auto', 'fr')).toBe(true);
+    expect(dubHearsEnglish('ja', 'fr')).toBe(false);
+    expect(dubHearsEnglish('pt', 'fr')).toBe(true);
+    expect(dubHearsEnglish('es', 'fr')).toBe(false);
+    expect(dubHearsEnglish('en', 'pt')).toBe(false);
   });
 });

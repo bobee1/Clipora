@@ -3,7 +3,7 @@
  * ONNX Runtime Web on the CPU. The model files load from Clipora's own address first (a models folder beside the
  * app), then from Hugging Face, and the browser keeps them for next time.
  */
-import { env, pipeline, type TranslationPipeline } from '@huggingface/transformers';
+import { env, pipeline, Tensor, type TranslationPipeline } from '@huggingface/transformers';
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 import { isOrtThread, pointOrt } from './ortRuntime';
 import { pointAtModels } from './modelsHome';
@@ -69,6 +69,26 @@ function load(id: number, model: string, base: string): Promise<TranslationPipel
   return p;
 }
 
+/** A line that starts with a target language tag, for a model that writes several languages (">>pt_br<< ..."). */
+const LANG_TAG = /^(>>\w+<<)\s*/;
+
+/**
+ * Translates one line into the language its tag names. The library's tokenizer splits such a tag into ordinary
+ * pieces, so the model never sees it; here the tag goes in as the single token the model was trained with.
+ */
+async function toLanguage(run: TranslationPipeline, tag: string, text: string): Promise<string> {
+  if (!text.trim()) return text;
+  const tok = run.tokenizer as unknown as { get_vocab(): Map<string, number>; encode(t: string): number[]; decode(ids: number[] | bigint[], o: object): string };
+  const langId = tok.get_vocab().get(tag);
+  if (langId === undefined) throw new Error(`This translation model can't write ${tag}`);
+  const ids = [langId, ...tok.encode(text)];
+  const input_ids = new Tensor('int64', BigInt64Array.from(ids.map((x) => BigInt(x))), [1, ids.length]);
+  const attention_mask = new Tensor('int64', new BigInt64Array(ids.length).fill(1n), [1, ids.length]);
+  const model = run.model as unknown as { generate(o: object): Promise<{ tolist(): bigint[][] }> };
+  const gen = await model.generate({ input_ids, attention_mask, max_new_tokens: 128 });
+  return tok.decode(gen.tolist()[0]!, { skip_special_tokens: true }).trim();
+}
+
 let current = -1;
 
 if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<TranslateIn>) => {
@@ -92,6 +112,11 @@ if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<TranslateIn>) => {
         progress: i / m.texts.length,
       });
       const text = m.texts[i]!;
+      const tagged = text.match(LANG_TAG);
+      if (tagged) {
+        out.push(await toLanguage(run, tagged[1]!, text.slice(tagged[0].length)));
+        continue;
+      }
       const res = text.trim()
         ? ((await run(text, { max_new_tokens: 128 })) as {
             translation_text: string;

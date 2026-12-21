@@ -1,10 +1,11 @@
 /**
- * Dub into English: a clip's speech is heard, put into English, and spoken again by a voice, one line at a time,
- * each line placed where it was said. The original speech is lowered, muted or kept, and the English lines can
- * also go on as captions. Everything the dub adds is marked, so it can be taken off again in one go.
+ * Dubbing: a clip's speech is heard, put into English, Spanish, French or Portuguese, and spoken again by a voice,
+ * one line at a time, each line placed where it was said. The original speech is lowered, muted or kept, and the
+ * new lines can also go on as captions. Everything the dub adds is marked, so it can be taken off again in one go.
  */
 import { createClip } from './project';
 import { addClip, clipById } from './timeline';
+import { TRANSLATION_PAIRS, translationModel, translationRoute } from './translate';
 import type { Animated, Clip, Id, Project } from './types';
 
 export type DubOriginal = 'lower' | 'mute' | 'keep';
@@ -17,10 +18,57 @@ export interface ClipDub {
   original: DubOriginal;
   /** The clip's volume before the dub, to put back when the dub comes off. */
   volume: Animated;
-  /** The English captions' group, when they were added. */
+  /** The captions' group, when they were added. */
   captions?: string;
   lines: number;
+  /** The language it was dubbed into; English when absent (dubs made before step 117). */
+  to?: string;
 }
+
+/** Languages a clip can be dubbed into: those the voices speak. */
+export const DUB_LANGUAGES: readonly { id: string; label: string }[] = [
+  { id: 'en', label: 'English' },
+  { id: 'es', label: 'Spanish' },
+  { id: 'fr', label: 'French' },
+  { id: 'pt', label: 'Portuguese' },
+];
+
+export const dubLanguageName = (id: string | undefined) => DUB_LANGUAGES.find((l) => l.id === (id ?? 'en'))?.label ?? 'English';
+
+/** One translation step of a dub: the model, and a tag to put before each line for models that write several languages. */
+export interface DubStep {
+  model: string;
+  prefix?: string;
+}
+
+/** The model that writes Portuguese (and other Romance languages) from English; it needs to be told which. */
+export const ROMANCE_MODEL = 'Xenova/opus-mt-en-ROMANCE';
+
+/**
+ * The translation steps from the language heard to the language of the dub, or null when there is no way. Portuguese
+ * comes from English through the Romance model; any other pair goes the way captions are translated.
+ */
+export function dubRoute(from: string, to: string): DubStep[] | null {
+  if (from === to) return [];
+  if (to === 'pt') {
+    const toEn = from === 'en' ? [] : translationRoute(from, 'en');
+    return toEn ? [...toEn.map((pair) => ({ model: translationModel(pair) })), { model: ROMANCE_MODEL, prefix: '>>pt_br<< ' }] : null;
+  }
+  if (!DUB_LANGUAGES.some((l) => l.id === to)) return null;
+  const r = translationRoute(from, to);
+  return r ? r.map((pair) => ({ model: translationModel(pair) })) : null;
+}
+
+/**
+ * True when the speech model should write English itself first: the language heard is unknown, or there is no
+ * way from it to the language of the dub. From English, every dub language has a way.
+ */
+export function dubHearsEnglish(from: string, to: string): boolean {
+  return from === 'auto' || (from !== 'en' && from !== to && !dubRoute(from, to));
+}
+
+/** Whether a pair of languages has a model, for tests and the panel. */
+export const hasTranslationPair = (pair: string) => TRANSLATION_PAIRS.has(pair);
 
 /** How loud the original speech is kept under the dub when lowered. */
 export const DUB_LOWER = 0.15;
@@ -56,7 +104,7 @@ const snap = (t: number, fps: number) => Math.round(t * fps) / fps;
  * Puts the English speech on a new audio track, each line at the time it was said, sped up to fit where needed, and
  * never over the line before it. The dubbed clip's own sound is lowered, muted or kept.
  */
-export function placeDub(p: Project, sourceId: Id, pieces: DubPiece[], o: { lang: string; voice: string; original: DubOriginal; captions?: string }): Clip[] {
+export function placeDub(p: Project, sourceId: Id, pieces: DubPiece[], o: { lang: string; voice: string; original: DubOriginal; captions?: string; to?: string }): Clip[] {
   const src = clipById(p, sourceId);
   if (!src || !pieces.length) return [];
   removeDub(p, sourceId);
@@ -66,7 +114,7 @@ export function placeDub(p: Project, sourceId: Id, pieces: DubPiece[], o: { lang
   for (const pc of [...pieces].sort((a, b) => a.at - b.at)) {
     const at = Math.max(pc.at, free);
     const speed = dubSpeed(pc.duration, pc.until - at);
-    const c = createClip('audio', { name: `English: ${pc.text.slice(0, 40)}`, mediaId: pc.mediaId, duration: Math.max(1 / p.fps, snap(pc.duration / speed, p.fps)) });
+    const c = createClip('audio', { name: `${dubLanguageName(o.to)}: ${pc.text.slice(0, 40)}`, mediaId: pc.mediaId, duration: Math.max(1 / p.fps, snap(pc.duration / speed, p.fps)) });
     c.speed = speed;
     c.dubOf = sourceId;
     addClip(p, c, { at: snap(at, p.fps), trackId: track, toMain: false });
@@ -79,7 +127,15 @@ export function placeDub(p: Project, sourceId: Id, pieces: DubPiece[], o: { lang
     const k = o.original === 'mute' ? 0 : DUB_LOWER;
     src.volume = { value: +(src.volume.value * k).toFixed(4) };
   }
-  src.dub = { lang: o.lang, voice: o.voice, original: o.original, volume: before, lines: made.length, ...(o.captions ? { captions: o.captions } : {}) };
+  src.dub = {
+    lang: o.lang,
+    voice: o.voice,
+    original: o.original,
+    volume: before,
+    lines: made.length,
+    ...(o.captions ? { captions: o.captions } : {}),
+    ...(o.to && o.to !== 'en' ? { to: o.to } : {}),
+  };
   return made;
 }
 

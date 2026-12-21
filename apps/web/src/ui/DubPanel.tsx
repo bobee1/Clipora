@@ -1,28 +1,28 @@
 import { useState } from 'react';
-import { TTS_VOICES, dubClips, type Clip, type DubOriginal } from '@clipora/core';
+import { DUB_LANGUAGES, TTS_VOICES, dubClips, dubLanguageName, type Clip, type DubOriginal } from '@clipora/core';
 import { useEditor } from '../state/editor';
 import { CAPTION_LANGUAGES } from '../state/speechActions';
 import { dubClip, dubByListening, stopDub, undub, useDubJob, type DubOptions } from '../state/dubActions';
 import { Switch } from './MotionPanel';
 
 /** Remembered between clips. */
-let last: DubOptions = { lang: 'auto', voice: 'F1', original: 'lower', captions: true };
+let last: DubOptions = { lang: 'auto', voice: 'F1', original: 'lower', captions: true, to: 'en' };
 
 const ORIGINALS: { id: DubOriginal; label: string; hint: string }[] = [
-  { id: 'lower', label: 'Lower', hint: 'Keep the original quietly under the English' },
-  { id: 'mute', label: 'Mute', hint: 'Only the English is heard' },
+  { id: 'lower', label: 'Lower', hint: 'Keep the original quietly under the dub' },
+  { id: 'mute', label: 'Mute', hint: 'Only the dub is heard' },
   { id: 'keep', label: 'Keep', hint: 'Leave the original as loud as it is' },
 ];
 
 /**
- * The Audio tab's Dub into English part: the clip's speech is heard, put into English and spoken again by a voice,
- * each line where it was said.
+ * The Audio tab's Dub part: the clip's speech is heard, put into English, Spanish, French or Portuguese and spoken
+ * again by a voice, each line where it was said.
  */
 export function DubSection({ c }: { c: Clip }) {
   const dubbed = c.dub;
   const lines = useEditor((s) => dubClips(s.project, c.id).length);
   const job = useDubJob((s) => s);
-  const [o, setO] = useState<DubOptions>(() => (dubbed ? { lang: dubbed.lang, voice: dubbed.voice, original: dubbed.original, captions: !!dubbed.captions } : last));
+  const [o, setO] = useState<DubOptions>(() => (dubbed ? { lang: dubbed.lang, voice: dubbed.voice, original: dubbed.original, captions: !!dubbed.captions, to: dubbed.to ?? 'en' } : last));
   const change = (patch: Partial<DubOptions>) => {
     const next = { ...o, ...patch };
     setO(next);
@@ -32,13 +32,26 @@ export function DubSection({ c }: { c: Clip }) {
   const mine = working && job.clip === c.id;
   const pct = Math.round(job.progress * 100);
   const voice = TTS_VOICES.find((v) => v.id === (dubbed?.voice ?? o.voice))?.name ?? '';
+  const to = o.to ?? 'en';
+  const toName = dubLanguageName(to);
+  const same = o.lang === to;
   return (
     <div className="insp-section dub" data-testid="dub">
       <h4 className="toggle-head">
-        <span className="h4-title">Dub into English</span>
+        <span className="h4-title">Dub</span>
         {dubbed && <span className="anim-dot" aria-label="set" />}
       </h4>
-      <p className="kf-hint">The speech is heard, put into English and spoken again by a voice, each line where it was said.</p>
+      <p className="kf-hint">The speech is heard, put into another language and spoken again by a voice, each line where it was said.</p>
+      <label className="field">
+        <span>Into</span>
+        <select aria-label="Language to dub into" value={to} onChange={(e) => change({ to: e.target.value })} disabled={working}>
+          {DUB_LANGUAGES.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.label}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="field">
         <span>Spoken in</span>
         <select aria-label="Language spoken in the clip" value={o.lang} onChange={(e) => change({ lang: e.target.value })} disabled={working}>
@@ -49,8 +62,14 @@ export function DubSection({ c }: { c: Clip }) {
           ))}
         </select>
       </label>
-      {o.lang === 'en' && <p className="kf-hint">It is already English: the lines are spoken again in the voice you pick.</p>}
-      {o.lang !== 'en' && o.lang !== 'auto' && dubByListening(o.lang) && <p className="kf-hint">The speech model puts this language into English itself.</p>}
+      {same && (
+        <p className="kf-hint" data-testid="dub-same">
+          {to === 'en' ? 'It is already English: the lines are spoken again in the voice you pick.' : `The clip is already in ${toName}. Pick another language to dub into.`}
+        </p>
+      )}
+      {!same && o.lang !== 'en' && o.lang !== 'auto' && dubByListening(o.lang, to) && (
+        <p className="kf-hint">The speech model puts this language into English itself{to === 'en' ? '' : `, then it is put into ${toName}`}.</p>
+      )}
       <label className="field">
         <span>Voice</span>
         <select aria-label="Dub voice" value={o.voice} onChange={(e) => change({ voice: e.target.value })} disabled={working}>
@@ -72,8 +91,8 @@ export function DubSection({ c }: { c: Clip }) {
         </div>
       </div>
       <div className="field switch-field">
-        <span>English captions</span>
-        <Switch on={o.captions} label="English captions" onClick={() => change({ captions: !o.captions })} disabled={working} />
+        <span>{toName} captions</span>
+        <Switch on={o.captions} label={`${toName} captions`} onClick={() => change({ captions: !o.captions })} disabled={working} />
       </div>
       {mine ? (
         <div className="job-progress" data-testid="dub-progress">
@@ -93,12 +112,12 @@ export function DubSection({ c }: { c: Clip }) {
         <>
           {dubbed && (
             <p className="kf-hint" data-testid="dub-info">
-              Dubbed in {voice}&apos;s voice: {lines} {lines === 1 ? 'line' : 'lines'} on their own audio track.
+              Dubbed into {dubLanguageName(dubbed.to)} in {voice}&apos;s voice: {lines} {lines === 1 ? 'line' : 'lines'} on their own audio track.
             </p>
           )}
           <div className="velocity-actions">
-            <button className="btn primary" data-testid="dub-go" disabled={working} onClick={() => void dubClip(c.id, o)}>
-              {dubbed ? 'Dub again' : 'Dub into English'}
+            <button className="btn primary" data-testid="dub-go" disabled={working || (same && to !== 'en')} onClick={() => void dubClip(c.id, o)}>
+              {dubbed ? 'Dub again' : `Dub into ${toName}`}
             </button>
             {dubbed && (
               <button className="btn" data-testid="dub-remove" onClick={() => undub(c.id)}>

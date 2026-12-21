@@ -62,8 +62,8 @@
 </ul>
 <h2>Opus-MT translation models (downloaded when used; a server deploy may place it in /models)</h2>
 <ul>
-<li>Models: <code>Xenova/opus-mt-&lt;from&gt;-&lt;to&gt;</code>, ONNX exports of the Helsinki-NLP Opus-MT models, one for each pair of languages</li>
-<li>Used for: translating captions; the files for a pair are fetched from huggingface.co the first time that pair is used</li>
+<li>Models: <code>Xenova/opus-mt-&lt;from&gt;-&lt;to&gt;</code>, ONNX exports of the Helsinki-NLP Opus-MT models, one for each pair of languages, and <code>Xenova/opus-mt-en-ROMANCE</code> (English into Romance languages, used for Portuguese)</li>
+<li>Used for: translating captions and dubbing; the files for a pair are fetched from huggingface.co the first time that pair is used</li>
 <li>Copyright Language Technology Research Group at the University of Helsinki (Jörg Tiedemann and the OPUS-MT project)</li>
 <li>Licence: CC-BY 4.0 or Apache License 2.0, depending on the pair, as given on each model's page under <a href="https://huggingface.co/Helsinki-NLP">https://huggingface.co/Helsinki-NLP</a></li>
 </ul>
@@ -97,8 +97,9 @@
 </ul>
 <h2>Supertonic voice model (downloaded when used; a server deploy may place it in /models)</h2>
 <ul>
-<li>Model: <code>onnx-community/Supertonic-TTS-ONNX</code>, an ONNX export of Supertone's Supertonic, with its ten voice style files</li>
-<li>Used for: text to speech; the files are fetched from huggingface.co the first time a voice is used</li>
+<li>Models: <code>onnx-community/Supertonic-TTS-ONNX</code>, an ONNX export of Supertone's Supertonic, and <code>onnx-community/Supertonic-TTS-2-ONNX</code>, an ONNX export of Supertonic 2, each with its ten voice style files</li>
+<li>Used for: text to speech, and dubbing (Supertonic 2 speaks Spanish, French and Portuguese); the files are fetched from huggingface.co the first time a voice is used</li>
+<li>Supertonic 2's licence is the same OpenRAIL-M text: <a href="https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE">https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE</a></li>
 <li>Copyright (c) 2025 Supertone Inc.</li>
 <li>Licence: OpenRAIL-M, <a href="https://huggingface.co/Supertone/supertonic/blob/main/LICENSE">https://huggingface.co/Supertone/supertonic/blob/main/LICENSE</a></li>
 </ul>

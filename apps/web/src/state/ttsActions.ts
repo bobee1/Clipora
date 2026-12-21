@@ -85,6 +85,7 @@ export function speak(
   voice: string,
   speed: number,
   onProgress: (stage: 'download' | 'speak', p: number) => void = () => {},
+  lang = 'en',
 ): Promise<{ audio: Float32Array; rate: number }> {
   const pieces = speechPieces(text);
   if (!pieces.length) return Promise.reject(new Error('There are no words to read'));
@@ -104,7 +105,7 @@ export function speak(
     w.addEventListener('message', on);
     w.addEventListener('error', (e) => reject(new Error('Failed to start the voice engine' + (e.message ? ': ' + e.message : ''))), { once: true });
     const base = new URL('./', location.href).href;
-    w.postMessage({ type: 'run', id, pieces, voice, speed: clampTtsSpeed(speed), steps: TTS_STEPS, gap: TTS_GAP, base } satisfies TtsIn);
+    w.postMessage({ type: 'run', id, pieces, voice, speed: clampTtsSpeed(speed), steps: TTS_STEPS, gap: TTS_GAP, base, ...(lang !== 'en' ? { lang } : {}) } satisfies TtsIn);
   });
 }
 

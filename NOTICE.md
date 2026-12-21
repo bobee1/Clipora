@@ -54,8 +54,8 @@ The files are shipped unchanged.
 
 ## Opus-MT translation models (downloaded when used; a server deploy may place it in /models)
 
-- Models: `Xenova/opus-mt-<from>-<to>`, ONNX exports of the Helsinki-NLP Opus-MT models, one for each pair of languages
-- Used for: translating captions; the files for a pair are fetched from huggingface.co the first time that pair is used
+- Models: `Xenova/opus-mt-<from>-<to>`, ONNX exports of the Helsinki-NLP Opus-MT models, one for each pair of languages, and `Xenova/opus-mt-en-ROMANCE` (English into Romance languages, used for Portuguese)
+- Used for: translating captions and dubbing; the files for a pair are fetched from huggingface.co the first time that pair is used
 - Copyright Language Technology Research Group at the University of Helsinki (Jörg Tiedemann and the OPUS-MT project)
 - Licence: CC-BY 4.0 or Apache License 2.0, depending on the pair, as given on each model's page under https://huggingface.co/Helsinki-NLP
 
@@ -89,8 +89,9 @@ The files are shipped unchanged.
 
 ## Supertonic voice model (downloaded when used; a server deploy may place it in /models)
 
-- Model: `onnx-community/Supertonic-TTS-ONNX`, an ONNX export of Supertone's Supertonic, with its ten voice style files
-- Used for: text to speech; the files are fetched from huggingface.co the first time a voice is used
+- Models: `onnx-community/Supertonic-TTS-ONNX`, an ONNX export of Supertone's Supertonic, and `onnx-community/Supertonic-TTS-2-ONNX`, an ONNX export of Supertonic 2, each with its ten voice style files
+- Used for: text to speech, and dubbing (Supertonic 2 speaks Spanish, French and Portuguese); the files are fetched from huggingface.co the first time a voice is used
+- Supertonic 2's licence is the same OpenRAIL-M text: https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE
 - Copyright (c) 2025 Supertone Inc.
 - Licence: OpenRAIL-M, https://huggingface.co/Supertone/supertonic/blob/main/LICENSE
 

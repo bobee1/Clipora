@@ -1,0 +1,188 @@
+// Step 117 check: dubbing into Spanish, French and Portuguese. With stand-ins for the three models it checks which
+// models each language goes through, that the voice is told the language, the names, captions and panel. With
+// MODEL=1 it dubs a real English recording into Spanish, Portuguese and French with the real models.
+import { createRequire } from 'module';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const URL = process.argv[2] || 'http://localhost:8767/';
+const out = process.env.OUT_DIR || './e2e-out/';
+const REAL = process.env.MODEL === '1';
+fs.mkdirSync(out, { recursive: true });
+const here = path.dirname(fileURLToPath(import.meta.url));
+const VIDEO = path.join(here, 'fixtures', 'framecode.mp4');
+const SPEECH = path.join(here, 'fixtures', 'captions', 'speech.wav');
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+const errs = [];
+page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
+page.on('console', (m) => m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text()) && errs.push('console: ' + m.text()));
+const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) process.exitCode = 1; };
+const P = () => page.evaluate(() => window.__clipora.editor.get().project);
+const wait = (ms) => page.waitForTimeout(ms);
+const idle = () => page.waitForFunction(() => !window.__clipora.app.get().busy, null, { timeout: 90000 });
+const C = async (id) => (await P()).clips.find((c) => c.id === id);
+const lines = async (id) => (await P()).clips.filter((c) => c.dubOf === id).sort((a, b) => a.start - b.start);
+const caps = async () => (await P()).clips.filter((c) => c.caption).sort((a, b) => a.start - b.start);
+const toast = () => page.evaluate(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | '));
+const dubDone = () => page.waitForFunction(() => window.__clipora.dubJob.get().phase === 'idle', null, { timeout: REAL ? 1500000 : 60000 });
+const importFile = async (file, name) => {
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('.import-box .btn.primary')]);
+  await fc.setFiles(file);
+  const add = page.locator(`button[aria-label="Add ${name} to the timeline"], button[aria-label="Add ${name}"]`).first();
+  await add.waitFor({ state: 'attached', timeout: 30000 });
+  await idle();
+  await page.hover(`.media-card:has-text("${name}")`).catch(() => {});
+  await add.click();
+};
+const openDub = async (id) => {
+  await page.evaluate((id) => window.__clipora.editor.set({ selection: [id] }), id);
+  await wait(300);
+  await page.click('.insp-tab:has-text("Audio")');
+  await page.waitForSelector('[data-testid="dub"]');
+};
+const words = (t) => t.toLowerCase().replace(/[^a-zà-ÿ ]/g, ' ').split(/\s+/).filter(Boolean);
+
+await page.goto(URL);
+await page.waitForSelector('.ratio-pick', { timeout: 30000 });
+await page.locator('.ratio-pick').first().click();
+await page.waitForFunction(() => window.__clipora.app.get().screen === 'editor', null, { timeout: 20000 });
+await wait(400);
+
+if (!REAL) {
+  await importFile(VIDEO, 'framecode');
+  await page.waitForFunction(() => window.__clipora.editor.get().project.clips.length === 1, null, { timeout: 10000 });
+  await wait(800);
+  const id = (await P()).clips[0].id;
+  // Stand-ins: English heard in two lines; each model marks the text with its own name; speech is a tone.
+  await page.evaluate(() => {
+    window.__calls = { listen: [], translate: [], speak: [] };
+    const d = window.__clipora.dubber;
+    const heard = [['Hello', 1.0], ['everyone', 1.3], ['thanks', 5.0], ['for', 5.3], ['watching', 5.5]].map(([w, t]) => ({ w, t0: t, t1: t + 0.25 }));
+    d.listen = async (audio, lang, task, on) => { window.__calls.listen.push({ lang, task }); on('listen', 1); return heard; };
+    d.translate = async (model, texts) => { window.__calls.translate.push({ model, texts }); return texts.map((t) => `[${model.split('-').pop()}] ${t.replace(/^>>[a-z_]+<< /, '')}`); };
+    d.speak = async (text, voice, on, lang) => {
+      window.__calls.speak.push({ text, voice, lang });
+      const rate = 24000, n = Math.round(rate * 0.4 * text.split(/\s+/).length), a = new Float32Array(n);
+      for (let i = 0; i < n; i++) a[i] = 0.5 * Math.sin((2 * Math.PI * 600 * i) / rate);
+      return { audio: a, rate };
+    };
+  });
+  await openDub(id);
+  const opts = await page.$$eval('select[aria-label="Language to dub into"] option', (os) => os.map((o) => o.textContent));
+  ok(opts.join() === 'English,Spanish,French,Portuguese', `the Dub part offers English, Spanish, French and Portuguese (${opts.join(', ')})`);
+  ok((await page.textContent('[data-testid="dub-go"]')) === 'Dub into English', 'English stays the first choice');
+
+  // Spanish, from English.
+  await page.selectOption('select[aria-label="Language spoken in the clip"]', 'en');
+  await page.selectOption('select[aria-label="Language to dub into"]', 'es');
+  ok((await page.textContent('[data-testid="dub-go"]')) === 'Dub into Spanish' && (await page.locator('[data-testid="dub"] button[role="switch"][aria-label="Spanish captions"]').count()) === 1, 'picking Spanish names the button and the captions');
+  await page.click('[data-testid="dub-go"]');
+  await dubDone();
+  let calls = await page.evaluate(() => window.__calls);
+  ok(calls.listen[0].task === 'transcribe' && calls.translate.map((x) => x.model).join() === 'Xenova/opus-mt-en-es', 'English speech goes through the English-to-Spanish model');
+  ok(calls.speak.length === 2 && calls.speak.every((s) => s.lang === 'es' && s.text.startsWith('[es]')), 'and the voice is told to speak Spanish');
+  let ls = await lines(id);
+  let cs = await caps();
+  ok(ls.length === 2 && ls.every((c) => c.name.startsWith('Spanish:')), `two Spanish lines are placed (${ls.map((c) => c.name).join(' / ')})`);
+  ok(cs.length >= 2 && cs.every((c) => c.caption.lang === 'es'), 'with Spanish captions');
+  ok((await C(id)).dub?.to === 'es' && /Dubbed into Spanish/.test(await page.textContent('[data-testid="dub-info"]')), 'the clip remembers it was dubbed into Spanish');
+  ok(/Dubbed into Spanish/.test(await toast()), 'and says so');
+
+  // Portuguese, from English: the Romance model, told which language.
+  await page.evaluate(() => { window.__calls = { listen: [], translate: [], speak: [] }; });
+  await page.selectOption('select[aria-label="Language to dub into"]', 'pt');
+  await page.click('[data-testid="dub-go"]');
+  await dubDone();
+  calls = await page.evaluate(() => window.__calls);
+  ok(calls.translate.length === 1 && calls.translate[0].model === 'Xenova/opus-mt-en-ROMANCE' && calls.translate[0].texts.every((t) => t.startsWith('>>pt_br<< ')), 'Portuguese goes through the Romance model, marked for Brazilian Portuguese');
+  ok(calls.speak.every((s) => s.lang === 'pt'), 'and is spoken in Portuguese');
+  ls = await lines(id);
+  ok(ls.length === 2 && ls.every((c) => c.name.startsWith('Portuguese:')) && (await caps()).every((c) => c.caption.lang === 'pt'), 'Dub again replaces the Spanish with Portuguese, captions too');
+
+  // French, from Spanish: one model straight across.
+  await page.evaluate(() => { window.__calls = { listen: [], translate: [], speak: [] }; });
+  await page.selectOption('select[aria-label="Language spoken in the clip"]', 'es');
+  await page.selectOption('select[aria-label="Language to dub into"]', 'fr');
+  await page.click('[data-testid="dub-go"]');
+  await dubDone();
+  calls = await page.evaluate(() => window.__calls);
+  ok(calls.listen[0].lang === 'es' && calls.listen[0].task === 'transcribe' && calls.translate.map((x) => x.model).join() === 'Xenova/opus-mt-es-fr', 'Spanish speech goes straight into French');
+  // Japanese into French: through English.
+  await page.evaluate(() => { window.__calls = { listen: [], translate: [], speak: [] }; });
+  await page.selectOption('select[aria-label="Language spoken in the clip"]', 'ja');
+  await page.click('[data-testid="dub-go"]');
+  await dubDone();
+  calls = await page.evaluate(() => window.__calls);
+  ok(calls.translate.map((x) => x.model).join() === 'Xenova/opus-mt-ja-en,Xenova/opus-mt-en-fr', 'Japanese goes through English into French');
+  // Found by the speech model, into Portuguese: Whisper writes English, then the Romance model.
+  await page.evaluate(() => { window.__calls = { listen: [], translate: [], speak: [] }; });
+  await page.selectOption('select[aria-label="Language spoken in the clip"]', 'auto');
+  await page.selectOption('select[aria-label="Language to dub into"]', 'pt');
+  await page.click('[data-testid="dub-go"]');
+  await dubDone();
+  calls = await page.evaluate(() => window.__calls);
+  ok(calls.listen[0].task === 'translate' && calls.translate.map((x) => x.model).join() === 'Xenova/opus-mt-en-ROMANCE', 'with Find it for me, the speech model writes English and it goes on into Portuguese');
+
+  // The same language in and out.
+  await page.selectOption('select[aria-label="Language spoken in the clip"]', 'fr');
+  await page.selectOption('select[aria-label="Language to dub into"]', 'fr');
+  ok((await page.locator('[data-testid="dub-same"]').count()) === 1 && (await page.locator('[data-testid="dub-go"]').isDisabled()), 'French into French says there is nothing to dub, and waits');
+
+  // Remove, undo; English still works as before.
+  await page.click('[data-testid="dub-remove"]');
+  await wait(300);
+  ok((await lines(id)).length === 0 && (await caps()).length === 0 && !(await C(id)).dub, 'Remove dub takes the lines and captions off');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Control+z');
+  await wait(300);
+  ok((await lines(id)).length === 2 && (await C(id)).dub?.to === 'pt', 'undo brings the Portuguese dub back');
+  await page.evaluate(() => { window.__calls = { listen: [], translate: [], speak: [] }; });
+  await openDub(id);
+  await page.selectOption('select[aria-label="Language spoken in the clip"]', 'es');
+  await page.selectOption('select[aria-label="Language to dub into"]', 'en');
+  await page.click('[data-testid="dub-go"]');
+  await dubDone();
+  calls = await page.evaluate(() => window.__calls);
+  ok(calls.translate.map((x) => x.model).join() === 'Xenova/opus-mt-es-en' && calls.speak.every((s) => s.lang === 'en') && !(await C(id)).dub?.to, 'into English it works as before, with the first voice model');
+  ok((await lines(id)).every((c) => c.name.startsWith('English:')), 'and its lines are named English');
+} else {
+  // The real models: Whisper hears the English recording, Opus-MT translates, Supertonic 2 speaks.
+  await page.click('.asset-tab:has-text("Audio")');
+  await importFile(SPEECH, 'speech');
+  await page.waitForFunction(() => window.__clipora.editor.get().project.clips.length === 1, null, { timeout: 10000 });
+  await wait(600);
+  const id = (await P()).clips[0].id;
+  for (const [to, name, want] of [
+    ['es', 'Spanish', ['no', 'qué', 'que', 'tu', 'país', 'puede', 'hacer', 'por', 'ti', 'usted', 'pregunte', 'preguntes']],
+    ['pt', 'Portuguese', ['não', 'o', 'que', 'seu', 'país', 'pode', 'fazer', 'por', 'você', 'pergunte']],
+    ['fr', 'French', ['ne', 'pas', 'ce', 'que', 'votre', 'pays', 'peut', 'faire', 'pour', 'vous', 'demandez']],
+  ]) {
+    await openDub(id);
+    await page.selectOption('select[aria-label="Language spoken in the clip"]', 'en');
+    await page.selectOption('select[aria-label="Language to dub into"]', to);
+    const t0 = Date.now();
+    await page.click('[data-testid="dub-go"]');
+    const stages = new Set();
+    while ((await page.evaluate(() => window.__clipora.dubJob.get().phase)) !== 'idle') {
+      stages.add(await page.evaluate(() => window.__clipora.dubJob.get().label));
+      await wait(1000);
+      if (Date.now() - t0 > 1500000) break;
+    }
+    console.log(`${name}: took ${((Date.now() - t0) / 1000).toFixed(0)} s; stages: ${[...stages].join(' / ')}; note: ${await toast()}`);
+    const ls = await lines(id);
+    const text = (await caps()).map((c) => c.text.content).join(' ');
+    console.log(`${name}:`, text);
+    ok(ls.length >= 1 && ls.every((c) => c.name.startsWith(name + ':')), `the recording is dubbed into ${name} in ${ls.length} lines`);
+    const w = words(text);
+    const hits = want.filter((x) => w.includes(x));
+    ok(hits.length >= 4 && !w.includes('country') && !w.includes('ask'), `the lines are in ${name} (${hits.join(', ')})`);
+    const rms = ls.length ? await page.evaluate(async ([ids, a, b]) => { const m = await window.__clipora.mix(a, b, ids); const d = m.getChannelData(0); let s = 0; for (const x of d) s += x * x; return Math.sqrt(s / d.length); }, [ls.map((c) => c.id), ls[0].start, ls[0].start + ls[0].duration]) : 0;
+    ok(rms > 0.02, `the ${name} voice is heard (level ${rms.toFixed(3)})`);
+  }
+}
+
+ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+await browser.close();

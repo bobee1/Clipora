@@ -92,7 +92,7 @@ if (!REAL) {
   ok(Math.abs(v.volume.value - 0.15) < 1e-6 && v.dub?.original === 'lower' && v.dub.lang === 'es' && v.dub.voice === 'M1', 'the original is lowered under the English');
   const caps = (await P()).clips.filter((c) => c.caption?.group === v.dub.captions).sort((a, b) => a.start - b.start);
   ok(caps.length === 3 && caps[0].text.content.startsWith('EN Hola') && caps.every((c) => c.caption.lang === 'en'), `English captions are added (${caps.map((c) => c.text.content).join(' / ')})`);
-  ok(/Dubbed in Atlas's voice: 3 lines/.test(await page.textContent('[data-testid="dub-info"]')), 'the panel says it is dubbed');
+  ok(/Dubbed into English in Atlas's voice: 3 lines/.test(await page.textContent('[data-testid="dub-info"]')), 'the panel says it is dubbed');
   ok(/Dubbed into English in Atlas's voice: 3 lines/.test(await toast()), 'a note says it is done');
   // The English is heard: the mix at line 1 has the tone.
   const rms = await page.evaluate(async (ids) => { const b = await window.__clipora.mix(1.1, 2.3, ids); const d = b.getChannelData(0); let s = 0; for (const x of d) s += x * x; return Math.sqrt(s / d.length); }, ls.map((c) => c.id));

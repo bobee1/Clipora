@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 116, full check of steps 112 to 115). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-21 (step 117, dub into more languages). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -44,8 +44,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   person's body points, and a Figure look); 114 blur the background (the people sharp and what's behind them
   softened, in the Cutout tab); 115 text on the beat (titles and captions pop, bounce, shake or change colour on each
   beat, with Apply to all text); 116 full check of steps 112 to 115 on the live site (903 checks pass, plus 13 for
-  the features used together; a project file now carries the body found for body retouch).
-- **Checks:** 583 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  the features used together; a project file now carries the body found for body retouch); 117 dub into more
+  languages (Spanish, French and Portuguese as well as English, with captions in the same language).
+- **Checks:** 586 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -114,8 +115,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 116, full check of steps 112 to 115 (2026-12-21, on the live site): the 4 step files with the 6 nearest older
   ones (294 checks), 21 more older files (609) and a new check of blur, body look, glitch and text on the beat on one
   project, exported, saved and opened in a fresh browser (13). All pass. One fix: a saved project file left out the
-  body found for body retouch, so opening it looked for the body again; it now goes in the file. Next: AJ's pick
-  for step 117.
+  body found for body retouch, so opening it looked for the body again; it now goes in the file.
+- Step 117, dub into more languages: done (with the real models, an English recording was dubbed into Spanish,
+  Portuguese and French, each in two spoken lines with captions that read correctly; the routes through the
+  translation models are checked with stand-ins). Next: AJ's pick for step 118.
 
 ## Waits on AJ
 
@@ -141,7 +144,9 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   view; slim arms needs the elbows. Like face retouch, it runs from Clipora's own address, not the private page.
 - Blur the background blurs everything the people matte doesn't count as a person; with no one in the picture the
   whole picture is blurred. The person's own outline can leave a faint glow in the blur close to them.
-- Dub into English speaks each line in one of the ten voices; it doesn't copy the speaker's own voice. Lines that
+- Dubbing speaks each line in one of the ten voices; it doesn't copy the speaker's own voice. Spanish, French and
+  Portuguese use a second voice model (about 260 MB, downloaded the first time). Korean, which that model also
+  speaks, isn't offered yet: no translation model into Korean runs in the browser. Lines that
   run long are sped up to at most 1.35 times, so a fast speaker's English can trail a little behind the picture.
 - The AI tools use several cores in Chrome, Edge and Firefox; Safari doesn't support the header that allows it yet,
   so there they run on one core as before.
