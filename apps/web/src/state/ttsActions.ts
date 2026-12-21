@@ -118,7 +118,7 @@ export function levelSpeech(audio: Float32Array): Float32Array {
   return audio;
 }
 
-function toBuffer(audio: Float32Array, rate: number): AudioBuffer {
+export function toBuffer(audio: Float32Array, rate: number): AudioBuffer {
   // Two equal channels: the rest of Clipora (and its WAV writer) works in stereo.
   const b = new AudioBuffer({ length: Math.max(1, audio.length), sampleRate: rate, numberOfChannels: 2 });
   b.copyToChannel(audio as Float32Array<ArrayBuffer>, 0);

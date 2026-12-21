@@ -38,6 +38,7 @@ import { IconCompound } from './icons';
 import { getMedia, mediaDuration } from '../media/library';
 import { SpeedSection } from './SpeedPanel';
 import { BeatHitsSection } from './BeatHitsPanel';
+import { DubSection } from './DubPanel';
 import { canBeatHit } from '@clipora/core';
 import { SoundSwitch, SoundTools } from './AudioPanel';
 import { StickerSection } from './StickersPanel';
@@ -759,6 +760,7 @@ export function Inspector() {
         {clip && (active === 'effect' || active === 'adjust') && isLayerKind(clip.kind) && <DurationSection c={clip} />}
         {clip && active === 'audio' && <SpeechSource c={clip} />}
         {clip && active === 'audio' && <AudioSection c={clip} t={t} />}
+        {clip && active === 'audio' && (clip.kind === 'video' || clip.kind === 'audio') && !clip.dubOf && !clip.tts && <DubSection key={'dub' + clip.id} c={clip} />}
         {clip && active === 'speed' && (
           <>
             <SpeedSection c={clip} t={t} />

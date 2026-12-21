@@ -92,7 +92,7 @@ function soundRange(p: Project): [number, number] {
 }
 
 /** A mix as 16 kHz mono, the way the speech model hears. */
-async function to16k(buf: AudioBuffer): Promise<Float32Array> {
+export async function to16k(buf: AudioBuffer): Promise<Float32Array> {
   const len = Math.max(1, Math.ceil(buf.duration * 16000));
   const ctx = new OfflineAudioContext(1, len, 16000);
   const src = ctx.createBufferSource();
@@ -103,7 +103,12 @@ async function to16k(buf: AudioBuffer): Promise<Float32Array> {
   return out.getChannelData(0).slice();
 }
 
-export function speechFromWorker(audio: Float32Array, language: string | null, onProgress: (stage: 'download' | 'listen', p: number) => void) {
+export function speechFromWorker(
+  audio: Float32Array,
+  language: string | null,
+  onProgress: (stage: 'download' | 'listen', p: number) => void,
+  task: 'transcribe' | 'translate' = 'transcribe',
+) {
   const id = ++runId;
   const w = getWorker();
   return new Promise<{ w: string; t0: number; t1: number }[]>((resolve, reject) => {
@@ -120,7 +125,7 @@ export function speechFromWorker(audio: Float32Array, language: string | null, o
     w.addEventListener('message', on);
     w.addEventListener('error', (e) => reject(new Error('Failed to start the speech engine' + (e.message ? ': ' + e.message : ''))), { once: true });
     const base = new URL('./', location.href).href;
-    w.postMessage({ type: 'run', id, audio, language, base } satisfies SpeechIn, [audio.buffer]);
+    w.postMessage({ type: 'run', id, audio, language, base, task } satisfies SpeechIn, [audio.buffer]);
   });
 }
 

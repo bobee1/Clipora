@@ -34,6 +34,7 @@ export * from './record';
 export * from './teleprompter';
 export * from './velocity';
 export * from './beathits';
+export * from './dub';
 export * from './autocolor';
 export * from './quality';
 export * from './fontfile';

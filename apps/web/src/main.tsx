@@ -19,6 +19,7 @@ import { loadFonts } from './fonts';
 import { requestPersistence } from './storage/db';
 import { warmDownloads } from './platform/downloads';
 import { editor, getPlayhead, rootProject } from './state/editor';
+import { dubber, dubJob } from './state/dubActions';
 import { app, importFiles } from './state/actions';
 import { captionJob, captionsFromWords, speechProbe } from './state/speechActions';
 import { ttsJob, ttsPrefs } from './state/ttsActions';
@@ -340,6 +341,9 @@ warmDownloads();
   blendPixel: (mode: BlendMode, b: [number, number, number], s: [number, number, number]) => blendPixel(mode, b, s),
   /** The whole project, with any open compound clip's edits written back: what saving and export use. */
   rootProject: () => rootProject(),
+  /** Dub into English; its listen, translate and speak stages can be swapped for stand-ins. */
+  dubber,
+  dubJob,
   /** Colours at points (shares of the frame) of a still made the way export makes frames, from the whole project. */
   stillPixels: async (t: number, points: [number, number][], w = 320, h = 180) => {
     const blob = await renderStill(rootProject(), t, w, h, 'image/png');

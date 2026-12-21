@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 109, beat zoom and flash). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-21 (step 110, dub into English). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -36,8 +36,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   (the script is kept with each project and scrolls over the camera view at a pace in words a minute, with
   Rehearse, pause, speed, size, mirror and "Pause when I stop talking"); 108 velocity edit (a video clip
   rushes and slows in time with the music's beats or a steady tempo, keeping its place and length); 109 beat zoom and
-  flash (a zoom punch, shake or white flash on each beat, in the Animation tab).
-- **Checks:** 556 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  flash (a zoom punch, shake or white flash on each beat, in the Animation tab); 110 dub into English (a
+  clip's speech heard, put into English and spoken again by a voice, line by line, with English captions).
+- **Checks:** 563 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -84,7 +85,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 108, velocity edit: done (the export shows the frame the curve asks for at every one of 150 frames; it slows
   once a beat at the music's tempo).
 - Step 109, beat zoom and flash: done (frames on the beat zoom, shake or flash and are back to the plain picture
-  before the next beat). Next: AJ's pick for step 110, one feature at a time.
+  before the next beat).
+- Step 110, dub into English: done (with the real models, an 11-second English recording came back as two spoken
+  English lines with every word heard; the paths through a translation model are checked with stand-ins). Next:
+  AJ's pick for step 111, one feature at a time.
 
 ## Waits on AJ
 
@@ -106,6 +110,8 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - AI remove on video fills each frame that changes round the marks, about 1 to 3 seconds a frame on a laptop
   (frames that don't change reuse the fill). With Moving object on, the marks move and resize with the object but
   keep their shape, so brush a little past its edges; an object that turns or changes shape a lot can leave edges.
+- Dub into English speaks each line in one of the ten voices; it doesn't copy the speaker's own voice. Lines that
+  run long are sped up to at most 1.35 times, so a fast speaker's English can trail a little behind the picture.
 - The AI tools use several cores in Chrome, Edge and Firefox; Safari doesn't support the header that allows it yet,
   so there they run on one core as before.
 - Export needs WebCodecs (current Chrome, Edge, Opera). Safari and Firefox haven't been checked.

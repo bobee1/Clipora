@@ -14,6 +14,7 @@ import type { ClipChroma } from './chroma';
 import type { SpeedCurve } from './speed';
 import type { ClipVelocity } from './velocity';
 import type { BeatHits } from './beathits';
+import type { ClipDub } from './dub';
 import type { ClipVoice } from './audio';
 import type { ClipEq } from './equalizer';
 import type { ClipCutout } from './cutout';
@@ -325,6 +326,10 @@ export interface Clip {
   velocity?: ClipVelocity;
   /** Zoom, shake or flash on each beat. */
   beatHits?: BeatHits;
+  /** This clip's speech was dubbed into English (the dub's lines carry dubOf). */
+  dub?: ClipDub;
+  /** A line of English speech made by dubbing this clip. */
+  dubOf?: Id;
   /** True lets the pitch of the sound follow its speed; otherwise the sound is stretched and keeps its pitch. */
   pitch?: boolean;
   /** The clip's own sound is off (muted, or separated onto an audio track). Video and audio. */

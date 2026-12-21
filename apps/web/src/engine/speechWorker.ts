@@ -18,6 +18,8 @@ export type SpeechIn =
       audio: Float32Array;
       language: string | null;
       base: string;
+      /** 'translate' hears any language and writes English (for dubbing); the default writes what was said. */
+      task?: 'transcribe' | 'translate';
     }
   | { type: 'cancel'; id: number }
   /** Starts the runtime on a tiny model, to check the engine itself loads where the speech model can't be fetched. */
@@ -151,7 +153,7 @@ if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<SpeechIn>) => {
       const out = (await run(piece, {
         return_timestamps: 'word',
         language: m.language ?? undefined,
-        task: 'transcribe',
+        task: m.task ?? 'transcribe',
       })) as {
         text: string;
         chunks?: { text: string; timestamp: [number, number | null] }[];
