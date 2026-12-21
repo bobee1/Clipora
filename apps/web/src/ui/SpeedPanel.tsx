@@ -509,6 +509,7 @@ function VelocitySpeed({ c }: { c: Clip }) {
               ? 'No beats were found in that music. Try a steady tempo.'
               : 'Add music to follow its beats, or use a steady tempo.'}
       </p>
+      {on && <p className="kf-hint">For a zoom, shake or flash on the same beats, use On the beat in the Animation tab.</p>}
       <div className="velocity-actions">
         {on ? (
           <button className="btn" data-testid="velocity-remove" onClick={() => removeVelocity(c.id)}>

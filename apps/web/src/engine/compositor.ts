@@ -1,6 +1,8 @@
 import { zoom3dPicture } from './zoom3d';
 import { upscalePicture } from './upscale';
 import {
+  beatFlashAt,
+  mainTrack,
   blendOf,
   animAt,
   spokenRange,
@@ -251,6 +253,7 @@ function drawClipNow(ctx: Ctx2D, p: Project, clip0: Clip, t: number, src: FrameS
     ctx.fillRect(0, box.cy * k - bh / 2, p.width * k, bh);
     ctx.restore();
   }
+  const frame = ctx.getTransform();
   ctx.save();
   ctx.globalAlpha = box.opacity;
   ctx.translate(box.cx * k, box.cy * k);
@@ -319,6 +322,18 @@ function drawClipNow(ctx: Ctx2D, p: Project, clip0: Clip, t: number, src: FrameS
       if (css) ctx.filter = (ctx.filter && ctx.filter !== 'none' ? ctx.filter + ' ' : '') + css;
       ctx.drawImage(shown, -w / 2, -h / 2, w, h);
     }
+  }
+  // Beat flash: the picture washes white on the beat and clears within a fifth of a second. On the main track it
+  // fills the whole frame, bars included; on an overlay, the clip's own box.
+  const flash = clip.beatHits ? beatFlashAt(clip, t - clip.start) : 0;
+  if (flash > 0.002) {
+    ctx.filter = 'none';
+    ctx.globalAlpha = box.opacity * Math.min(1, flash);
+    ctx.fillStyle = '#fff';
+    if (clip.trackId === mainTrack(p).id) {
+      ctx.setTransform(frame);
+      ctx.fillRect(0, 0, p.width * k, p.height * k);
+    } else ctx.fillRect(-w / 2, -h / 2, w, h);
   }
   ctx.restore();
 }

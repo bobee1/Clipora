@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 108, velocity edit). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-21 (step 109, beat zoom and flash). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -35,8 +35,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   export (video in a QuickTime MOV for Apple apps and editors, sound as MP3 or lossless FLAC); 107 teleprompter
   (the script is kept with each project and scrolls over the camera view at a pace in words a minute, with
   Rehearse, pause, speed, size, mirror and "Pause when I stop talking"); 108 velocity edit (a video clip
-  rushes and slows in time with the music's beats or a steady tempo, keeping its place and length).
-- **Checks:** 549 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  rushes and slows in time with the music's beats or a steady tempo, keeping its place and length); 109 beat zoom and
+  flash (a zoom punch, shake or white flash on each beat, in the Animation tab).
+- **Checks:** 556 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -81,7 +82,9 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 107, teleprompter: done (moves at the set pace within a few words a minute; waits while you are quiet with
   "Pause when I stop talking").
 - Step 108, velocity edit: done (the export shows the frame the curve asks for at every one of 150 frames; it slows
-  once a beat at the music's tempo). Next: AJ's pick for step 109, one feature at a time.
+  once a beat at the music's tempo).
+- Step 109, beat zoom and flash: done (frames on the beat zoom, shake or flash and are back to the plain picture
+  before the next beat). Next: AJ's pick for step 110, one feature at a time.
 
 ## Waits on AJ
 

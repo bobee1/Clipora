@@ -1,5 +1,6 @@
 import type { Animated, AnimatedProp, Clip, ClipKind, Id, Marker, Project, Track, TrackKind } from './types';
 import { keyIndexAt, scaleKeys, shiftKeys, splitAnimated } from './keyframes';
+import { scaleBeatHits, trimBeatHits } from './beathits';
 import { newTrack } from './project';
 import { clone, uid } from './time';
 import { picRate } from './animated';
@@ -299,11 +300,13 @@ export function trimClip(p: Project, id: Id, edge: 'start' | 'end', time: number
     c.duration -= delta;
     if (!isMain) c.start = t;
     forEachAnimated(c, (a, set) => set(shiftKeys(a, delta)));
+    trimBeatHits(c, delta, c.duration);
   } else {
     const d = t - c.start;
     if (Math.abs(d - c.duration) < EPS) return false;
     if (c.speedCurve) setCurveKeepingTime(c, sliceCurve(c.speedCurve, 0, d / c.duration));
     c.duration = d;
+    trimBeatHits(c, 0, d);
   }
   c.fadeIn = Math.min(c.fadeIn, c.duration);
   c.fadeOut = Math.min(c.fadeOut, c.duration);
@@ -330,6 +333,8 @@ export function splitClip(p: Project, id: Id, t: number): Clip | null {
     setCurveKeepingTime(c, sliceCurve(c.speedCurve, 0, a));
   }
   right.fadeIn = 0;
+  trimBeatHits(right, local, right.duration);
+  trimBeatHits(c, 0, local);
   // Pan and zoom carries on across the cut: the left half ends, and the right half starts, at the view there.
   if (c.panZoom && right.panZoom) {
     const [a, b] = c.panZoom.span ?? [0, 1];
@@ -459,6 +464,7 @@ export function setDurationBySpeed(p: Project, id: Id, duration: number, mediaDu
 function resize(p: Project, c: Clip, dur: number): void {
   dur = Math.max(minDuration(p), dur);
   forEachAnimated(c, (a, set) => set(scaleKeys(a, dur / c.duration)));
+  scaleBeatHits(c, dur / c.duration);
   c.duration = dur;
   c.fadeIn = Math.min(c.fadeIn, dur);
   c.fadeOut = Math.min(c.fadeOut, dur);

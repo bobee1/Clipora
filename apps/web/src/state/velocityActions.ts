@@ -1,4 +1,7 @@
 import {
+  clearBeatHits,
+  setBeatHits,
+  type BeatHitOptions,
   clearVelocity,
   clipById,
   clipEnd,
@@ -66,4 +69,21 @@ export function removeVelocity(id: Id): boolean {
   const c = clipById(editor.get().project, id);
   if (!c) return false;
   return edit((d) => clearVelocity(d, id, sourceLeft(c)));
+}
+
+/** Puts zoom, shake or flash on each beat of a clip (one undo step). Says why when it can't. */
+export function applyBeatHits(id: Id, o: BeatHitOptions): boolean {
+  const p = editor.get().project;
+  const c = clipById(p, id);
+  if (!c) return false;
+  const b = velocityBeats(p, c, o.source, o.bpm ?? 120);
+  if (!b.beats) {
+    toast(b.why === 'loading' ? 'The music is still loading. Try again in a moment.' : 'No beats were found in that music. Try a steady tempo instead.', 5000);
+    return false;
+  }
+  return edit((d) => setBeatHits(d, id, b.beats!, o));
+}
+
+export function removeBeatHits(id: Id): boolean {
+  return edit((d) => clearBeatHits(d, id));
 }

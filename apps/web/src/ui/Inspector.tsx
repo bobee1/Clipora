@@ -37,6 +37,8 @@ import { createCompound } from '../state/compoundActions';
 import { IconCompound } from './icons';
 import { getMedia, mediaDuration } from '../media/library';
 import { SpeedSection } from './SpeedPanel';
+import { BeatHitsSection } from './BeatHitsPanel';
+import { canBeatHit } from '@clipora/core';
 import { SoundSwitch, SoundTools } from './AudioPanel';
 import { StickerSection } from './StickersPanel';
 import { VisualizerSection } from './VisualizerPanel';
@@ -739,6 +741,7 @@ export function Inspector() {
         {clip && active === 'captions' && clip.caption && <CaptionListSection c={clip} />}
         {clip && active === 'anim' && clip.kind === 'text' && !clip.textTemplate && <ScrollSection key={'sc' + clip.id} c={clip} />}
         {clip && active === 'anim' && <AnimationSection key={clip.id} c={clip} />}
+        {clip && active === 'anim' && canBeatHit(clip) && <BeatHitsSection key={'bh' + clip.id} c={clip} />}
         {clip && active === 'tts' && clip.kind === 'text' && <TtsSection key={clip.id} c={clip} />}
         {clip && active === 'adjust' && <AdjustSection c={clip} t={t} />}
         {clip && active === 'effect' && <EffectSection c={clip} />}

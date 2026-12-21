@@ -1,3 +1,4 @@
+import { beatHitAnim } from './beathits';
 import type { AnimRef, Clip } from './types';
 
 /** How an animation changes a clip at one moment. Neutral values leave the clip as it is. */
@@ -204,7 +205,7 @@ export function inOutSeconds(c: Clip): { in: number; out: number } {
 export function animAt(c: Clip, lt: number): AnimState {
   const a = c.anim;
   let s: AnimState = { ...NEUTRAL };
-  if (!a) return s;
+  if (!a) return withBeatHits(c, lt, s);
   const d = c.duration;
   if (a.combo) {
     const def = animById(a.combo.id);
@@ -221,7 +222,13 @@ export function animAt(c: Clip, lt: number): AnimState {
     const period = Math.max(0.1, a.loop.duration);
     if (def) s = combineAnim(s, def.at((((lt % period) + period) % period) / period));
   }
-  return s;
+  return withBeatHits(c, lt, s);
+}
+
+/** Adds a clip's beat zoom and shake. */
+function withBeatHits(c: Clip, lt: number, s: AnimState): AnimState {
+  const h = c.beatHits ? beatHitAnim(c, lt) : null;
+  return h ? combineAnim(s, h) : s;
 }
 
 /** Sets or clears one slot. A combo clears in and out, and in or out clears a combo, the way the panel works. */
