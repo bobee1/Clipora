@@ -11,11 +11,14 @@ export interface RecordSettings {
   source: RecordSource;
   mic: boolean;
   corner: BubbleCorner;
-  prompt: string;
-  /** Teleprompter speed, 1 to 10. */
+  /** Teleprompter speed, 1 to 10 (68 to 230 words a minute). */
   speed: number;
   /** Teleprompter text size in pixels. */
   size: number;
+  /** Teleprompter text flipped left to right, for a mirror rig. */
+  mirror: boolean;
+  /** The script moves only while the microphone hears speech. */
+  voice: boolean;
 }
 
 export interface RecordState extends RecordSettings {
@@ -33,18 +36,28 @@ export interface RecordState extends RecordSettings {
 }
 
 const KEY = 'clipora.record';
-const DEFAULTS: RecordSettings = { source: 'screen', mic: true, corner: 'br', prompt: '', speed: 4, size: 34 };
+const DEFAULTS: RecordSettings = { source: 'screen', mic: true, corner: 'br', speed: 5, size: 34, mirror: false, voice: false };
+
+/** A script typed before scripts were kept with each project; the first project opened takes it. */
+export let legacyScript = '';
+export function takeLegacyScript(): string {
+  const s = legacyScript;
+  legacyScript = '';
+  return s;
+}
 
 function loadSettings(): RecordSettings {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<RecordSettings>;
+    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<RecordSettings> & { prompt?: unknown };
+    if (typeof s.prompt === 'string') legacyScript = s.prompt.slice(0, 20000);
     return {
       source: s.source === 'camera' || s.source === 'both' ? s.source : 'screen',
       mic: s.mic !== false,
       corner: (['tl', 'tr', 'bl', 'br'] as const).includes(s.corner as BubbleCorner) ? (s.corner as BubbleCorner) : 'br',
-      prompt: typeof s.prompt === 'string' ? s.prompt.slice(0, 20000) : '',
       speed: Math.max(1, Math.min(10, Number(s.speed) || DEFAULTS.speed)),
       size: Math.max(20, Math.min(72, Number(s.size) || DEFAULTS.size)),
+      mirror: s.mirror === true,
+      voice: s.voice === true,
     };
   } catch {
     return { ...DEFAULTS };
@@ -57,7 +70,7 @@ export const useRecorder = <T,>(sel: (s: RecordState) => T) => useStore(recorder
 export function setRecordSettings(patch: Partial<RecordSettings>): void {
   recorder.set(patch);
   const s = recorder.get();
-  const keep: RecordSettings = { source: s.source, mic: s.mic, corner: s.corner, prompt: s.prompt, speed: s.speed, size: s.size };
+  const keep: RecordSettings = { source: s.source, mic: s.mic, corner: s.corner, speed: s.speed, size: s.size, mirror: s.mirror, voice: s.voice };
   try {
     localStorage.setItem(KEY, JSON.stringify(keep));
   } catch {

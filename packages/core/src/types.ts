@@ -589,6 +589,8 @@ export interface Project {
   template?: { name: string };
   /** Colour lookup tables imported from .cube files, stored once and shared by clips. */
   luts?: ProjectLut[];
+  /** The teleprompter script for this video (what to say while recording). */
+  prompt?: string;
   createdAt: number;
   updatedAt: number;
 }

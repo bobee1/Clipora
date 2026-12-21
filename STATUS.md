@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 106, MOV, MP3 and FLAC export). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-21 (step 107, teleprompter). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -32,8 +32,10 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   small model downloaded once; photos clean after each stroke, videos in every frame when Remove is pressed);
   104 remove moving objects (with Moving object on, the marks follow the object through the video); 105 faster AI
   tools (the AI engine uses every processor core but one, up to 8, where the browser allows it); 106 MOV, MP3 and FLAC
-  export (video in a QuickTime MOV for Apple apps and editors, sound as MP3 or lossless FLAC).
-- **Checks:** 531 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  export (video in a QuickTime MOV for Apple apps and editors, sound as MP3 or lossless FLAC); 107 teleprompter
+  (the script is kept with each project and scrolls over the camera view at a pace in words a minute, with
+  Rehearse, pause, speed, size, mirror and "Pause when I stop talking").
+- **Checks:** 539 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   2026-12-20 (step 100): 101 test files, 3087 checks pass; the one miss (the recording timer on a slow machine) was
   fixed and rechecked.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -74,8 +76,9 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 105, faster AI tools: done (on a 4-core machine depth 4.0 s to 1.8 s, AI remove 2.4 s to 1.2 s; every check
   file run with threads on).
 - Step 106, MOV, MP3 and FLAC export: done (a MOV read back frame by frame with its sound matching the WAV; the
-  FLAC keeps every sample; the MP3 is 192 kbps and matches the WAV). Next: AJ's pick for step 107, one feature at a
-  time.
+  FLAC keeps every sample; the MP3 is 192 kbps and matches the WAV).
+- Step 107, teleprompter: done (moves at the set pace within a few words a minute; waits while you are quiet with
+  "Pause when I stop talking"). Next: AJ's pick for step 108, one feature at a time.
 
 ## Waits on AJ
 

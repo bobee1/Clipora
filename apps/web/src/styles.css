@@ -4560,32 +4560,101 @@ img.export-preview {
   background: rgba(255, 255, 255, 0.08);
   font-variant-numeric: tabular-nums;
 }
-.rec-prompt {
-  position: relative;
+.rec-prompt-wrap {
   flex: none;
   width: min(900px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rec-prompt {
+  position: relative;
   height: 30vh;
+  min-height: 150px;
   overflow: hidden;
   border-radius: 10px;
   background: rgba(0, 0, 0, 0.6);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
+/* The reading line sits a third of the way down; the line being read is in the bright band. */
 .rec-prompt-inner {
-  padding: 8px 24px 0;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30%;
+  padding: 0 24px 40vh;
   line-height: 1.4;
   font-weight: 600;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   text-align: center;
   will-change: transform;
+}
+.rec-prompt-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 30%;
+  background: linear-gradient(rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.45));
+  pointer-events: none;
 }
 .rec-prompt-line {
   position: absolute;
   left: 0;
   right: 0;
-  top: 0;
-  height: 3px;
-  background: var(--accent);
-  opacity: 0.8;
+  top: 30%;
+  height: var(--band, 48px);
+  border-top: 2px solid var(--accent);
+  background: rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+.rec-prompt-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+.rec-prompt-bar .btn.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.rec-prompt-wpm {
+  min-width: 128px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rec-prompt-state {
+  margin-left: auto;
+  color: rgba(255, 255, 255, 0.7);
+}
+.rec-prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.rec-prompt-row {
+  flex-wrap: wrap;
+}
+.rec-prompt-row .muted {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.rec-rehearse {
+  width: 100%;
+  margin-top: 6px;
+}
+.rec-rehearse-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: min(900px, 100%);
+}
+.rec-rehearse-window .rec-prompt {
+  height: 60vh;
 }
 .field.switch-field {
   grid-template-columns: 1fr auto;

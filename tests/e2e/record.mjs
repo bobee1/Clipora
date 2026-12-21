@@ -117,12 +117,17 @@ await pickSource('Screen and camera');
 ok(await page.locator('select[aria-label="Camera bubble corner"]').isVisible(), 'choosing screen and camera offers the bubble corner');
 await page.selectOption('select[aria-label="Camera bubble corner"]', 'tl');
 await page.fill('textarea[aria-label="Teleprompter text"]', Array.from({ length: 30 }, (_, i) => `Line ${i + 1} of what I want to say.`).join('\n'));
+await wait(1500);
 await page.reload();
 await page.waitForSelector('.ratio-pick, .editor', { timeout: 20000 });
-if (await page.locator('.ratio-pick').count()) await newProject();
+if (await page.locator('.ratio-pick').count()) {
+  await page.locator('.projects .project-card').first().click();
+  await page.waitForFunction(() => window.__clipora.app.get().screen === 'editor', null, { timeout: 20000 });
+  await wait(400);
+}
 await openRecord();
 const kept = await R();
-ok(kept.source === 'both' && kept.corner === 'tl' && kept.prompt.startsWith('Line 1'), 'the choices and the teleprompter text are remembered after a reload');
+ok(kept.source === 'both' && kept.corner === 'tl' && (await P()).prompt?.startsWith('Line 1'), 'the choices and the teleprompter text are remembered after a reload');
 
 // 1. Camera with microphone.
 await pickSource('Camera');
