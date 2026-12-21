@@ -188,6 +188,7 @@ Generated from git: every commit that built a step.
 | 103 | AI remove | 2026-12-20 12:36 | 26b7327 |
 | 104 | remove moving objects | 2026-12-20 17:15 | 6b0074e |
 | 105 | faster AI tools | 2026-12-21 02:55 | 7392414 |
+| 106 | MOV, MP3 and FLAC export | 2026-12-21 04:03 | 55161d5 |
 <!-- steps:end -->
 
 ## Commit log
@@ -360,4 +361,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-20 17:15 | 6b0074e | Step 104: remove moving objects |
 | 2026-12-20 17:15 | 05791ee | Register: step 104 |
 | 2026-12-21 02:55 | 7392414 | Step 105: faster AI tools |
+| 2026-12-21 02:55 | ca7c82c | Register: step 105 |
+| 2026-12-21 04:03 | 55161d5 | Step 106: MOV, MP3 and FLAC export |
 <!-- commits:end -->
