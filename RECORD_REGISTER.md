@@ -258,6 +258,8 @@ Generated from git: every commit that built a step.
 | 122 | work offline | 2026-12-22 16:38 | 16eee90 |
 | 122 | pass big files on while storing them; hostready checks the service worker | 2026-12-22 17:16 | 7cfba28 |
 | 122 | keep plain copies of pages the host sends on, so legal links and offline start work on Cloudflare Pages | 2026-12-22 17:33 | 3511c36 |
+| 122 | live check results | 2026-12-22 17:39 | 80a625d |
+| 123 | dub into Japanese and Korean | 2026-12-22 18:10 | 613a88a |
 <!-- steps:end -->
 
 ## Commit log
@@ -470,4 +472,7 @@ Generated from git: every commit, oldest first.
 | 2026-12-22 17:16 | 7cfba28 | Step 122: pass big files on while storing them; hostready checks the service worker |
 | 2026-12-22 17:16 | f0df374 | Register: step 122 |
 | 2026-12-22 17:33 | 3511c36 | Step 122: keep plain copies of pages the host sends on, so legal links and offline start work on Cloudflare Pages |
+| 2026-12-22 17:33 | e611d35 | Register: step 122 |
+| 2026-12-22 17:39 | 80a625d | Step 122: live check results |
+| 2026-12-22 18:10 | 613a88a | Step 123: dub into Japanese and Korean |
 <!-- commits:end -->
