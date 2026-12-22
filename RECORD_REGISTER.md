@@ -251,6 +251,9 @@ Generated from git: every commit that built a step.
 | 119 | multi-camera editing | 2026-12-22 03:01 | da3b12b |
 | 120 | retouch several people | 2026-12-22 04:18 | e173ee8 |
 | 121 | dub into many more languages | 2026-12-22 15:58 | dfecf34 |
+| 121 | live check results; dub check prints why a dub stops | 2026-12-22 16:07 | 421f594 |
+| 122 | work offline | 2026-12-22 16:38 | 16eee90 |
+| 122 | pass big files on while storing them; hostready checks the service worker | 2026-12-22 17:16 | 7cfba28 |
 <!-- steps:end -->
 
 ## Commit log
@@ -457,4 +460,8 @@ Generated from git: every commit, oldest first.
 | 2026-12-22 04:18 | e173ee8 | Step 120: retouch several people |
 | 2026-12-22 04:18 | 69b48be | Register: step 120 |
 | 2026-12-22 15:58 | dfecf34 | Step 121: dub into many more languages |
+| 2026-12-22 15:58 | da12712 | Register: step 121 |
+| 2026-12-22 16:07 | 421f594 | Step 121: live check results; dub check prints why a dub stops |
+| 2026-12-22 16:38 | 16eee90 | Step 122: work offline |
+| 2026-12-22 17:16 | 7cfba28 | Step 122: pass big files on while storing them; hostready checks the service worker |
 <!-- commits:end -->
