@@ -254,6 +254,7 @@ Generated from git: every commit that built a step.
 | 121 | live check results; dub check prints why a dub stops | 2026-12-22 16:07 | 421f594 |
 | 122 | work offline | 2026-12-22 16:38 | 16eee90 |
 | 122 | pass big files on while storing them; hostready checks the service worker | 2026-12-22 17:16 | 7cfba28 |
+| 122 | keep plain copies of pages the host sends on, so legal links and offline start work on Cloudflare Pages | 2026-12-22 17:33 | 3511c36 |
 <!-- steps:end -->
 
 ## Commit log
@@ -464,4 +465,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-22 16:07 | 421f594 | Step 121: live check results; dub check prints why a dub stops |
 | 2026-12-22 16:38 | 16eee90 | Step 122: work offline |
 | 2026-12-22 17:16 | 7cfba28 | Step 122: pass big files on while storing them; hostready checks the service worker |
+| 2026-12-22 17:16 | f0df374 | Register: step 122 |
+| 2026-12-22 17:33 | 3511c36 | Step 122: keep plain copies of pages the host sends on, so legal links and offline start work on Cloudflare Pages |
 <!-- commits:end -->
