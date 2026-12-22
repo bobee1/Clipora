@@ -19,6 +19,7 @@ const page = await (await browser.newContext({ viewport: { width: 1440, height: 
 const errs = [];
 page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
 page.on('console', (m) => m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text()) && errs.push('console: ' + m.text()));
+if (REAL) page.on('console', (m) => m.type() === 'warning' && /Dub stopped/.test(m.text()) && console.log('warn: ' + m.text()));
 const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) process.exitCode = 1; };
 const P = () => page.evaluate(() => window.__clipora.editor.get().project);
 const wait = (ms) => page.waitForTimeout(ms);
