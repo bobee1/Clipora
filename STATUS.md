@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-22 (step 126, translate captions into more languages). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-22 (step 127, captions in Chinese and Thai). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -55,8 +55,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   engines can be saved for offline use in Settings); 123 dub into Japanese and Korean; 124 dub into ten more languages (Bulgarian, Croatian, Estonian,
   Greek, Latvian, Lithuanian, Polish, Slovak, Slovenian and Turkish; 31 dub languages in all); 125 full check of
   steps 117 to 124 on the live site (1,066 checks pass, nothing to fix); 126 translate captions into more
-  languages (34 caption languages, each into every other).
-- **Checks:** 618 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  languages (34 caption languages, each into every other); 127 captions in Chinese and Thai (no spaces between
+  words, lines measured by width, words timed one by one).
+- **Checks:** 626 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows smaller than 900 by 560.
@@ -164,7 +165,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 126, translate captions into more languages: done (34 caption languages, and every one can be translated
   into every other; with the real models, English captions came out in Spanish, Japanese and Polish; pairs with
   no single-pair model, such as Romanian to English, go through M2M-100, and the panel says it is about 630 MB
-  the first time). Next: AJ's pick for step 127.
+  the first time).
+- Step 127, captions in Chinese and Thai: done (words heard in Chinese or Thai join with no spaces and make lines of
+  at most 32 letters' width; a sentence translated into Chinese is timed word by word; with the real models English
+  captions came out in Chinese and Thai, and stray spaces and commas the Chinese model leaves are tidied; long Thai
+  and Chinese dub captions are cut into pieces of even width between words). Next: AJ's pick for step 128.
 
 ## Waits on AJ
 

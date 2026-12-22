@@ -161,9 +161,9 @@ await wait(400);
 await page.locator('[data-testid=translate-progress] .btn:has-text("Stop")').click();
 await wait(4500);
 ok((await sets()).length === 1 && (await page.locator('[data-testid=translate-progress]').count()) === 0, 'Stop ends it and adds nothing');
-// With MODEL=1: the many-language model for real, into Japanese and Polish (step 126).
+// With MODEL=1: the many-language model for real, into Japanese and Polish (step 126), and Chinese and Thai (step 127).
 if (process.env.MODEL === '1') {
-  for (const [to, name, check] of [['ja', 'Japanese', (t) => /[\u3040-\u30ff\u4e00-\u9fff]/.test(t) && !/[a-z]{4}/i.test(t)], ['pl', 'Polish', (t) => /(dzie[ńn]|przyjaciel|jutr|zobacz|dobry|mój|moj)/i.test(t)]]) {
+  for (const [to, name, check] of [['ja', 'Japanese', (t) => /[\u3040-\u30ff\u4e00-\u9fff]/.test(t) && !/[a-z]{4}/i.test(t)], ['pl', 'Polish', (t) => /(dzie[ńn]|przyjaciel|jutr|zobacz|dobry|mój|moj)/i.test(t)], ['zh', 'Chinese', (t) => /\p{Script=Han}/u.test(t) && !/[a-z]{4}/i.test(t) && !/\p{Script=Han} \p{Script=Han}/u.test(t)], ['th', 'Thai', (t) => /\p{Script=Thai}/u.test(t) && !/[a-z]{4}/i.test(t)]].filter(([to]) => !process.env.LANGS || process.env.LANGS.split(',').includes(to))) {
     await page.evaluate(() => { window.__clipora.translator.run = window.__realRun; });
     await page.evaluate((id) => window.__clipora.editor.set({ selection: [id], inspectorTab: 'captions' }), orig.lines[0].id);
     await wait(300);

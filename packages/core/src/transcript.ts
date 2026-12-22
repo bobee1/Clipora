@@ -3,6 +3,7 @@
  * time out of the timeline, so the video, its sound and the captions lose the same moments; filler words ("um",
  * "uh") and words said twice in a row can be found and cut in one go.
  */
+import { hasNoSpaceScript, noSpaceWords, textWidth } from './wordsplit';
 import { captionClips, joinWords, type CaptionWord } from './captions';
 import { clipEnd, mainTrack, minDuration, packMain, removeEmptyTracks, splitClip, trackById } from './timeline';
 import type { Clip, Id, Project } from './types';
@@ -38,9 +39,10 @@ export function isFiller(w: string): boolean {
 
 /** Shares a line's time out among its words by their length, for captions that came without word times. */
 export function spreadLine(text: string, start: number, end: number): CaptionWord[] {
-  const ws = text.split(/\s+/).filter(Boolean);
+  // Chinese, Japanese and Thai have no spaces between words: their words come from the word finder.
+  const ws = hasNoSpaceScript(text) ? noSpaceWords(text.trim()).map((w) => w.trim()).filter(Boolean) : text.split(/\s+/).filter(Boolean);
   if (!ws.length || end <= start) return [];
-  const weight = ws.map((w) => w.length + 1);
+  const weight = ws.map((w) => textWidth(w) + 1);
   const total = weight.reduce((a, b) => a + b, 0);
   const out: CaptionWord[] = [];
   let at = start;

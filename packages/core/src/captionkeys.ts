@@ -1,3 +1,4 @@
+import { hasNoSpaceScript, wordSegments } from './wordsplit';
 import { captionClips } from './captions';
 import type { Clip, Project } from './types';
 
@@ -29,7 +30,12 @@ export function textWords(text: string): { w: string; start: number; end: number
   const out: { w: string; start: number; end: number }[] = [];
   const re = /[\p{L}\p{N}]+(?:['’.,][\p{L}\p{N}]+)*%?/gu;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(text))) out.push({ w: m[0], start: m.index, end: m.index + m[0].length });
+  while ((m = re.exec(text))) {
+    // A run in a script without spaces holds several words: the word finder separates them.
+    if (hasNoSpaceScript(m[0])) {
+      for (const sg of wordSegments(m[0])) if (sg.word) out.push({ w: sg.text, start: m.index + sg.index, end: m.index + sg.index + sg.text.length });
+    } else out.push({ w: m[0], start: m.index, end: m.index + m[0].length });
+  }
   return out;
 }
 

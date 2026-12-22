@@ -139,7 +139,7 @@ describe('dubbing into Japanese and Korean (step 123)', () => {
   });
 
   it('counts Japanese, Chinese and Korean characters as wide', async () => {
-    const { textWidth } = await import('../src/dub');
+    const { textWidth } = await import('../src/wordsplit');
     expect(textWidth('abc')).toBe(3);
     expect(textWidth('あなた')).toBe(6);
     expect(textWidth('나라 a')).toBe(6);

@@ -154,5 +154,12 @@ export function translatedCues(p: Project, group: string, texts: string[]): Cue[
 
 /** Turns a translation model's answer back into a caption line: one line of text, tidied. */
 export function tidyTranslation(s: string): string {
-  return s.replace(/\s+/g, ' ').replace(/\s+([,.!?;:])/g, '$1').trim();
+  const cjk = '[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u3000-\\u303f\\uff00-\\uffef]';
+  return s
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,.!?;:])/g, '$1')
+    // Chinese and Japanese take no spaces between words or after their marks, and a comma between them is full width.
+    .replace(new RegExp(`(${cjk})\\s+(?=${cjk})`, 'gu'), '$1')
+    .replace(/(\p{Script=Han}),\s*(?=\p{Script=Han})/gu, '$1，')
+    .trim();
 }

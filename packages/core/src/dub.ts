@@ -6,6 +6,7 @@
 import { createClip } from './project';
 import { addClip, clipById } from './timeline';
 import { M2M_MODEL, ROMANCE_MODEL, TRANSLATION_PAIRS, m2mTag, translationModel, translationRoute } from './translate';
+import { hasNoSpaceScript, noSpaceWords, textWidth } from './wordsplit';
 import type { Animated, Clip, Id, Project } from './types';
 
 export type DubOriginal = 'lower' | 'mute' | 'keep';
@@ -204,31 +205,22 @@ export const DUB_GROUP = { maxChars: 90, maxDuration: 8, pause: 0.7 };
 export function dubCaptionCues(lines: { text: string; start: number; end: number }[], max = 42): { start: number; end: number; text: string }[] {
   const out: { start: number; end: number; text: string }[] = [];
   for (const l of lines) {
-    // Japanese and Chinese have no spaces between words: there each character can end a piece.
-    const joined = !/\s/.test(l.text.trim()) && CJK.test(l.text);
-    const words = joined ? [...l.text.trim()] : l.text.split(/\s+/).filter(Boolean);
-    const sep = joined ? '' : ' ';
-    // Joined text is cut into pieces of about the same width, so no piece is left with a word or two.
-    const pieces = Math.ceil(textWidth(l.text.trim()) / max);
-    const limit = joined && pieces > 1 ? Math.min(max, Math.ceil(textWidth(l.text.trim()) / pieces) + 2) : max;
-    const parts: string[] = [];
-    let cur = '';
-    for (const w of words) {
-      if (cur && textWidth(cur + sep + w) > limit && !(joined && NO_START.test(w))) {
-        // In Japanese, end the piece after a mark or a particle near its end, rather than inside a word.
-        const chars = [...cur];
-        let at = -1;
-        if (joined) for (let i = chars.length - 1; i >= Math.max(1, chars.length - 6); i--) if (BREAK_AFTER.test(chars[i]!)) { at = i + 1; break; }
-        if (at > 0 && at < chars.length) {
-          parts.push(chars.slice(0, at).join(''));
-          cur = chars.slice(at).join('') + w;
-        } else {
+    // Chinese, Japanese and Thai have no spaces between words: there a piece can end after any word the word
+    // finder gives (spaces and marks stay with the word before them), and the pieces are chosen together.
+    const joined = hasNoSpaceScript(l.text);
+    let parts: string[];
+    if (joined) parts = evenPieces(noSpaceWords(l.text.trim()), max);
+    else {
+      parts = [];
+      let cur = '';
+      for (const w of l.text.split(/\s+/).filter(Boolean)) {
+        if (cur && textWidth(cur + ' ' + w) > max) {
           parts.push(cur);
           cur = w;
-        }
-      } else cur = cur ? cur + sep + w : w;
+        } else cur = cur ? cur + ' ' + w : w;
+      }
+      if (cur) parts.push(cur);
     }
-    if (cur) parts.push(cur);
     const total = parts.reduce((a, b) => a + textWidth(b), 0) || 1;
     let t = l.start;
     for (const pt of parts) {
@@ -240,18 +232,47 @@ export function dubCaptionCues(lines: { text: string; start: number; end: number
   return out;
 }
 
-const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
-const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uffef]/u;
-/** Marks that don't begin a line in Japanese: they stay with the character before them. */
-const NO_START = /^[、。，．！？）」』ー…・ぁぃぅぇぉっゃゅょァィゥェォッャュョ]$/u;
-/** Marks and particles after which a Japanese caption piece can end. */
-const BREAK_AFTER = /[、。！？はがをにもへ]/u;
-/** How wide a text reads, in the width of a Latin letter: Japanese, Chinese and Korean characters count as two. */
-export function textWidth(text: string): number {
-  let n = 0;
-  for (const ch of text) n += WIDE.test(ch) ? 2 : 1;
-  return n;
+/**
+ * Cuts a line of words (for a script without spaces) into pieces no wider than `max`, all about the same width,
+ * preferring to end a piece after a space, a mark or a Japanese particle, and never starting one with a mark.
+ * Each way of cutting is scored and the best kept, so no piece is left with a word or two.
+ */
+function evenPieces(units: string[], max: number): string[] {
+  const n = units.length;
+  if (!n) return [];
+  const w = units.map((u) => textWidth(u));
+  const total = w.reduce((a, b) => a + b, 0);
+  if (total <= max) return [units.join('').trim()];
+  const target = total / Math.ceil(total / max);
+  const good = (i: number) => /\s$/.test(units[i]!) || BREAK_AFTER.test([...units[i]!.trim()].pop() ?? '');
+  // best[j]: the lowest score for cutting the first j units; from[j]: where its last piece starts.
+  const best = new Array<number>(n + 1).fill(Infinity);
+  const from = new Array<number>(n + 1).fill(-1);
+  best[0] = 0;
+  for (let j = 1; j <= n; j++) {
+    let width = 0;
+    for (let i = j - 1; i >= 0; i--) {
+      width += w[i]!;
+      if (width > max && i < j - 1) break;
+      if (i > 0 && NO_START.test(units[i]!.trim())) continue;
+      if (best[i] === Infinity) continue;
+      const end = j === n || good(j - 1) ? 0 : (target * 0.3) ** 2;
+      const score = best[i]! + (target - width) ** 2 + end + (target * 0.5) ** 2;
+      if (score < best[j]!) {
+        best[j] = score;
+        from[j] = i;
+      }
+    }
+  }
+  const parts: string[] = [];
+  for (let j = n; j > 0; j = from[j]!) parts.unshift(units.slice(from[j]!, j).join('').trim());
+  return parts.filter(Boolean);
 }
+
+/** Marks that don't begin a line in Japanese or Chinese: they stay with the word before them. */
+const NO_START = /^[、。，．！？）」』ー…・ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/u;
+/** Marks and particles after which a Japanese caption piece can end. */
+const BREAK_AFTER = /[、。！？，はがをにもへ]/u;
 
 /** The dub lines of a clip, in order. */
 export const dubClips = (p: Project, sourceId: Id): Clip[] => p.clips.filter((c) => c.dubOf === sourceId).sort((a, b) => a.start - b.start);

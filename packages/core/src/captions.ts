@@ -2,6 +2,7 @@
  * Captions: timed lines of speech shown as text clips on their own track. They come from speech recognition
  * (word by word, grouped into lines here) or from a subtitle file (SubRip or WebVTT), and share one style.
  */
+import { joinsWithoutSpace, textWidth } from './wordsplit';
 import type { Clip, Project, TextStyle } from './types';
 
 /** One spoken word, with its time in seconds. */
@@ -69,8 +70,9 @@ export function groupWords(words: CaptionWord[], o: GroupOptions = DEFAULT_GROUP
       const gap = w.t0 - last.t1;
       const ended = /[.!?。！？]["')\]]*$/.test(last.w);
       // A comma is a good place to break once the line is half full.
-      const soft = /[,;:，、]["')\]]*$/.test(last.w) && joinWords(cur.map((x) => x.w)).length >= o.maxChars / 2;
-      if (ended || soft || gap >= o.pause || text.length > o.maxChars || w.t1 - cur[0]!.t0 > o.maxDuration) flush();
+      const soft = /[,;:，、]["')\]]*$/.test(last.w) && textWidth(joinWords(cur.map((x) => x.w))) >= o.maxChars / 2;
+      // Lines are measured by width: a Chinese or Japanese character takes the room of two Latin letters.
+      if (ended || soft || gap >= o.pause || textWidth(text) > o.maxChars || w.t1 - cur[0]!.t0 > o.maxDuration) flush();
     }
     cur.push(w);
   }
@@ -95,7 +97,7 @@ export function joinWords(ws: string[]): string {
     const w = raw.trim();
     if (!w) continue;
     if (!s) s = w;
-    else if (/^[,.!?;:%)\]}…'’]/.test(w) || /^n't$/i.test(w)) s += w;
+    else if (/^[,.!?;:%)\]}…'’]/.test(w) || /^n't$/i.test(w) || joinsWithoutSpace(s, w)) s += w;
     else s += ' ' + w;
   }
   return s;
