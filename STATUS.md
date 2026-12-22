@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-22 (step 122, work offline). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-22 (step 123, dub into Japanese and Korean). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -52,8 +52,8 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   alone, body tools included); 121 dub into many more languages (19 in all: Arabic, Czech, Danish, Dutch, Finnish,
   German, Hindi, Hungarian, Indonesian, Italian, Romanian, Russian, Swedish, Ukrainian and Vietnamese added); 122
   work offline (after the first visit Clipora opens, edits, saves and exports with no connection; the AI tools'
-  engines can be saved for offline use in Settings).
-- **Checks:** 610 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  engines can be saved for offline use in Settings); 123 dub into Japanese and Korean (21 dub languages in all).
+- **Checks:** 614 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows smaller than 900 by 560.
@@ -145,8 +145,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 122, work offline: done (with the connection cut, Clipora reloads, a new project opens, a video is imported
   and shown, and a 2-second MP4 is exported with all 60 frames; the project opens again after another offline
   reload; Generate captions says its files aren't on the device yet; after Save AI tools, the face finder works
-  offline; the legal pages open offline; a new deploy is picked up on the next visit and the old version's files are kept beside it). Next: AJ's
-  pick for step 123.
+  offline; the legal pages open offline; a new deploy is picked up on the next visit and the old version's files are kept beside it).
+- Step 123, dub into Japanese and Korean: done (with the real models, an English recording was dubbed into Japanese
+  and Korean in two spoken lines each, with captions that read correctly; the speech model, listening to the new
+  voice, wrote back 95% of the Japanese and all of the Korean; Japanese captions come in even pieces of about 15
+  characters that end after a mark or particle). Next: AJ's pick for step 124.
 
 ## Waits on AJ
 
@@ -179,9 +182,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   whole picture is blurred. The person's own outline can leave a faint glow in the blur close to them.
 - Dubbing speaks each line in one of the ten voices; it doesn't copy the speaker's own voice. Spanish, French and
   Portuguese use a second voice model (about 260 MB, downloaded the first time), and the 15 languages added in step
-  121 a third (about 400 MB the first time). Korean, Japanese, Polish, Turkish, Greek, Bulgarian, Croatian, Slovak,
-  Slovenian, Estonian, Latvian and Lithuanian, which the voice models also speak, aren't offered yet: no translation
-  model into them runs in the browser. Only German, Italian and Russian of the new 15 were checked with the real
+  121 a third (about 400 MB the first time). Japanese and Korean (step 123) also need a translation model of about
+  630 MB the first time; its Japanese is plainer than a person's, and can read stiffly. Polish, Turkish, Greek,
+  Bulgarian, Croatian, Slovak, Slovenian, Estonian, Latvian and Lithuanian, which the voice model also speaks, aren't
+  offered yet; the same translation model writes them, so they could be added the same way. Only German, Italian and Russian of the new 15 were checked with the real
   models; the rest use the same route and voice. Lines that
   run long are sped up to at most 1.35 times, so a fast speaker's English can trail a little behind the picture.
 - Offline, the AI tools that use downloaded models (captions, voices, dubbing, translation, vocal isolation, smart

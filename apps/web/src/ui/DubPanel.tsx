@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DUB_LANGUAGES, DUB_S3_LANGS, TTS_VOICES, dubClips, dubLanguageName, type Clip, type DubOriginal } from '@clipora/core';
+import { DUB_LANGUAGES, DUB_M2M_LANGS, DUB_S3_LANGS, TTS_VOICES, dubClips, dubLanguageName, type Clip, type DubOriginal } from '@clipora/core';
 import { useEditor } from '../state/editor';
 import { CAPTION_LANGUAGES } from '../state/speechActions';
 import { dubClip, dubByListening, stopDub, undub, useDubJob, type DubOptions } from '../state/dubActions';
@@ -127,7 +127,11 @@ export function DubSection({ c }: { c: Clip }) {
           </div>
           <p className="kf-hint">
             The speech, translation and voice models download the first time, then work on this device.
-            {DUB_S3_LANGS.includes(to) && <span data-testid="dub-big"> The voice for {toName} and the other new languages is about 400 MB.</span>}
+            {DUB_M2M_LANGS.includes(to) ? (
+              <span data-testid="dub-big"> {toName} needs a translation model of about 630 MB and a voice of about 400 MB, downloaded the first time.</span>
+            ) : (
+              DUB_S3_LANGS.includes(to) && <span data-testid="dub-big"> The voice for {toName} and the other new languages is about 400 MB.</span>
+            )}
           </p>
         </>
       )}

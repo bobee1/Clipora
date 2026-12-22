@@ -1,4 +1,4 @@
-// Step 117 and 121 checks: dubbing into Spanish, French, Portuguese and, since step 121, 15 more languages. With stand-ins for the three models it checks which
+// Step 117, 121 and 123 checks: dubbing into Spanish, French, Portuguese and, since steps 121 and 123, 17 more languages. With stand-ins for the three models it checks which
 // models each language goes through, that the voice is told the language, the names, captions and panel. With
 // MODEL=1 it dubs a real English recording into Spanish, Portuguese and French with the real models.
 import { createRequire } from 'module';
@@ -73,7 +73,7 @@ if (!REAL) {
   });
   await openDub(id);
   const opts = await page.$$eval('select[aria-label="Language to dub into"] option', (os) => os.map((o) => o.textContent));
-  const all = 'English,Spanish,French,Portuguese,Arabic,Czech,Danish,Dutch,Finnish,German,Hindi,Hungarian,Indonesian,Italian,Romanian,Russian,Swedish,Ukrainian,Vietnamese';
+  const all = 'English,Spanish,French,Portuguese,Arabic,Czech,Danish,Dutch,Finnish,German,Hindi,Hungarian,Indonesian,Italian,Japanese,Korean,Romanian,Russian,Swedish,Ukrainian,Vietnamese';
   ok(opts.join() === all, `the Dub part offers ${opts.length} languages (${opts.join(', ')})`);
   ok((await page.textContent('[data-testid="dub-go"]')) === 'Dub into English', 'English stays the first choice');
 
@@ -173,6 +173,25 @@ if (!REAL) {
   calls = await page.evaluate(() => window.__calls);
   ok(calls.translate.map((x) => x.model).join() === 'Xenova/opus-mt-es-en,Xenova/opus-mt-en-hi' && calls.speak.every((s) => s.lang === 'hi'), 'Spanish goes through English into Hindi');
   ok((await lines(id)).every((c) => c.name.startsWith('Hindi:')), 'and its lines are named Hindi');
+
+  // Step 123: Japanese, from English, through the many-language model told both languages.
+  await page.evaluate(() => { window.__calls = { listen: [], translate: [], speak: [] }; });
+  await page.selectOption('select[aria-label="Language spoken in the clip"]', 'en');
+  await page.selectOption('select[aria-label="Language to dub into"]', 'ja');
+  ok(/Japanese needs a translation model of about 630 MB and a voice of about 400 MB/.test((await page.textContent('[data-testid="dub-big"]')) || ''), 'picking Japanese says both downloads it needs the first time');
+  await page.click('[data-testid="dub-go"]');
+  await dubDone();
+  calls = await page.evaluate(() => window.__calls);
+  ok(calls.translate.map((x) => x.model).join() === 'Xenova/m2m100_418M' && calls.translate[0].texts.every((t) => t.startsWith('<<m2m:en:ja>> ')) && calls.speak.every((s) => s.lang === 'ja'), 'English goes into Japanese through the many-language model, told both languages, and is spoken in Japanese');
+  ok((await lines(id)).every((c) => c.name.startsWith('Japanese:')) && (await caps()).every((c) => c.caption.lang === 'ja'), 'with lines named Japanese and Japanese captions');
+  // Korean from French: through English first.
+  await page.evaluate(() => { window.__calls = { listen: [], translate: [], speak: [] }; });
+  await page.selectOption('select[aria-label="Language spoken in the clip"]', 'fr');
+  await page.selectOption('select[aria-label="Language to dub into"]', 'ko');
+  await page.click('[data-testid="dub-go"]');
+  await dubDone();
+  calls = await page.evaluate(() => window.__calls);
+  ok(calls.translate.map((x) => x.model).join() === 'Xenova/opus-mt-fr-en,Xenova/m2m100_418M' && calls.speak.every((s) => s.lang === 'ko'), 'French goes through English into Korean');
 } else {
   // The real models: Whisper hears the English recording, Opus-MT translates, Supertonic 2 speaks.
   await page.click('.asset-tab:has-text("Audio")');
@@ -187,6 +206,8 @@ if (!REAL) {
     ['de', 'German', ['nicht', 'was', 'ihr', 'dein', 'land', 'kann', 'für', 'sie', 'dich', 'euch', 'fragen', 'frage', 'tun']],
     ['it', 'Italian', ['non', 'cosa', 'che', 'il', 'tuo', 'paese', 'può', 'fare', 'per', 'te', 'voi', 'chiedete', 'chiedi']],
     ['ru', 'Russian', ['не', 'что', 'ваша', 'твоя', 'страна', 'может', 'сделать', 'для', 'вас', 'тебя', 'спрашивайте', 'спроси']],
+    ['ja', 'Japanese', ['国', 'あなた', '何', 'でき', '尋ね', '聞', 'ため', '求め']],
+    ['ko', 'Korean', ['나라', '국가', '당신', '무엇', '할 수', '묻', '물어', '위해']],
   ].filter(([to]) => !process.env.LANGS || process.env.LANGS.split(',').includes(to))) {
     await openDub(id);
     await page.selectOption('select[aria-label="Language spoken in the clip"]', 'en');
@@ -205,11 +226,17 @@ if (!REAL) {
     console.log(`${name}:`, text);
     ok(ls.length >= 1 && ls.every((c) => c.name.startsWith(name + ':')), `the recording is dubbed into ${name} in ${ls.length} lines`);
     const w = words(text);
-    const hits = want.filter((x) => w.includes(x));
-    ok(hits.length >= (to === 'ru' ? 3 : 4) && !w.includes('country') && !w.includes('ask'), `the lines are in ${name} (${hits.join(', ')})`);
+    // Japanese and Korean words are looked for in the text itself (Japanese has no spaces between words).
+    const cjk = ['ja', 'ko'].includes(to);
+    const hits = want.filter((x) => (cjk ? text.includes(x) : w.includes(x)));
+    ok(hits.length >= (to === 'ru' || cjk ? 3 : 4) && !w.includes('country') && !w.includes('ask'), `the lines are in ${name} (${hits.join(', ')})`);
+    if (cjk) {
+      const shown = (await caps()).map((c) => c.text.content);
+      ok(shown.length >= 2 && shown.every((t) => [...t].length <= 26), `the ${name} captions are in short pieces (${shown.map((t) => [...t].length).join(', ')} characters)`);
+    }
     const rms = ls.length ? await page.evaluate(async ([ids, a, b]) => { const m = await window.__clipora.mix(a, b, ids); const d = m.getChannelData(0); let s = 0; for (const x of d) s += x * x; return Math.sqrt(s / d.length); }, [ls.map((c) => c.id), ls[0].start, ls[0].start + ls[0].duration]) : 0;
     ok(rms > 0.02, `the ${name} voice is heard (level ${rms.toFixed(3)})`);
-    if (['de', 'it', 'ru'].includes(to) && ls.length) {
+    if (['de', 'it', 'ru', 'ja', 'ko'].includes(to) && ls.length) {
       // The new voice is listened to again by the speech model: its words should come back.
       const heard = await page.evaluate(async ([ids, a, b, to]) => {
         const m = await window.__clipora.mix(a, b, ids);
@@ -220,9 +247,18 @@ if (!REAL) {
         return ws.map((x) => x.w).join(' ');
       }, [ls.map((c) => c.id), ls[0].start, ls[ls.length - 1].start + ls[ls.length - 1].duration, to]);
       console.log(`${name} heard back:`, heard);
-      const hw = words(heard);
-      const back = [...new Set(w)].filter((x) => x.length > 2 && hw.includes(x));
-      ok(back.length >= 2, `the ${name} voice is understood when heard back (${back.join(', ')})`);
+      if (cjk) {
+        // Pairs of characters of the dub's text that come back in what the speech model heard.
+        const pairs = (t) => { const c = [...t.replace(/[^\p{L}\p{N}]/gu, '')]; return new Set(c.slice(1).map((x, i) => c[i] + x)); };
+        const want2 = pairs(text);
+        const got2 = pairs(heard);
+        const share = want2.size ? [...want2].filter((x) => got2.has(x)).length / want2.size : 0;
+        ok(share >= 0.4, `the ${name} voice is understood when heard back (${Math.round(share * 100)}% of its character pairs)`);
+      } else {
+        const hw = words(heard);
+        const back = [...new Set(w)].filter((x) => x.length > 2 && hw.includes(x));
+        ok(back.length >= 2, `the ${name} voice is understood when heard back (${back.join(', ')})`);
+      }
     }
   }
 }

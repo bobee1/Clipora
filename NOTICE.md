@@ -59,6 +59,13 @@ The files are shipped unchanged.
 - Copyright Language Technology Research Group at the University of Helsinki (Jörg Tiedemann and the OPUS-MT project)
 - Licence: CC-BY 4.0 or Apache License 2.0, depending on the pair, as given on each model's page under https://huggingface.co/Helsinki-NLP
 
+## M2M-100 translation model (downloaded when used; a server deploy may place it in /models)
+
+- Model: `Xenova/m2m100_418M`, an ONNX export of Facebook AI's M2M-100 (418M), https://huggingface.co/facebook/m2m100_418M
+- Used for: dubbing into Japanese and Korean (English into either); fetched from huggingface.co the first time (about 630 MB)
+- Copyright (c) Facebook, Inc. and its affiliates (now Meta Platforms, Inc.)
+- Licence: MIT License, as given on the model's page
+
 ## Spleeter two-stem model (downloaded when used; a server deploy may place it in /models)
 
 - Model: `csukuangfj/sherpa-onnx-spleeter-2stems-int8`, an int8 ONNX export of Deezer's Spleeter 2-stems model (voice and accompaniment), made for the sherpa-onnx project
@@ -92,7 +99,7 @@ The files are shipped unchanged.
 - Models: `onnx-community/Supertonic-TTS-ONNX`, an ONNX export of Supertone's Supertonic, and `onnx-community/Supertonic-TTS-2-ONNX`, an ONNX export of Supertonic 2, each with its ten voice style files
 - Used for: text to speech, and dubbing (Supertonic 2 speaks Spanish, French and Portuguese); the files are fetched from huggingface.co the first time a voice is used
 - Supertonic 2's licence is the same OpenRAIL-M text: https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE
-- Model: `Supertone/supertonic-3`, Supertone's own ONNX release of Supertonic 3, with its ten voice style files. Used for dubbing into Arabic, Czech, Danish, Dutch, Finnish, German, Hindi, Hungarian, Indonesian, Italian, Romanian, Russian, Swedish, Ukrainian and Vietnamese; fetched from huggingface.co the first time one of these is used (about 400 MB)
+- Model: `Supertone/supertonic-3`, Supertone's own ONNX release of Supertonic 3, with its ten voice style files. Used for dubbing into Arabic, Czech, Danish, Dutch, Finnish, German, Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Romanian, Russian, Swedish, Ukrainian and Vietnamese; fetched from huggingface.co the first time one of these is used (about 400 MB)
 - Supertonic 3's licence is the same OpenRAIL-M text: https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE
 - Copyright (c) 2025 Supertone Inc.
 - Licence: OpenRAIL-M, https://huggingface.co/Supertone/supertonic/blob/main/LICENSE

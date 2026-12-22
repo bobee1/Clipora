@@ -91,10 +91,10 @@ describe('dub captions', () => {
 });
 
 describe('dub into more languages', () => {
-  it('speaks 19 languages, each reached from English', () => {
-    expect(DUB_LANGUAGES.map((l) => l.id)).toEqual(['en', 'es', 'fr', 'pt', 'ar', 'cs', 'da', 'nl', 'fi', 'de', 'hi', 'hu', 'id', 'it', 'ro', 'ru', 'sv', 'uk', 'vi']);
+  it('speaks 21 languages, each reached from English', () => {
+    expect(DUB_LANGUAGES.map((l) => l.id)).toEqual(['en', 'es', 'fr', 'pt', 'ar', 'cs', 'da', 'nl', 'fi', 'de', 'hi', 'hu', 'id', 'it', 'ja', 'ko', 'ro', 'ru', 'sv', 'uk', 'vi']);
     for (const l of DUB_LANGUAGES) expect(dubRoute('en', l.id)).not.toBeNull();
-    expect(DUB_S3_LANGS).toHaveLength(15);
+    expect(DUB_S3_LANGS).toHaveLength(17);
     expect(dubLanguageName('de')).toBe('German');
     expect(dubLanguageName(undefined)).toBe('English');
     expect(dubLanguageName('pt')).toBe('Portuguese');
@@ -121,5 +121,47 @@ describe('dub into more languages', () => {
     expect(dubHearsEnglish('pt', 'fr')).toBe(true);
     expect(dubHearsEnglish('es', 'fr')).toBe(false);
     expect(dubHearsEnglish('en', 'pt')).toBe(false);
+  });
+});
+
+describe('dubbing into Japanese and Korean (step 123)', () => {
+  it('reaches both through the many-language model, told the languages', async () => {
+    const { dubRoute, DUB_LANGUAGES, DUB_M2M_LANGS, M2M_MODEL, m2mTag } = await import('../src/dub');
+    expect(DUB_LANGUAGES.map((l) => l.id)).toContain('ja');
+    expect(DUB_LANGUAGES.map((l) => l.id)).toContain('ko');
+    expect(DUB_M2M_LANGS).toEqual(['ja', 'ko']);
+    expect(dubRoute('en', 'ja')).toEqual([{ model: M2M_MODEL, prefix: '<<m2m:en:ja>> ' }]);
+    expect(dubRoute('es', 'ko')).toEqual([{ model: 'Xenova/opus-mt-es-en' }, { model: M2M_MODEL, prefix: m2mTag('en', 'ko') }]);
+    expect(dubRoute('ja', 'ja')).toEqual([]);
+  });
+
+  it('counts Japanese, Chinese and Korean characters as wide', async () => {
+    const { textWidth } = await import('../src/dub');
+    expect(textWidth('abc')).toBe(3);
+    expect(textWidth('あなた')).toBe(6);
+    expect(textWidth('나라 a')).toBe(6);
+    expect(textWidth('国、')).toBe(4);
+  });
+
+  it('cuts a Japanese line with no spaces into even pieces, never starting one with a mark', async () => {
+    const { dubCaptionCues } = await import('../src/dub');
+    const text = 'だから、私のアメリカの仲間たちは、あなたの国があなたのために何ができるかを尋ねないでください。';
+    const cues = dubCaptionCues([{ text, start: 0, end: 9 }]);
+    expect(cues.map((c) => c.text).join('')).toBe(text);
+    expect(cues.length).toBeGreaterThan(1);
+    const lens = cues.map((c) => [...c.text].length);
+    expect(Math.max(...lens) - Math.min(...lens)).toBeLessThanOrEqual(4);
+    expect(cues.every((c) => !/^[、。]/.test(c.text))).toBe(true);
+    expect(cues[0]!.start).toBe(0);
+    expect(cues[cues.length - 1]!.end).toBeCloseTo(9);
+  });
+
+  it('keeps Korean words whole, with fewer to a piece than English', async () => {
+    const { dubCaptionCues } = await import('../src/dub');
+    const text = '그래서 미국인들과 함께 당신의 나라가 당신을 위해 무엇을 할 수 있는지 묻지 말고';
+    const cues = dubCaptionCues([{ text, start: 0, end: 4 }]);
+    expect(cues.map((c) => c.text).join(' ')).toBe(text);
+    expect(cues.every((c) => c.text.split(' ').every((w) => text.split(' ').includes(w)))).toBe(true);
+    expect(cues.length).toBeGreaterThanOrEqual(2);
   });
 });

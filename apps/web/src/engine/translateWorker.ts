@@ -71,6 +71,8 @@ function load(id: number, model: string, base: string): Promise<TranslationPipel
 
 /** A line that starts with a target language tag, for a model that writes several languages (">>pt_br<< ..."). */
 const LANG_TAG = /^(>>\w+<<)\s*/;
+/** A line for a model that writes many languages and is told both ("<<m2m:en:ja>> ..."), such as M2M-100. */
+const M2M_TAG = /^<<m2m:(\w+):(\w+)>>\s*/;
 
 /**
  * Translates one line into the language its tag names. The library's tokenizer splits such a tag into ordinary
@@ -112,6 +114,13 @@ if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<TranslateIn>) => {
         progress: i / m.texts.length,
       });
       const text = m.texts[i]!;
+      const m2m = text.match(M2M_TAG);
+      if (m2m) {
+        const body = text.slice(m2m[0].length);
+        const r = body.trim() ? ((await run(body, { src_lang: m2m[1], tgt_lang: m2m[2], max_new_tokens: 200 } as Record<string, unknown>)) as { translation_text: string }[]) : [{ translation_text: body }];
+        out.push((r[0]?.translation_text ?? '').trim());
+        continue;
+      }
       const tagged = text.match(LANG_TAG);
       if (tagged) {
         out.push(await toLanguage(run, tagged[1]!, text.slice(tagged[0].length)));

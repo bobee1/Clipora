@@ -1,5 +1,5 @@
 /**
- * Dubbing: a clip's speech is heard, put into another language (19 in all), and spoken again by a voice,
+ * Dubbing: a clip's speech is heard, put into another language (21 in all), and spoken again by a voice,
  * one line at a time, each line placed where it was said. The original speech is lowered, muted or kept, and the
  * new lines can also go on as captions. Everything the dub adds is marked, so it can be taken off again in one go.
  */
@@ -42,6 +42,9 @@ export const DUB_LANGUAGES: readonly { id: string; label: string }[] = [
   { id: 'hu', label: 'Hungarian' },
   { id: 'id', label: 'Indonesian' },
   { id: 'it', label: 'Italian' },
+  // Added in step 123: reached by a model that writes many languages, as no single-pair model into them runs here.
+  { id: 'ja', label: 'Japanese' },
+  { id: 'ko', label: 'Korean' },
   { id: 'ro', label: 'Romanian' },
   { id: 'ru', label: 'Russian' },
   { id: 'sv', label: 'Swedish' },
@@ -63,6 +66,13 @@ export interface DubStep {
 /** The model that writes Portuguese (and other Romance languages) from English; it needs to be told which. */
 export const ROMANCE_MODEL = 'Xenova/opus-mt-en-ROMANCE';
 
+/** The model that writes Japanese and Korean from English (M2M-100, 418M, MIT licence); told the languages per line. */
+export const M2M_MODEL = 'Xenova/m2m100_418M';
+/** Dub languages reached through M2M-100, which downloads about 630 MB the first time. */
+export const DUB_M2M_LANGS = ['ja', 'ko'];
+/** The tag a line carries for M2M-100: which language it is in and which to write. */
+export const m2mTag = (from: string, to: string) => `<<m2m:${from}:${to}>> `;
+
 /**
  * The translation steps from the language heard to the language of the dub, or null when there is no way. Portuguese
  * comes from English through the Romance model; any other pair goes the way captions are translated.
@@ -72,6 +82,10 @@ export function dubRoute(from: string, to: string): DubStep[] | null {
   if (to === 'pt') {
     const toEn = from === 'en' ? [] : translationRoute(from, 'en');
     return toEn ? [...toEn.map((pair) => ({ model: translationModel(pair) })), { model: ROMANCE_MODEL, prefix: '>>pt_br<< ' }] : null;
+  }
+  if (DUB_M2M_LANGS.includes(to)) {
+    const toEn = from === 'en' ? [] : translationRoute(from, 'en');
+    return toEn ? [...toEn.map((pair) => ({ model: translationModel(pair) })), { model: M2M_MODEL, prefix: m2mTag('en', to) }] : null;
   }
   if (!DUB_LANGUAGES.some((l) => l.id === to)) return null;
   const r = translationRoute(from, to);
@@ -183,25 +197,53 @@ export const DUB_GROUP = { maxChars: 90, maxDuration: 8, pause: 0.7 };
 export function dubCaptionCues(lines: { text: string; start: number; end: number }[], max = 42): { start: number; end: number; text: string }[] {
   const out: { start: number; end: number; text: string }[] = [];
   for (const l of lines) {
-    const words = l.text.split(/\s+/).filter(Boolean);
+    // Japanese and Chinese have no spaces between words: there each character can end a piece.
+    const joined = !/\s/.test(l.text.trim()) && CJK.test(l.text);
+    const words = joined ? [...l.text.trim()] : l.text.split(/\s+/).filter(Boolean);
+    const sep = joined ? '' : ' ';
+    // Joined text is cut into pieces of about the same width, so no piece is left with a word or two.
+    const pieces = Math.ceil(textWidth(l.text.trim()) / max);
+    const limit = joined && pieces > 1 ? Math.min(max, Math.ceil(textWidth(l.text.trim()) / pieces) + 2) : max;
     const parts: string[] = [];
     let cur = '';
     for (const w of words) {
-      if (cur && (cur + ' ' + w).length > max) {
-        parts.push(cur);
-        cur = w;
-      } else cur = cur ? cur + ' ' + w : w;
+      if (cur && textWidth(cur + sep + w) > limit && !(joined && NO_START.test(w))) {
+        // In Japanese, end the piece after a mark or a particle near its end, rather than inside a word.
+        const chars = [...cur];
+        let at = -1;
+        if (joined) for (let i = chars.length - 1; i >= Math.max(1, chars.length - 6); i--) if (BREAK_AFTER.test(chars[i]!)) { at = i + 1; break; }
+        if (at > 0 && at < chars.length) {
+          parts.push(chars.slice(0, at).join(''));
+          cur = chars.slice(at).join('') + w;
+        } else {
+          parts.push(cur);
+          cur = w;
+        }
+      } else cur = cur ? cur + sep + w : w;
     }
     if (cur) parts.push(cur);
-    const total = parts.reduce((a, b) => a + b.length, 0) || 1;
+    const total = parts.reduce((a, b) => a + textWidth(b), 0) || 1;
     let t = l.start;
     for (const pt of parts) {
-      const d = ((l.end - l.start) * pt.length) / total;
+      const d = ((l.end - l.start) * textWidth(pt)) / total;
       out.push({ start: t, end: t + d, text: pt });
       t += d;
     }
   }
   return out;
+}
+
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uffef]/u;
+/** Marks that don't begin a line in Japanese: they stay with the character before them. */
+const NO_START = /^[、。，．！？）」』ー…・ぁぃぅぇぉっゃゅょァィゥェォッャュョ]$/u;
+/** Marks and particles after which a Japanese caption piece can end. */
+const BREAK_AFTER = /[、。！？はがをにもへ]/u;
+/** How wide a text reads, in the width of a Latin letter: Japanese, Chinese and Korean characters count as two. */
+export function textWidth(text: string): number {
+  let n = 0;
+  for (const ch of text) n += WIDE.test(ch) ? 2 : 1;
+  return n;
 }
 
 /** The dub lines of a clip, in order. */
