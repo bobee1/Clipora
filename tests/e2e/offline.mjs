@@ -158,6 +158,13 @@ await wait(800);
 ok((await P()).id === pid && (await P()).clips.length === 2, 'and opens with its video and sound');
 await goHome();
 
+// The legal pages open offline too (the live host sends "terms.html" on to "terms", which a kept copy must not repeat).
+await page.goto(URL + 'legal/terms.html').catch(() => {});
+ok((await page.locator('h1').textContent({ timeout: 10000 }).catch(() => '')) === 'Terms of use', 'the terms page opens offline');
+await page.goto(URL).catch(() => {});
+await page.waitForSelector('.ratio-pick', { timeout: 30000 });
+
+
 // ---------- online again: save the AI tools ----------
 await ctx.setOffline(false);
 await wait(500);
@@ -204,6 +211,11 @@ await goHome();
 // ---------- online: remove them ----------
 await ctx.setOffline(false);
 await wait(300);
+await page.goto(URL + 'legal/terms.html');
+await page.locator('nav').getByRole('link', { name: 'Privacy' }).click();
+await page.waitForLoadState();
+ok((await page.locator('h1').textContent({ timeout: 10000 }).catch(() => '')) === 'Privacy', 'online, the legal pages link on to each other with the service worker in place');
+await page.goto(URL);
 await newProject();
 await openSettings();
 await page.click('[data-testid="offline-forget"]');

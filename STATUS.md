@@ -145,7 +145,7 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 122, work offline: done (with the connection cut, Clipora reloads, a new project opens, a video is imported
   and shown, and a 2-second MP4 is exported with all 60 frames; the project opens again after another offline
   reload; Generate captions says its files aren't on the device yet; after Save AI tools, the face finder works
-  offline; a new deploy is picked up on the next visit and the old version's files are kept beside it). Next: AJ's
+  offline; the legal pages open offline; a new deploy is picked up on the next visit and the old version's files are kept beside it). Next: AJ's
   pick for step 123.
 
 ## Waits on AJ

@@ -13,6 +13,13 @@ const TOOLS = new Set(PLAN.tools.map((f) => url(f.p)));
 const INDEX = url('index.html');
 const ROOT = scope;
 
+/**
+ * A response that can be kept and served again. Some hosts answer "/index.html" and "/legal/terms.html" by sending the
+ * browser to the address without ".html"; a page can't be shown from a response that was redirected, so the copy
+ * kept is a plain one with the same body and headers.
+ */
+const plain = (res) => (res.redirected ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }) : res);
+
 /** The copy kept by any version of Clipora, so files that didn't change aren't downloaded again. */
 async function kept(href) {
   const names = (await caches.keys()).filter((n) => n.startsWith(PREFIX)).reverse();
@@ -29,7 +36,7 @@ async function keep(cache, href, fresh) {
   if (!fresh) {
     const old = await kept(href);
     if (old) {
-      await cache.put(href, old);
+      await cache.put(href, plain(old));
       return true;
     }
   }
@@ -37,7 +44,7 @@ async function keep(cache, href, fresh) {
     const res = await fetch(href, { cache: fresh ? 'no-cache' : 'default' });
     if (!res.ok || res.type === 'opaque') return false;
     if (href !== INDEX && /text\/html/i.test(res.headers.get('content-type') || '') && !/\.html$/.test(href)) return false;
-    await cache.put(href, res);
+    await cache.put(href, plain(res));
     return true;
   } catch {
     return false;
@@ -63,7 +70,7 @@ self.addEventListener('install', (e) => {
       const all = await toolsWereSaved();
       for (const h of TOOLS) {
         const old = await kept(h);
-        if (old) await cache.put(h, old);
+        if (old) await cache.put(h, plain(old));
       }
       if (all) {
         await cache.put(url(MARK), new Response('1'));
@@ -86,14 +93,20 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+/** A kept copy of a page, made plain if an earlier version kept it as a redirected response. */
+async function keptPlain(cache, href) {
+  const hit = (await cache.match(href)) || (await kept(href));
+  return hit ? plain(hit) : null;
+}
+
 async function fromNetworkFirst(e, req) {
   const cache = await caches.open(CACHE);
   try {
     const res = await fetch(req);
-    if (res.ok && /text\/html/i.test(res.headers.get('content-type') || '')) e.waitUntil(cache.put(INDEX, res.clone()).catch(() => {}));
+    if (res.ok && /text\/html/i.test(res.headers.get('content-type') || '')) e.waitUntil(cache.put(INDEX, plain(res.clone())).catch(() => {}));
     return res;
   } catch (err) {
-    const copy = (await cache.match(INDEX)) || (await kept(INDEX));
+    const copy = await keptPlain(cache, INDEX);
     if (copy) return copy;
     throw err;
   }
@@ -105,16 +118,16 @@ async function fromCacheFirst(e, req, href) {
   if (hit) return hit;
   const res = await fetch(req);
   // Kept while the page reads it, so a big file isn't held back until it is stored.
-  if (res.ok && res.type === 'basic' && !/text\/html/i.test(res.headers.get('content-type') || '')) e.waitUntil(cache.put(href, res.clone()).catch(() => {}));
+  if (res.ok && res.type === 'basic' && !/text\/html/i.test(res.headers.get('content-type') || '')) e.waitUntil(cache.put(href, plain(res.clone())).catch(() => {}));
   return res;
 }
 
 async function fromCacheThenRefresh(e, req, href) {
   const cache = await caches.open(CACHE);
-  const hit = (await cache.match(href)) || (await kept(href));
+  const hit = await keptPlain(cache, href);
   const fresh = fetch(req)
     .then((res) => {
-      if (res.ok && res.type === 'basic') e.waitUntil(cache.put(href, res.clone()).catch(() => {}));
+      if (res.ok && res.type === 'basic') e.waitUntil(cache.put(href, plain(res.clone())).catch(() => {}));
       return res;
     })
     .catch(() => null);
