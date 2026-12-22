@@ -282,6 +282,8 @@ Generated from git: every commit that built a step.
 | 126 | translate captions into more languages | 2026-12-22 19:51 | f9cd2e2 |
 | 126 | live check results | 2026-12-22 19:58 | ce39aea |
 | 127 | captions in Chinese and Thai | 2026-12-22 20:23 | 5e6f25e |
+| 127 | live check results | 2026-12-22 20:29 | 878001d |
+| 128 | phone-sized layout | 2026-12-22 21:42 | 0948974 |
 <!-- steps:end -->
 
 ## Commit log
@@ -509,4 +511,7 @@ Generated from git: every commit, oldest first.
 | 2026-12-22 19:52 | b09ba74 | Register: step 126 |
 | 2026-12-22 19:58 | ce39aea | Step 126: live check results |
 | 2026-12-22 20:23 | 5e6f25e | Step 127: captions in Chinese and Thai |
+| 2026-12-22 20:23 | 3893644 | Register: step 127 |
+| 2026-12-22 20:29 | 878001d | Step 127: live check results |
+| 2026-12-22 21:42 | 0948974 | Step 128: phone-sized layout |
 <!-- commits:end -->
