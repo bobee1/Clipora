@@ -86,11 +86,11 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-async function fromNetworkFirst(req) {
+async function fromNetworkFirst(e, req) {
   const cache = await caches.open(CACHE);
   try {
     const res = await fetch(req);
-    if (res.ok && /text\/html/i.test(res.headers.get('content-type') || '')) await cache.put(INDEX, res.clone());
+    if (res.ok && /text\/html/i.test(res.headers.get('content-type') || '')) e.waitUntil(cache.put(INDEX, res.clone()).catch(() => {}));
     return res;
   } catch (err) {
     const copy = (await cache.match(INDEX)) || (await kept(INDEX));
@@ -99,24 +99,26 @@ async function fromNetworkFirst(req) {
   }
 }
 
-async function fromCacheFirst(req, href) {
+async function fromCacheFirst(e, req, href) {
   const cache = await caches.open(CACHE);
   const hit = (await cache.match(href)) || (await kept(href));
   if (hit) return hit;
   const res = await fetch(req);
-  if (res.ok && res.type === 'basic' && !/text\/html/i.test(res.headers.get('content-type') || '')) await cache.put(href, res.clone()).catch(() => {});
+  // Kept while the page reads it, so a big file isn't held back until it is stored.
+  if (res.ok && res.type === 'basic' && !/text\/html/i.test(res.headers.get('content-type') || '')) e.waitUntil(cache.put(href, res.clone()).catch(() => {}));
   return res;
 }
 
-async function fromCacheThenRefresh(req, href) {
+async function fromCacheThenRefresh(e, req, href) {
   const cache = await caches.open(CACHE);
   const hit = (await cache.match(href)) || (await kept(href));
   const fresh = fetch(req)
-    .then(async (res) => {
-      if (res.ok && res.type === 'basic') await cache.put(href, res.clone());
+    .then((res) => {
+      if (res.ok && res.type === 'basic') e.waitUntil(cache.put(href, res.clone()).catch(() => {}));
       return res;
     })
     .catch(() => null);
+  e.waitUntil(fresh);
   if (hit) return hit;
   const res = await fresh;
   if (res) return res;
@@ -130,12 +132,12 @@ self.addEventListener('fetch', (e) => {
   if (u.origin !== self.location.origin || !req.url.startsWith(scope)) return;
   const href = u.origin + u.pathname;
   if (req.mode === 'navigate') {
-    if (href === ROOT || href === INDEX) e.respondWith(fromNetworkFirst(req));
-    else if (APP.has(href)) e.respondWith(fromCacheThenRefresh(req, href));
+    if (href === ROOT || href === INDEX) e.respondWith(fromNetworkFirst(e, req));
+    else if (APP.has(href)) e.respondWith(fromCacheThenRefresh(e, req, href));
     return;
   }
-  if (href.startsWith(scope + 'assets/')) e.respondWith(fromCacheFirst(req, href));
-  else if (APP.has(href) && href !== INDEX) e.respondWith(fromCacheThenRefresh(req, href));
+  if (href.startsWith(scope + 'assets/')) e.respondWith(fromCacheFirst(e, req, href));
+  else if (APP.has(href) && href !== INDEX) e.respondWith(fromCacheThenRefresh(e, req, href));
 });
 
 async function counts() {
