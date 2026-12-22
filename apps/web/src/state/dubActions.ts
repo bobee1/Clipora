@@ -189,7 +189,7 @@ export async function dubClip(id: Id, o: DubOptions): Promise<number> {
     console.warn('Dub stopped:', msg);
     toast(
       /fetch|network|load|Failed to|404|CORS|Content Security/i.test(msg)
-        ? downloadNote('The speech, translation or voice model could not be downloaded here. Dubbing needs Clipora running from its own address.')
+        ? downloadNote('The speech, translation or voice model could not be downloaded here. Dubbing needs Clipora running from its own address.', msg)
         : 'The dub stopped: ' + msg,
       7000,
     );

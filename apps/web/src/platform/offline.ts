@@ -125,11 +125,18 @@ export function startOffline(): void {
 export const OFFLINE_TOOL_NOTE = "You're offline, and this tool's files aren't on this device yet. Use it once while online, and it works offline after that.";
 const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
-export function downloadNote(online: string): string {
-  return isOffline() ? OFFLINE_TOOL_NOTE : online;
+export const BUSY_NOTE = 'The site the AI models come from is limiting downloads right now. Try again in a few minutes.';
+
+export function downloadNote(online: string, reason = ''): string {
+  if (isOffline()) return OFFLINE_TOOL_NOTE;
+  // Hugging Face answers 429 when too many files were asked for from one place in a short time.
+  if (/\b429\b|Too Many Requests/i.test(reason)) return BUSY_NOTE;
+  return online;
 }
 
 /** A tool's failure message: offline, when the failure was a download, the offline note; otherwise `prefix` and the reason. */
 export function toolFailure(prefix: string, msg: string): string {
-  return isOffline() && /fetch|network|load|Failed to|404|CORS|could not be downloaded|import/i.test(msg) ? OFFLINE_TOOL_NOTE : prefix + msg;
+  if (isOffline() && /fetch|network|load|Failed to|404|CORS|could not be downloaded|import/i.test(msg)) return OFFLINE_TOOL_NOTE;
+  if (/\b429\b|Too Many Requests/i.test(msg)) return BUSY_NOTE;
+  return prefix + msg;
 }

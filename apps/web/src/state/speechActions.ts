@@ -182,7 +182,7 @@ export async function autoCaptions(o: { source: CaptionSource; language: string;
     console.warn('Auto captions stopped:', msg);
     toast(
       /fetch|network|load|Failed to|404|CORS|Content Security/i.test(msg)
-        ? downloadNote('The speech model could not be downloaded here. Auto captions need Clipora running from its own address; you can import a caption file instead.')
+        ? downloadNote('The speech model could not be downloaded here. Auto captions need Clipora running from its own address; you can import a caption file instead.', msg)
         : 'Auto captions stopped: ' + msg,
       7000,
     );

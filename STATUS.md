@@ -192,6 +192,9 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   cutout, 3D zoom, AI remove) work only once their model has been downloaded on that device, by using the tool once
   online. Save AI tools keeps their engines, not the models. Music, sound effects and stock clips that are made on
   the device work offline. Offline support needs HTTPS and doesn't run on the private preview page.
+- The AI models come from Hugging Face unless they are placed on Clipora's own server or storage
+  (scripts/fetch-models.mjs). Hugging Face limits how many files one place can download in a short time; when it
+  does, the tool says so and can be tried again a few minutes later. A public launch should serve the models itself.
 - The AI tools use several cores in Chrome, Edge and Firefox; Safari doesn't support the header that allows it yet,
   so there they run on one core as before.
 - Export needs WebCodecs (current Chrome, Edge, Opera). Safari and Firefox haven't been checked.

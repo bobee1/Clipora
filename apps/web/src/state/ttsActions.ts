@@ -132,7 +132,7 @@ function failNote(e: unknown): string {
   const msg = (e as Error)?.message || String(e);
   console.warn('Text to speech stopped:', msg);
   return /fetch|network|Failed to load|Failed to start|404|CORS|Content Security|could not be downloaded|protobuf|onnx/i.test(msg)
-    ? downloadNote('The voice model could not be downloaded here. Text to speech needs Clipora running from its own address.')
+    ? downloadNote('The voice model could not be downloaded here. Text to speech needs Clipora running from its own address.', msg)
     : 'Text to speech stopped: ' + msg;
 }
 

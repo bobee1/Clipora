@@ -152,7 +152,7 @@ export async function translateCaptions(group: string, from: string, to: string,
     console.warn('Translation stopped:', msg);
     toast(
       /fetch|network|load|Failed to|404|CORS|Content Security/i.test(msg)
-        ? downloadNote('The translation model could not be downloaded here. Translation needs Clipora running from its own address.')
+        ? downloadNote('The translation model could not be downloaded here. Translation needs Clipora running from its own address.', msg)
         : 'Translation stopped: ' + msg,
       7000,
     );

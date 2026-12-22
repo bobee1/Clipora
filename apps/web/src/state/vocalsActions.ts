@@ -144,7 +144,7 @@ async function ensureParts(c: Clip): Promise<{ voice: string; music: string } | 
     console.warn('Vocal isolation stopped:', msg);
     toast(
       /fetch|network|load|Failed to|404|CORS|Content Security/i.test(msg)
-        ? downloadNote('The separation model could not be downloaded here. Vocal isolation needs Clipora running from its own address.')
+        ? downloadNote('The separation model could not be downloaded here. Vocal isolation needs Clipora running from its own address.', msg)
         : 'Vocal isolation stopped: ' + msg,
       7000,
     );

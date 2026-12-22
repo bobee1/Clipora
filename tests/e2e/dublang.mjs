@@ -192,6 +192,16 @@ if (!REAL) {
   await dubDone();
   calls = await page.evaluate(() => window.__calls);
   ok(calls.translate.map((x) => x.model).join() === 'Xenova/opus-mt-fr-en,Xenova/m2m100_418M' && calls.speak.every((s) => s.lang === 'ko'), 'French goes through English into Korean');
+  // When the model site limits downloads (it answers 429), the note says to try again soon.
+  await page.evaluate(() => {
+    const d = window.__clipora.dubber;
+    window.__realTranslate = d.translate;
+    d.translate = async () => { throw new Error('Error (429) occurred while trying to load file: "https://huggingface.co/x/resolve/main/tokenizer.json".'); };
+  });
+  await page.click('[data-testid="dub-go"]');
+  await dubDone();
+  ok(/limiting downloads right now\. Try again in a few minutes/.test(await toast()), `a download limit at the model site says to try again in a few minutes (${(await toast()).slice(-90)})`);
+  await page.evaluate(() => { window.__clipora.dubber.translate = window.__realTranslate; });
 } else {
   // The real models: Whisper hears the English recording, Opus-MT translates, Supertonic 2 speaks.
   await page.click('.asset-tab:has-text("Audio")');
