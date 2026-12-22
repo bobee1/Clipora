@@ -5,7 +5,7 @@
  */
 import { createClip } from './project';
 import { addClip, clipById } from './timeline';
-import { TRANSLATION_PAIRS, translationModel, translationRoute } from './translate';
+import { M2M_MODEL, ROMANCE_MODEL, TRANSLATION_PAIRS, m2mTag, translationModel, translationRoute } from './translate';
 import type { Animated, Clip, Id, Project } from './types';
 
 export type DubOriginal = 'lower' | 'mute' | 'keep';
@@ -73,15 +73,12 @@ export interface DubStep {
   prefix?: string;
 }
 
-/** The model that writes Portuguese (and other Romance languages) from English; it needs to be told which. */
-export const ROMANCE_MODEL = 'Xenova/opus-mt-en-ROMANCE';
 
-/** The model that writes Japanese, Korean and ten more from English (M2M-100, 418M, MIT licence); told the languages per line. */
-export const M2M_MODEL = 'Xenova/m2m100_418M';
+
+/* Japanese, Korean and ten more are written by M2M-100 (M2M_MODEL in translate.ts), told the languages per line. */
 /** Dub languages reached through M2M-100, which downloads about 630 MB the first time (ten added in step 124). */
 export const DUB_M2M_LANGS = ['ja', 'ko', 'bg', 'hr', 'et', 'el', 'lv', 'lt', 'pl', 'sk', 'sl', 'tr'];
-/** The tag a line carries for M2M-100: which language it is in and which to write. */
-export const m2mTag = (from: string, to: string) => `<<m2m:${from}:${to}>> `;
+
 
 /**
  * The translation steps from the language heard to the language of the dub, or null when there is no way. Portuguese

@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-22 (step 125, full check of steps 117 to 124). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-22 (step 126, translate captions into more languages). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -54,8 +54,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   work offline (after the first visit Clipora opens, edits, saves and exports with no connection; the AI tools'
   engines can be saved for offline use in Settings); 123 dub into Japanese and Korean; 124 dub into ten more languages (Bulgarian, Croatian, Estonian,
   Greek, Latvian, Lithuanian, Polish, Slovak, Slovenian and Turkish; 31 dub languages in all); 125 full check of
-  steps 117 to 124 on the live site (1,066 checks pass, nothing to fix).
-- **Checks:** 614 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  steps 117 to 124 on the live site (1,066 checks pass, nothing to fix); 126 translate captions into more
+  languages (34 caption languages, each into every other).
+- **Checks:** 618 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows smaller than 900 by 560.
@@ -159,7 +160,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   they touch (1,027 checks), a new check of the features used together (17: two cameras lined up by speech and cut, a
   photo of two people with one left as they are, a Japanese dub with captions, exported with no connection, saved and
   opened in a fresh browser), and the dubs again with the real models (22: English, Spanish, German, Japanese and
-  Polish). 1,066 checks pass, none fail; nothing needed fixing. Next: AJ's pick for step 126.
+  Polish). 1,066 checks pass, none fail; nothing needed fixing.
+- Step 126, translate captions into more languages: done (34 caption languages, and every one can be translated
+  into every other; with the real models, English captions came out in Spanish, Japanese and Polish; pairs with
+  no single-pair model, such as Romanian to English, go through M2M-100, and the panel says it is about 630 MB
+  the first time). Next: AJ's pick for step 127.
 
 ## Waits on AJ
 

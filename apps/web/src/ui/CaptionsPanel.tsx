@@ -19,7 +19,7 @@ import { ColorField } from './controls';
 import { IconExport, IconUpload } from './icons';
 import { CAPTION_FORMATS, downloadCaptions } from '../state/captionExport';
 import { autoLyrics, setLyricsText, startTapping, useLyrics } from '../state/lyricsActions';
-import { WORD_ANIMS, autoKeywords, captionLanguage, captionSets, clearKeywords, isKeyword, KEYWORD_COLOR, lyricLines, textWords, toggleKeyword, TRANSLATE_LANGUAGES, translationRoute } from '@clipora/core';
+import { WORD_ANIMS, autoKeywords, captionLanguage, captionSets, clearKeywords, isKeyword, KEYWORD_COLOR, lyricLines, textWords, toggleKeyword, TRANSLATE_LANGUAGES, translationSteps, usesM2M } from '@clipora/core';
 import { stopTranslating, translateCaptions, useTranslateJob, type TranslateMode } from '../state/translateActions';
 
 function Progress({ pct, label, onStop }: { pct: number; label: string; onStop: () => void }) {
@@ -290,7 +290,7 @@ function TranslateSection({ group }: { group: string }) {
   const [to, setTo] = useState(() => localStorage.getItem('clipora.translateTo') ?? (guessed === 'en' ? 'es' : 'en'));
   const job = useTranslateJob((s) => s);
   const working = job.phase !== 'idle';
-  const route = translationRoute(src, to);
+  const route = translationSteps(src, to);
   const go = (mode: TranslateMode) => {
     localStorage.setItem('clipora.translateTo', to);
     void translateCaptions(group, src, to, mode);
@@ -312,7 +312,7 @@ function TranslateSection({ group }: { group: string }) {
         <span>To</span>
         <select className="input" aria-label="Translate to" value={to} onChange={(e) => setTo(e.target.value)} disabled={working}>
           {TRANSLATE_LANGUAGES.map((l) => (
-            <option key={l.id} value={l.id} disabled={!translationRoute(src, l.id)?.length}>
+            <option key={l.id} value={l.id} disabled={!translationSteps(src, l.id)?.length}>
               {l.label}
             </option>
           ))}
@@ -346,6 +346,7 @@ function TranslateSection({ group }: { group: string }) {
           : !route.length
             ? 'Pick another language to translate to.'
             : 'The translation model runs on this device. Translate hides these captions and puts the new language in their place; Bilingual shows both.'}
+        {usesM2M(route) && <span data-testid="translate-big"> This pair uses a translation model of about 630 MB, downloaded the first time.</span>}
       </p>
     </div>
   );

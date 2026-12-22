@@ -126,7 +126,8 @@ describe('dub into more languages', () => {
 
 describe('dubbing into Japanese and Korean (step 123)', () => {
   it('reaches both through the many-language model, told the languages', async () => {
-    const { dubRoute, DUB_LANGUAGES, DUB_M2M_LANGS, M2M_MODEL, m2mTag } = await import('../src/dub');
+    const { dubRoute, DUB_LANGUAGES, DUB_M2M_LANGS } = await import('../src/dub');
+    const { M2M_MODEL, m2mTag } = await import('../src/translate');
     expect(DUB_LANGUAGES.map((l) => l.id)).toContain('ja');
     expect(DUB_LANGUAGES.map((l) => l.id)).toContain('ko');
     expect(DUB_M2M_LANGS).toEqual(['ja', 'ko', 'bg', 'hr', 'et', 'el', 'lv', 'lt', 'pl', 'sk', 'sl', 'tr']);

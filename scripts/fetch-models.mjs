@@ -35,8 +35,8 @@ const SPEECH = constant('apps/web/src/engine/speechWorker.ts', 'SPEECH_MODEL');
 const TTS = constant('apps/web/src/engine/ttsWorker.ts', 'TTS_MODEL');
 const TTS_MULTI = constant('apps/web/src/engine/ttsWorker.ts', 'TTS_MODEL_MULTI');
 const TTS3 = constant('apps/web/src/engine/supertonic3.ts', 'S3_MODEL');
-const ROMANCE = constant('packages/core/src/dub.ts', 'ROMANCE_MODEL');
-const M2M = constant('packages/core/src/dub.ts', 'M2M_MODEL');
+const ROMANCE = constant('packages/core/src/translate.ts', 'ROMANCE_MODEL');
+const M2M = constant('packages/core/src/translate.ts', 'M2M_MODEL');
 const OBJECT = constant('apps/web/src/engine/objectWorker.ts', 'OBJECT_MODEL');
 const VOCALS = constant('apps/web/src/engine/vocalsWorker.ts', 'VOCALS_REPO');
 const DEPTH = constant('apps/web/src/engine/depthWorker.ts', 'DEPTH_MODEL');
@@ -69,7 +69,7 @@ const MODELS = [
   only.has('erase') && { key: 'erase', repo: ERASE, files: [ERASE_FILE] },
   ...pairs.map((p) => ({ key: `translate ${p}`, repo: `Xenova/opus-mt-${p}`, onnx: ['encoder_model_quantized', 'decoder_model_merged_quantized'] })),
   only.has('translate') && { key: 'translate en-ROMANCE (dubbing into Portuguese)', repo: ROMANCE, onnx: ['encoder_model_quantized', 'decoder_model_merged_quantized'] },
-  only.has('translate') && { key: 'translate M2M-100 (dubbing into Japanese and Korean)', repo: M2M, onnx: ['encoder_model_quantized', 'decoder_model_merged_quantized'] },
+  only.has('translate') && { key: 'translate M2M-100 (dubbing into Japanese, Korean and ten more; captions between any two languages)', repo: M2M, onnx: ['encoder_model_quantized', 'decoder_model_merged_quantized'] },
 ].filter(Boolean);
 
 const DTYPE = /_(quantized|q4|q4f16|fp16|int8|uint8|bnb4)$/;

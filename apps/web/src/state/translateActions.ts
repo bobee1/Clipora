@@ -9,8 +9,7 @@ import {
   textAppearance,
   tidyTranslation,
   translatedCues,
-  translationModel,
-  translationRoute,
+  translationSteps,
   type Project,
 } from '@clipora/core';
 import { createStore, useStore } from './createStore';
@@ -110,7 +109,7 @@ export function placeTranslation(p: Project, group: string, texts: string[], fro
 /** Translates a caption set and adds the result. */
 export async function translateCaptions(group: string, from: string, to: string, mode: TranslateMode): Promise<boolean> {
   if (translateJob.get().phase !== 'idle') return false;
-  const route = translationRoute(from, to);
+  const route = translationSteps(from, to);
   if (!route) {
     toast(`Clipora can't translate ${languageName(from)} to ${languageName(to)} yet.`, 5000);
     return false;
@@ -127,7 +126,8 @@ export async function translateCaptions(group: string, from: string, to: string,
   try {
     for (let k = 0; k < route.length; k++) {
       const share = 1 / route.length;
-      texts = await translator.run(translationModel(route[k]!), texts, (stage, x) => {
+      const st = route[k]!;
+      texts = await translator.run(st.model, st.prefix ? texts.map((t) => st.prefix + t) : texts, (stage, x) => {
         translateJob.set(
           stage === 'download'
             ? { progress: (k + x * 0.4) * share, label: 'Loading the translation model' }

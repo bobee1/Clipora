@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { captionClips, createClip, createProject, guessLanguage, newTrack, tidyTranslation, translatedCues, translationRoute, captionLanguage } from '../src';
+import { captionClips, createClip, createProject, guessLanguage, newTrack, tidyTranslation, translatedCues, translationRoute, translationSteps, usesM2M, M2M_MODEL, ROMANCE_MODEL, TRANSLATE_LANGUAGES, captionLanguage } from '../src';
 
 function project() {
   const p = createProject();
@@ -49,6 +49,34 @@ describe('guessLanguage', () => {
     expect(guessLanguage('nous allons voir les amis et la famille')).toBe('fr');
     expect(guessLanguage('das ist nicht gut und ich weiß es')).toBe('de');
     expect(guessLanguage('xyz')).toBe('en');
+  });
+});
+
+describe('translationSteps (step 126)', () => {
+  it('keeps the single-pair models where they exist', () => {
+    expect(translationSteps('en', 'es')).toEqual([{ model: 'Xenova/opus-mt-en-es' }]);
+    expect(translationSteps('ja', 'es')).toEqual([{ model: 'Xenova/opus-mt-ja-en' }, { model: 'Xenova/opus-mt-en-es' }]);
+    expect(translationSteps('es', 'es')).toEqual([]);
+    expect(usesM2M(translationSteps('en', 'es'))).toBe(false);
+  });
+
+  it('writes Portuguese from English with the Romance model', () => {
+    expect(translationSteps('en', 'pt')).toEqual([{ model: ROMANCE_MODEL, prefix: '>>pt_br<< ' }]);
+  });
+
+  it('uses M2M-100 for every other pair, told both languages', () => {
+    expect(translationSteps('en', 'ja')).toEqual([{ model: M2M_MODEL, prefix: '<<m2m:en:ja>> ' }]);
+    expect(translationSteps('ro', 'en')).toEqual([{ model: M2M_MODEL, prefix: '<<m2m:ro:en>> ' }]);
+    expect(translationSteps('pt', 'ko')).toEqual([{ model: M2M_MODEL, prefix: '<<m2m:pt:ko>> ' }]);
+    expect(usesM2M(translationSteps('en', 'pl'))).toBe(true);
+    expect(translationSteps('en', 'xx')).toBeNull();
+  });
+
+  it('reaches every language from every other', () => {
+    const ids = TRANSLATE_LANGUAGES.map((l) => l.id);
+    expect(ids.length).toBe(34);
+    for (const a of ids) for (const b of ids) expect(translationSteps(a, b), `${a}-${b}`).not.toBeNull();
+    for (const id of ['pt', 'bg', 'hr', 'el', 'et', 'lv', 'lt', 'sk', 'sl']) expect(ids).toContain(id);
   });
 });
 

@@ -50,7 +50,8 @@ const T = page.locator('[data-testid=translate]');
 ok(await T.count() === 1, 'the Captions tab has a Translate section');
 ok((await T.locator('select[aria-label="Translate from"]').inputValue()) === 'en', 'it sees the captions are English');
 ok((await T.locator('select[aria-label="Translate to"]').inputValue()) === 'es', 'and offers Spanish to start');
-ok(await T.locator('select[aria-label="Translate to"] option[value="ja"]').evaluate((o) => o.disabled), 'languages it has no model for are off (English to Japanese)');
+const offered = await T.locator('select[aria-label="Translate to"] option').evaluateAll((os) => os.map((o) => ({ id: o.value, off: o.disabled })));
+ok(offered.length === 34 && offered.filter((o) => o.off).map((o) => o.id).join() === 'en', `every one of the ${offered.length} languages can be picked, Japanese and the nine added in step 126 included`);
 ok(await T.locator('select[aria-label="Translate to"] option[value="en"]').evaluate((o) => o.disabled), 'and so is the language they are already in');
 
 // 1. Bilingual, with the real model.
@@ -111,6 +112,7 @@ ok(s.length === 1 && !s[0].hidden, 'undo brings the English back');
 
 // 3. A pair with no model goes through English: checked with a stand-in for the model.
 await page.evaluate(() => {
+  window.__realRun ??= window.__clipora.translator.run;
   const calls = (window.__trCalls = []);
   window.__clipora.translator.run = async (model, texts) => { calls.push(model); return texts.map((t) => `[${model.slice(-5)}] ${t}`); };
 });
@@ -126,10 +128,27 @@ ok(s.length === 2 && s.find((x) => x.group !== orig.group).lines[0].text.content
 await undo();
 await page.evaluate((id) => window.__clipora.editor.set({ selection: [id], inspectorTab: 'captions' }), orig.lines[0].id);
 await wait(300);
+// Step 126: a pair with no model, even through English, goes through the many-language model, told both languages.
+await page.evaluate(() => { window.__trCalls = []; window.__trTexts = []; const r = window.__clipora.translator.run; window.__clipora.translator.run = async (model, texts, on) => { window.__trCalls.push(model); window.__trTexts.push(texts[0]); return r(model, texts, on); }; });
 await T.locator('select[aria-label="Translate from"]').selectOption('ro');
 await T.locator('select[aria-label="Translate to"]').selectOption('en');
-ok(await T.locator('[data-testid=translate-replace]').isDisabled(), 'a pair it can\'t do turns the buttons off');
-ok((await T.locator('.kf-hint').textContent()).includes("can't translate Romanian to English"), 'and says so');
+ok(!(await T.locator('[data-testid=translate-replace]').isDisabled()) && /about 630 MB/.test((await T.locator('[data-testid=translate-big]').textContent().catch(() => '')) || ''), 'Romanian to English, which has no model of its own, can be translated, and says the bigger model is downloaded the first time');
+await T.locator('[data-testid=translate-replace]').click();
+await idle();
+ok(JSON.stringify(await page.evaluate(() => window.__trCalls)) === '["Xenova/m2m100_418M"]' && (await page.evaluate(() => window.__trTexts[0])).startsWith('<<m2m:ro:en>> '), 'it goes through the many-language model, told Romanian to English');
+await undo();
+await page.evaluate((id) => window.__clipora.editor.set({ selection: [id], inspectorTab: 'captions' }), orig.lines[0].id);
+await wait(300);
+await page.evaluate(() => { window.__trCalls = []; window.__trTexts = []; });
+await T.locator('select[aria-label="Translate from"]').selectOption('en');
+await T.locator('select[aria-label="Translate to"]').selectOption('pt');
+ok((await T.locator('[data-testid=translate-big]').count()) === 0, 'English to Portuguese needs no bigger model');
+await T.locator('[data-testid=translate-replace]').click();
+await idle();
+ok(JSON.stringify(await page.evaluate(() => window.__trCalls)) === '["Xenova/opus-mt-en-ROMANCE"]' && (await page.evaluate(() => window.__trTexts[0])).startsWith('>>pt_br<< '), 'English to Portuguese goes through the Romance model, marked for Brazilian Portuguese');
+await undo();
+await page.evaluate((id) => window.__clipora.editor.set({ selection: [id], inspectorTab: 'captions' }), orig.lines[0].id);
+await wait(300);
 
 // 4. Stop.
 await page.evaluate(() => {
@@ -142,5 +161,23 @@ await wait(400);
 await page.locator('[data-testid=translate-progress] .btn:has-text("Stop")').click();
 await wait(4500);
 ok((await sets()).length === 1 && (await page.locator('[data-testid=translate-progress]').count()) === 0, 'Stop ends it and adds nothing');
+// With MODEL=1: the many-language model for real, into Japanese and Polish (step 126).
+if (process.env.MODEL === '1') {
+  for (const [to, name, check] of [['ja', 'Japanese', (t) => /[\u3040-\u30ff\u4e00-\u9fff]/.test(t) && !/[a-z]{4}/i.test(t)], ['pl', 'Polish', (t) => /(dzie[ńn]|przyjaciel|jutr|zobacz|dobry|mój|moj)/i.test(t)]]) {
+    await page.evaluate(() => { window.__clipora.translator.run = window.__realRun; });
+    await page.evaluate((id) => window.__clipora.editor.set({ selection: [id], inspectorTab: 'captions' }), orig.lines[0].id);
+    await wait(300);
+    await T.locator('select[aria-label="Translate from"]').selectOption('en');
+    await T.locator('select[aria-label="Translate to"]').selectOption(to);
+    const t1 = Date.now();
+    await T.locator('[data-testid=translate-replace]').click();
+    await idle();
+    const set = (await sets()).find((x) => x.group !== orig.group);
+    const texts = set ? set.lines.map((l) => l.text.content) : [];
+    console.log(`${name}:`, texts.join(' | '), `(${((Date.now() - t1) / 1000).toFixed(0)} s; ${(await page.locator('.toast').allTextContents()).slice(-1)})`);
+    ok(texts.length === 3 && texts.every((t) => t.trim() && check(t)), `the three lines come out in ${name} with the real model`);
+    await undo();
+  }
+}
 ok(errs.length === 0, 'no errors: ' + errs.join(' | '));
 await browser.close();

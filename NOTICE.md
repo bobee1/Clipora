@@ -62,7 +62,7 @@ The files are shipped unchanged.
 ## M2M-100 translation model (downloaded when used; a server deploy may place it in /models)
 
 - Model: `Xenova/m2m100_418M`, an ONNX export of Facebook AI's M2M-100 (418M), https://huggingface.co/facebook/m2m100_418M
-- Used for: dubbing into Japanese, Korean, Bulgarian, Croatian, Estonian, Greek, Latvian, Lithuanian, Polish, Slovak, Slovenian and Turkish (from English); fetched from huggingface.co the first time (about 630 MB)
+- Used for: dubbing into Japanese, Korean, Bulgarian, Croatian, Estonian, Greek, Latvian, Lithuanian, Polish, Slovak, Slovenian and Turkish (from English), and translating captions between languages that have no single-pair model; fetched from huggingface.co the first time (about 630 MB)
 - Copyright (c) Facebook, Inc. and its affiliates (now Meta Platforms, Inc.)
 - Licence: MIT License, as given on the model's page
 
