@@ -263,6 +263,8 @@ Generated from git: every commit that built a step.
 | 122 | keep plain copies of pages the host sends on, so legal links and offline start work on Cloudflare Pages | 2026-12-22 17:33 | 3511c36 |
 | 122 | live check results | 2026-12-22 17:39 | 80a625d |
 | 123 | dub into Japanese and Korean | 2026-12-22 18:10 | 613a88a |
+| 123 | live check results | 2026-12-22 18:21 | a6e4781 |
+| 124 | dub into ten more languages | 2026-12-22 18:32 | 1c30eb8 |
 <!-- steps:end -->
 
 ## Commit log
@@ -478,4 +480,8 @@ Generated from git: every commit, oldest first.
 | 2026-12-22 17:33 | e611d35 | Register: step 122 |
 | 2026-12-22 17:39 | 80a625d | Step 122: live check results |
 | 2026-12-22 18:10 | 613a88a | Step 123: dub into Japanese and Korean |
+| 2026-12-22 18:10 | 20fef32 | Register: step 123 |
+| 2026-12-22 18:16 | 9641816 | AI tools say when the model site is limiting downloads |
+| 2026-12-22 18:21 | a6e4781 | Step 123: live check results |
+| 2026-12-22 18:32 | 1c30eb8 | Step 124: dub into ten more languages |
 <!-- commits:end -->
