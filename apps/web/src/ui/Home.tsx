@@ -9,6 +9,7 @@ import { openProjectFile } from '../state/projectFile';
 import { RatioShape } from './controls';
 import { ProjectsSection } from './Projects';
 import { TemplatesSection } from './Templates';
+import { OfflinePill } from './OfflinePanel';
 
 const PICKS: [Ratio, string][] = [
   ['16:9', 'YouTube'],
@@ -68,6 +69,7 @@ export function Home() {
       <div className="home-top">
         <Logo />
         Clipora
+        <OfflinePill />
       </div>
       <BrowserNotice />
       <main className="home-main">

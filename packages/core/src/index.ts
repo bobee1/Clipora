@@ -87,3 +87,4 @@ export * from './replace';
 export * from './marks';
 export * from './musicfit';
 export * from './erase';
+export * from './offline';

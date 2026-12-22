@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { splitBigFiles } from './splitBigFiles';
+import { offlineFiles } from './offlineFiles';
 import { execFileSync } from 'node:child_process';
 
 // The commit and date this build was made from, shown on the crash screen; "dev" outside git.
@@ -14,10 +15,12 @@ function buildId(): string {
 }
 
 // base './' so the build works from any folder (the private preview page serves it from its own path).
+const BUILD = process.env.CLIPORA_BUILD || buildId();
+
 export default defineConfig({
   base: './',
-  plugins: [react(), splitBigFiles()],
-  define: { __CLIPORA_BUILD__: JSON.stringify(process.env.CLIPORA_BUILD || buildId()) },
+  plugins: [react(), splitBigFiles(), offlineFiles(BUILD)],
+  define: { __CLIPORA_BUILD__: JSON.stringify(BUILD) },
   build: {
     target: 'es2022',
     assetsInlineLimit: 0,

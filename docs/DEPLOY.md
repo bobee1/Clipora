@@ -54,7 +54,7 @@ npm run models -- --out apps/web/dist/models   # add --only ...,translate or --p
 Upload `apps/web/dist` as the site root and use the rules in `deploy/nginx.conf` (or the same ideas on another server):
 
 - `.wasm` as `application/wasm`; `.onnx`, `.bin` and `.tflite` as `application/octet-stream`.
-- `index.html` with `Cache-Control: no-cache`, so updates reach people on their next visit.
+- `index.html` and `sw.js` with `Cache-Control: no-cache`, so updates reach people on their next visit.
 - `/assets/` cached for a year (the file names change with every build).
 - `/models/` cached for a month.
 - Any unknown path answered with `index.html`.
@@ -151,6 +151,17 @@ docs.digitalocean.com/products/droplets/details/pricing.
 - Export uses WebCodecs, which current Chrome, Edge and Opera have. Clipora's checks run in Chromium; Safari and
   Firefox haven't been checked yet.
 - AI tools use WebGPU when the browser has it and WebAssembly otherwise.
+
+## Working offline
+
+Since step 122 the build carries `sw.js`, a service worker that keeps Clipora's own files (about 3.5 MB) on each
+device at the first visit, so Clipora opens, edits, saves and exports with no connection afterwards. The AI tools'
+engines (about 78 MB) are kept when a tool first needs them, or all at once from Settings > Offline > Save AI tools;
+models a tool downloads are kept by the tool after first use. The page itself is fetched fresh whenever there is a
+connection, so a new deploy reaches people on their next visit; each device keeps the files of the version before too,
+for a page still open on it. The service worker only starts over HTTPS (or on localhost), and not when Clipora is
+shown inside another page. It answers only for Clipora's own files; the models folder and other sites are not
+touched.
 
 ## Installing as an app
 

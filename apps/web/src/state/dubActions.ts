@@ -34,6 +34,7 @@ import { edit, editor, toast } from './editor';
 import { speechFromWorker, to16k } from './speechActions';
 import { translator } from './translateActions';
 import { speak, toBuffer } from './ttsActions';
+import { downloadNote } from '../platform/offline';
 
 export interface DubOptions {
   /** The language spoken in the clip, or 'auto' to let the speech model find it. */
@@ -188,7 +189,7 @@ export async function dubClip(id: Id, o: DubOptions): Promise<number> {
     console.warn('Dub stopped:', msg);
     toast(
       /fetch|network|load|Failed to|404|CORS|Content Security/i.test(msg)
-        ? 'The speech, translation or voice model could not be downloaded here. Dubbing needs Clipora running from its own address.'
+        ? downloadNote('The speech, translation or voice model could not be downloaded here. Dubbing needs Clipora running from its own address.')
         : 'The dub stopped: ' + msg,
       7000,
     );

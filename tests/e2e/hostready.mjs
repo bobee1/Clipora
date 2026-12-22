@@ -21,6 +21,14 @@ ok(!!headers && /\/assets\/\*\n\s+Cache-Control: public, max-age=31536000, immut
 ok(!!headers && /\/index\.html\n\s+Cache-Control: no-cache/.test(readFileSync(headers, 'utf8')), 'the _headers file keeps index.html fresh');
 ok(!!headers && /\/\*\n\s+Cross-Origin-Opener-Policy: same-origin\n\s+Cross-Origin-Embedder-Policy: credentialless/.test(readFileSync(headers, 'utf8')), 'the _headers file lets the AI tools use every core (cross-origin isolation)');
 
+ok(!!headers && /\/sw\.js\n\s+Cache-Control: no-cache/.test(readFileSync(headers, 'utf8')), 'the _headers file keeps the service worker fresh (step 122)');
+const sw = files.find((p) => p.endsWith('/sw.js'));
+const plan = sw ? JSON.parse(/const PLAN = (\{.*?\});\n/s.exec(readFileSync(sw, 'utf8'))?.[1] ?? 'null') : null;
+const rel = new Set(files.map((p) => p.slice(DIST.replace(/\/$/, '').length + 1)));
+const listed = plan ? [...plan.app, ...plan.tools] : [];
+ok(!!plan && listed.length > 50 && listed.every((f) => rel.has(f.p)) && listed.every((f) => statSync(join(DIST, f.p)).size === f.s), `the service worker lists ${listed.length} files, each in the build at its size`);
+ok(!!plan && plan.app.some((f) => f.p === 'index.html') && !listed.some((f) => f.p === '_headers' || f.p === 'sw.js'), 'it keeps the page and leaves out the server settings and itself');
+
 const parts = files.filter((p) => /ort-wasm-simd-threaded\.asyncify-[^/]+\.part\d+\.wasm$/.test(p)).sort();
 ok(parts.length >= 2, `the AI engine file is in ${parts.length} parts`);
 const whole = files.find((p) => /ort-wasm-simd-threaded\.asyncify-[^/.]+\.wasm$/.test(p));

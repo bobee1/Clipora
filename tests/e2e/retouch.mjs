@@ -15,7 +15,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) process.exitCode = 1; };
 
 async function openPage(blockFaces = false) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  // The face finder is blocked below with a route, which a service worker would answer first.
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));

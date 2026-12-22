@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-22 (step 121, dub into many more languages). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-22 (step 122, work offline). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -50,8 +50,10 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   multi-camera editing (recordings from several cameras lined up by their sound, then cut between at the playhead);
   120 retouch several people (everyone found, numbered and shown by face; each can have their own settings or be left
   alone, body tools included); 121 dub into many more languages (19 in all: Arabic, Czech, Danish, Dutch, Finnish,
-  German, Hindi, Hungarian, Indonesian, Italian, Romanian, Russian, Swedish, Ukrainian and Vietnamese added).
-- **Checks:** 605 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  German, Hindi, Hungarian, Indonesian, Italian, Romanian, Russian, Swedish, Ukrainian and Vietnamese added); 122
+  work offline (after the first visit Clipora opens, edits, saves and exports with no connection; the AI tools'
+  engines can be saved for offline use in Settings).
+- **Checks:** 610 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows smaller than 900 by 560.
@@ -139,7 +141,12 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 121, dub into many more languages: done (with the real models, an English recording was dubbed into German,
   Italian and Russian, each in two spoken lines with captions that read correctly; the speech model, listening to the
   new voice again, wrote back the same sentences word for word in all three; Spanish still uses its own voice model;
-  the routes into German and, through English, into Hindi are checked with stand-ins). Next: AJ's pick for step 122.
+  the routes into German and, through English, into Hindi are checked with stand-ins).
+- Step 122, work offline: done (with the connection cut, Clipora reloads, a new project opens, a video is imported
+  and shown, and a 2-second MP4 is exported with all 60 frames; the project opens again after another offline
+  reload; Generate captions says its files aren't on the device yet; after Save AI tools, the face finder works
+  offline; a new deploy is picked up on the next visit and the old version's files are kept beside it). Next: AJ's
+  pick for step 123.
 
 ## Waits on AJ
 
@@ -177,6 +184,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   model into them runs in the browser. Only German, Italian and Russian of the new 15 were checked with the real
   models; the rest use the same route and voice. Lines that
   run long are sped up to at most 1.35 times, so a fast speaker's English can trail a little behind the picture.
+- Offline, the AI tools that use downloaded models (captions, voices, dubbing, translation, vocal isolation, smart
+  cutout, 3D zoom, AI remove) work only once their model has been downloaded on that device, by using the tool once
+  online. Save AI tools keeps their engines, not the models. Music, sound effects and stock clips that are made on
+  the device work offline. Offline support needs HTTPS and doesn't run on the private preview page.
 - The AI tools use several cores in Chrome, Edge and Firefox; Safari doesn't support the header that allows it yet,
   so there they run on one core as before.
 - Export needs WebCodecs (current Chrome, Edge, Opera). Safari and Firefox haven't been checked.
@@ -189,4 +200,3 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 - Desktop app (Electron, same code) and mobile app.
 - Phase 3 cloud features: accounts, sync, shared library, server rendering.
-- Offline start after the first visit (service worker).

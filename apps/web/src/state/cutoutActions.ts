@@ -38,6 +38,7 @@ import { segment } from '../engine/segment';
 import { isMatteLoading, matteFrame, missingFrames, putMatteFrame, saveMatte } from '../engine/mattes';
 import { MATTE_SIDE, type MatteFrame } from '../engine/segment';
 import type { ObjectIn, ObjectOut } from '../engine/objectWorker';
+import { toolFailure } from '../platform/offline';
 
 interface CutoutJob {
   phase: 'idle' | 'working';
@@ -252,7 +253,7 @@ async function runOne(clipId: string): Promise<void> {
       }
     }
   } catch (e) {
-    toast((removing ? 'Could not remove the background: ' : 'Could not find the people: ') + (e as Error).message, 5000);
+    toast(toolFailure(removing ? 'Could not remove the background: ' : 'Could not find the people: ', (e as Error).message), 5000);
   }
   await saveMatte(mediaId);
   bumpMedia();
@@ -396,7 +397,7 @@ async function runObject(c: Clip): Promise<void> {
       closeVideo(v);
     }
   } catch (e) {
-    if (!stopped) toast('Could not cut out the object: ' + (e as Error).message, 5000);
+    if (!stopped) toast(toolFailure('Could not cut out the object: ', (e as Error).message), 5000);
   } finally {
     await saveMatte(key);
     bumpMedia();

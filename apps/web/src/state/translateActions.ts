@@ -17,6 +17,7 @@ import { createStore, useStore } from './createStore';
 import { edit, editor, toast } from './editor';
 import { placeCaptions } from './captionActions';
 import type { TranslateIn, TranslateOut } from '../engine/translateWorker';
+import { downloadNote } from '../platform/offline';
 
 export type TranslateMode = 'replace' | 'bilingual';
 
@@ -151,7 +152,7 @@ export async function translateCaptions(group: string, from: string, to: string,
     console.warn('Translation stopped:', msg);
     toast(
       /fetch|network|load|Failed to|404|CORS|Content Security/i.test(msg)
-        ? 'The translation model could not be downloaded here. Translation needs Clipora running from its own address.'
+        ? downloadNote('The translation model could not be downloaded here. Translation needs Clipora running from its own address.')
         : 'Translation stopped: ' + msg,
       7000,
     );

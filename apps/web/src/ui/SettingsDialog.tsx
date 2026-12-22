@@ -6,6 +6,7 @@ import { resetPrefs, setPref, usePrefs } from '../state/prefs';
 import { setPreviewAxis, useSkimOn } from '../state/skim';
 import { toast } from '../state/editor';
 import { IconClose } from './icons';
+import { OfflineSection } from './OfflinePanel';
 
 /** Whether the settings window is open. */
 export const settingsStore = createStore<{ open: boolean }>({ open: false });
@@ -170,6 +171,7 @@ export function SettingsDialog() {
             <h4>Storage</h4>
             <StorageRow />
           </section>
+          <OfflineSection />
           <section className="pref-section" aria-label="About">
             <h4>About Clipora</h4>
             <p className="pref-note">Clipora runs in this browser; your media and projects stay on this device.</p>

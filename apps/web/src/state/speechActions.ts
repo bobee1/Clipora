@@ -9,6 +9,7 @@ import { placeCaptions } from './captionActions';
 import { mixProjectAudio } from '../export/encode';
 import type { SpeechIn, SpeechOut } from '../engine/speechWorker';
 import type { CaptionWord } from '@clipora/core';
+import { downloadNote } from '../platform/offline';
 
 /** Heard words (times from `offset` in the project) become caption lines on their own track. */
 export function captionsFromWords(words: CaptionWord[], replace: boolean, offset = 0): number {
@@ -181,7 +182,7 @@ export async function autoCaptions(o: { source: CaptionSource; language: string;
     console.warn('Auto captions stopped:', msg);
     toast(
       /fetch|network|load|Failed to|404|CORS|Content Security/i.test(msg)
-        ? 'The speech model could not be downloaded here. Auto captions need Clipora running from its own address; you can import a caption file instead.'
+        ? downloadNote('The speech model could not be downloaded here. Auto captions need Clipora running from its own address; you can import a caption file instead.')
         : 'Auto captions stopped: ' + msg,
       7000,
     );

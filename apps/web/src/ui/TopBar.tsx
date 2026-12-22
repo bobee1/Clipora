@@ -5,6 +5,7 @@ import { Logo, IconBack, IconCheck, IconExport, IconKeyboard, IconPackage, IconS
 import { saveProjectFile } from '../state/projectFile';
 import { useKeymapVersion, withKeys } from './shortcuts';
 import { openSettings } from './SettingsDialog';
+import { OfflinePill } from './OfflinePanel';
 
 export function TopBar({ onExport, onShortcuts }: { onExport: () => void; onShortcuts: () => void }) {
   useKeymapVersion(); // tooltips show the person's own keys
@@ -42,6 +43,7 @@ export function TopBar({ onExport, onShortcuts }: { onExport: () => void; onShor
           <span style={{ color: 'var(--warn)' }}>Not saved: this browser blocked storage</span>
         )}
       </span>
+      <OfflinePill />
       <div className="grow" />
       <button
         className="icon-btn"

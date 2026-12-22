@@ -36,6 +36,7 @@ import { cancelErase, eraseJob, erasePicture } from '../engine/erase';
 import { grayFrame } from './trackActions';
 import { closeVideo, openVideo } from '../media/derive';
 import { FrameGrab } from '../media/frames';
+import { toolFailure } from '../platform/offline';
 
 /**
  * The time in the original file of what a video clip shows at timeline time t. A clip that plays its processed copy
@@ -291,7 +292,7 @@ async function cleanPhotoOnce(clipId: string): Promise<void> {
       id = asset.id;
       made.set(key, id);
     } catch (e) {
-      if ((e as Error).message !== 'Stopped') toast('Could not remove it: ' + (e as Error).message, 5000);
+      if ((e as Error).message !== 'Stopped') toast(toolFailure('Could not remove it: ', (e as Error).message), 5000);
       return;
     }
   }

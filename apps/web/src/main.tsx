@@ -18,6 +18,7 @@ import { BUILD, browserGaps, crashTest } from './ui/Safety';
 import { loadFonts } from './fonts';
 import { requestPersistence } from './storage/db';
 import { warmDownloads } from './platform/downloads';
+import { offline, refreshOffline, startOffline } from './platform/offline';
 import { bumpMedia, editor, getPlayhead, rootProject } from './state/editor';
 import { dubber, dubJob } from './state/dubActions';
 import { app, importFiles } from './state/actions';
@@ -55,9 +56,13 @@ import { deleteProxies, proxies, proxyReport, setProxies, startProxies } from '.
 void loadFonts();
 void requestPersistence();
 warmDownloads();
+startOffline();
 
 // A small handle for debugging in the browser console and for automated tests.
 (window as unknown as { __clipora: unknown }).__clipora = {
+  /** Working offline (step 122): the state, and asking the service worker again. */
+  offline: () => offline.get(),
+  offlineRefresh: refreshOffline,
   crash: () => crashTest.set({ armed: true }),
   build: BUILD,
   browserGaps,
