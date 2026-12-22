@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-21 (step 118, full check of every step on the live site). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-22 (step 119, multi-camera editing). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -46,8 +46,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   beat, with Apply to all text); 116 full check of steps 112 to 115 on the live site (903 checks pass, plus 13 for
   the features used together; a project file now carries the body found for body retouch); 117 dub into more
   languages (Spanish, French and Portuguese as well as English, with captions in the same language); 118 full
-  check of every step on the live site (3,484 checks pass, plus 90 with the real models; one check fixed).
-- **Checks:** 586 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  check of every step on the live site (3,484 checks pass, plus 90 with the real models; one check fixed); 119
+  multi-camera editing (recordings from several cameras lined up by their sound, then cut between at the playhead).
+- **Checks:** 598 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows smaller than 900 by 560.
@@ -123,7 +124,12 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   tools again with the real models (3D zoom 40, AI remove 35, dub 5, dub languages 10). No app bug found. One check
   was fixed: since step 107 the teleprompter scrolls at a reading pace, so the recording check now expects about a
   third of a line in 1.6 s instead of 20 px, and compares the clip's length with the time actually recorded rather
-  than a fixed limit that a busy machine went over. Next: AJ's pick for step 119.
+  than a fixed limit that a busy machine went over.
+- Step 119, multi-camera editing: done (three recordings of one scene that started at different moments were lined up
+  by their sound to within 0.02 s; cutting by click, by number key and while playing shows each camera in step with
+  the others, checked by a bar that sits at the same place for the same moment in every camera, in the preview and in
+  an exported MP4; the sound stays Camera 1's across the cuts, or follows the camera showing). Next: AJ's pick for
+  step 120.
 
 ## Waits on AJ
 
@@ -139,6 +145,9 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 ## Known limits
 
+- Multi-camera clips use each camera's whole recording, up to 9 cameras, and line them up by sound only when the
+  cameras heard the same thing; cameras with no shared sound start together and can be moved by undoing and lining
+  them up by their starts. A part with a speed curve can only change camera as a whole.
 - The AI tools that use downloaded models (speech captions, text to speech, lyrics, translation, vocal isolation,
   smart cutout, makeup, face retouch, the depth for 3D zoom and AI remove) work from Clipora's own address or the repo, not from the private preview
   page. They load models from Hugging Face unless the models are placed on the server or in storage.

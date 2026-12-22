@@ -22,6 +22,7 @@ import type { ClipReframe } from './reframe';
 import type { ClipRetouch } from './retouch';
 import type { ClipMotionBlur, ClipProcessed, SmoothMode, StabilizeLevel } from './motion';
 import type { ClipQuality } from './quality';
+import type { ClipMulticam } from './multicam';
 
 export type Id = string;
 
@@ -450,6 +451,8 @@ export interface Clip {
   layout?: ClipLayout;
   /** Set when the clip was placed with a picture-in-picture preset. */
   pip?: { spot: string; size: string; shape: string };
+  /** Part of a multi-camera clip: the camera it shows, the other cameras and where the sound comes from. */
+  multicam?: ClipMulticam;
   /** Motion tracking: this clip's position (and size, with follow size) was keyed to follow something in another clip. */
   track?: ClipTrack;
   /** In a template: the clip's slot number, from 1, for the user's own media. */

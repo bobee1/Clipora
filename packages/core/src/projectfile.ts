@@ -103,6 +103,7 @@ export function projectMediaIds(p: Project): string[] {
       if (c.mediaId) out.add(c.mediaId);
       if (c.processed?.mediaId) out.add(c.processed.mediaId);
       if (c.vocals) out.add(c.vocals.voice).add(c.vocals.music);
+      if (c.multicam) for (const a of c.multicam.angles) out.add(a.mediaId);
       if (c.compound) walk(c.compound.clips);
     }
   };

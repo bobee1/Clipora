@@ -34,12 +34,14 @@ import { deleteSelection } from '../state/actions';
 import { keyCaps, openShortcutSheet, shortcutById, useKeymapVersion, withKeys } from './shortcuts';
 import { CompoundSection } from './CompoundPanel';
 import { createCompound } from '../state/compoundActions';
+import { CamerasSection } from './MulticamPanel';
+import { createMulticam, useMulticamJob } from '../state/multicamActions';
 import { IconCompound } from './icons';
 import { getMedia, mediaDuration } from '../media/library';
 import { SpeedSection } from './SpeedPanel';
 import { BeatHitsSection } from './BeatHitsPanel';
 import { DubSection } from './DubPanel';
-import { canBeatHit } from '@clipora/core';
+import { canBeatHit, multicamBlocker, multicamOf } from '@clipora/core';
 import { SoundSwitch, SoundTools } from './AudioPanel';
 import { StickerSection } from './StickersPanel';
 import { VisualizerSection } from './VisualizerPanel';
@@ -575,6 +577,7 @@ function tabsFor(c: Clip): TabDef[] {
   switch (c.kind) {
     case 'video':
       return [
+        ...(multicamOf(c) ? [{ id: 'cameras', label: 'Cameras' }] : []),
         { id: 'video', label: 'Video' },
         { id: 'anim', label: 'Animation' },
         { id: 'adjust', label: 'Adjust' },
@@ -687,8 +690,10 @@ export function Inspector() {
                 Delete them
               </button>
             </div>
+            <MulticamMake />
           </div>
         )}
+        {clip && active === 'cameras' && multicamOf(clip) && <CamerasSection key={clip.multicam!.group} c={clip} />}
         {clip && active === 'video' && (
           <>
             {clip.kind === 'color' && (
@@ -769,5 +774,31 @@ export function Inspector() {
         )}
       </div>
     </section>
+  );
+}
+
+/** Selection tab: make a multi-camera clip from video clips of the same moment, one from each camera. */
+function MulticamMake() {
+  const why = useEditor((s) => (s.selection.every((id) => clipById(s.project, id)?.kind === 'video') ? multicamBlocker(s.project, s.selection) : 'not videos'));
+  const [bySound, setBySound] = useState(true);
+  const working = useMulticamJob((s) => s.phase === 'working');
+  if (why === 'not videos') return null;
+  return (
+    <div className="mc-make" style={{ marginTop: 12 }}>
+      <h4>Multi-camera</h4>
+      <p className="kf-hint" style={{ marginTop: 0 }}>
+        Recordings of the same moment from different cameras become one clip you can cut between. The first on the timeline is Camera 1.
+      </p>
+      <label className="reframe-all">
+        <input type="checkbox" checked={bySound} onChange={(e) => setBySound(e.target.checked)} />
+        Line them up by their sound
+      </label>
+      <div className="btn-row">
+        <button className="btn primary" data-testid="make-multicam" disabled={!!why || working} onClick={() => void createMulticam(bySound)}>
+          {working ? 'Lining up...' : 'Make multi-camera clip'}
+        </button>
+      </div>
+      {why && <p className="kf-hint" data-testid="multicam-why">{why}</p>}
+    </div>
   );
 }

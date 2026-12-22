@@ -378,7 +378,7 @@ export function selectAll(): void {
 
 /** True when a clip anywhere in the project uses the file, inside compound clips too. */
 function clipsUse(p: Project, mediaId: string): boolean {
-  return sceneClips(p).some((s) => s.clip.mediaId === mediaId);
+  return sceneClips(p).some((s) => s.clip.mediaId === mediaId || !!s.clip.multicam?.angles.some((a) => a.mediaId === mediaId));
 }
 
 export function mediaInUse(mediaId: string): boolean {

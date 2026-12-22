@@ -3,7 +3,7 @@ import { useProcessJob, useStabilizeJob } from '../state/motionActions';
 import { pausesOf, useSilences } from '../state/silenceActions';
 import { memo, useMemo, useRef, useState } from 'react';
 import { ANIMATED_PROPS, animById, beatTimes, curveById, sourceTime, voiceById, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, addVolumeKey, lineToVolume, offsetVolume, removeKey, setKey, volumeLabel, volumeLinePath, volumeToLine, VOL_DB_FLOOR, VOL_DB_TOP, fadeFromHandle, fadeLabel, type Animated, type Clip, type Track } from '@clipora/core';
-import { getMedia, soundMediaId } from '../media/library';
+import { getMedia, soundMediaId, soundShift } from '../media/library';
 import { beginGesture, edit, editor, endGesture, gestureUpdate, getPlayhead, useEditor } from '../state/editor';
 import { player } from '../engine/player';
 import { duckAmountFor, duckGainAt, duckGains } from '../engine/ducking';
@@ -104,6 +104,7 @@ function useDuck(clip: Clip): Float32Array | null {
 function Waveform({ clip, height, color }: { clip: Clip; height: string; color: string }) {
   const m = getMedia(soundMediaId(clip));
   const peaks = m?.peaks;
+  const shift = soundShift(clip);
   const duck = useDuck(clip);
   const duckLine = useMemo(() => {
     if (!duck) return '';
@@ -123,7 +124,7 @@ function Waveform({ clip, height, color }: { clip: Clip; height: string; color: 
     let bottom = '';
     for (let i = 0; i <= n; i++) {
       const tl = (clip.duration * i) / n;
-      const src = sourceTime(clip, clip.start + tl);
+      const src = sourceTime(clip, clip.start + tl) + shift;
       const pi = Math.min(peaks.length - 1, Math.max(0, Math.floor(src * 100)));
       let a = peaks[pi]! * vol * (hasKeys(clip.volume) ? valueAt(clip.volume, tl) : 1);
       if (clip.fadeIn > 0 && tl < clip.fadeIn) a *= tl / clip.fadeIn;
@@ -134,7 +135,7 @@ function Waveform({ clip, height, color }: { clip: Clip; height: string; color: 
       bottom = ` L${tl.toFixed(3)} ${(0.5 + v).toFixed(3)}` + bottom;
     }
     return top + bottom + ' Z';
-  }, [peaks, clip.start, clip.duration, clip.inPoint, clip.speed, clip.speedCurve, clip.volume, clip.fadeIn, clip.fadeOut, duck]);
+  }, [peaks, shift, clip.start, clip.duration, clip.inPoint, clip.speed, clip.speedCurve, clip.volume, clip.fadeIn, clip.fadeOut, duck]);
   if (!peaks) return null;
   return (
     <svg className="clip-wave" style={{ height }} viewBox={`0 0 ${clip.duration} 1`} preserveAspectRatio="none" aria-hidden="true">
@@ -561,6 +562,11 @@ export const ClipView = memo(function ClipView(p: ClipViewProps) {
         {clip.kind === 'filter' && <IconFilter size={12} />}
         {clip.kind === 'adjust' && <IconAdjust size={12} />}
         {clip.kind === 'compound' && <IconCompound size={12} />}
+        {clip.multicam && (
+          <span className="clip-cam" title={`${clip.multicam.name}: ${clip.multicam.angles[clip.multicam.angle]?.name ?? ''}`} aria-label={`${clip.multicam.name}, camera ${clip.multicam.angle + 1}`}>
+            {clip.multicam.angle + 1}
+          </span>
+        )}
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{clip.kind === 'text' ? clip.text?.content.split('\n')[0] : clip.name}</span>
         {clip.filter && clip.kind !== 'filter' && (
           <span className="clip-badge" title={`Filter: ${filterById(clip.filter.id)?.name ?? ''}`} aria-label="Has a filter">

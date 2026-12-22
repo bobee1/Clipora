@@ -16,6 +16,7 @@ import {
 } from '../state/timelineActions';
 import { flipSelection, openCrop, rotateSelection, switchSelectionTrack } from '../state/frameActions';
 import { breakApartCompound, createCompound } from '../state/compoundActions';
+import { cutToCameraKey } from '../state/multicamActions';
 import { pickFiles } from './AssetPanel';
 import { copyAttributes, openPasteAttributes } from '../state/attributeActions';
 import { createStore, useStore } from '../state/createStore';
@@ -204,6 +205,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'compound', group: 'Clip', label: 'Make a compound clip from the selection', keys: ['Alt+G'], run: () => void createCompound() },
   { id: 'uncompound', group: 'Clip', label: 'Break a compound clip apart', keys: ['Alt+Shift+G'], run: () => void breakApartCompound() },
   { id: 'compound-open', group: 'Clip', label: 'Open a compound clip', keys: ['Double-click'], info: true },
+  { id: 'camera', group: 'Clip', label: 'Cut to camera 1 to 9 of a multi-camera clip at the playhead', keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9'], run: (e) => cutToCameraKey(e) },
   { id: 'canvas-snap', group: 'Clip', label: 'Turn in 15° steps on the preview', keys: ['Shift+Drag'], info: true },
 
   // Project

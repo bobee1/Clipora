@@ -109,6 +109,7 @@ export function replaceClip(p: Project, id: Id, m: NewMedia, sizeOf: SizeOf, opt
   if (m.name) c.name = m.name;
   delete c.reversed;
   delete c.freeze;
+  delete c.multicam;
   if (c.processed) {
     delete c.processed;
     res.reprocess = true;

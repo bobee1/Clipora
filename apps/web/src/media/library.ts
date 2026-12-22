@@ -1,4 +1,4 @@
-import { frameAt, picTime, uid, type Clip, type MediaAsset, type MediaKind } from '@clipora/core';
+import { frameAt, multicamSoundOf, picTime, uid, type Clip, type MediaAsset, type MediaKind } from '@clipora/core';
 import { animType, decodeAnimated, type AnimFrames } from './animated';
 import { bumpMedia } from '../state/editor';
 import { dropMatte, loadMatte } from '../engine/mattes';
@@ -52,13 +52,54 @@ export function getMedia(id: string | undefined): RuntimeMedia | undefined {
   return id ? lib.get(id) : undefined;
 }
 
-/** The media a clip's sound comes from: its own, or the voice or music part when vocal isolation is on. */
+/** The media a clip's sound comes from: its own, the voice or music part when vocal isolation is on, or for a
+ * multi-camera clip the camera picked for the sound. */
 export function soundMediaId(c: Clip): string | undefined {
+  const mc = multicamSoundOf(c);
+  if (mc) return mc.mediaId;
   return c.vocals ? (c.vocals.keep === 'voice' ? c.vocals.voice : c.vocals.music) : c.mediaId;
+}
+
+/** Seconds from a clip's own source time to the same moment in its sound's file (non-zero for a multi-camera
+ * clip whose sound comes from another camera). */
+export function soundShift(c: Clip): number {
+  return multicamSoundOf(c)?.shift ?? 0;
+}
+
+/** Another camera's sound moved onto this camera's file times, kept while the files stay the same. */
+const shiftedSounds = new Map<string, { src: AudioBuffer; out: AudioBuffer }>();
+
+/** `src` moved so that its time τ + shift plays at τ, as long as `length` seconds; silence where it has nothing. */
+function shiftSound(src: AudioBuffer, shift: number, length: number): AudioBuffer {
+  const sr = src.sampleRate;
+  const n = Math.max(1, Math.round(length * sr));
+  const out = new AudioBuffer({ length: n, numberOfChannels: src.numberOfChannels, sampleRate: sr });
+  const d = Math.round(shift * sr);
+  for (let ch = 0; ch < src.numberOfChannels; ch++) {
+    const from = src.getChannelData(ch);
+    const to = out.getChannelData(ch);
+    const a = Math.max(0, -d);
+    const b = Math.min(n, from.length - d);
+    if (b > a) to.set(from.subarray(a + d, b + d), a);
+  }
+  return out;
 }
 
 /** A clip's decoded sound, as it should be heard before its own effects. */
 export function clipSound(c: Clip): AudioBuffer | undefined {
+  const mc = multicamSoundOf(c);
+  if (mc) {
+    const src = getMedia(mc.mediaId)?.audio;
+    const own = getMedia(c.mediaId);
+    if (!src || !own) return undefined;
+    const length = Math.max(own.asset.duration, own.audio?.duration ?? 0, src.duration - mc.shift);
+    const key = `${mc.mediaId}|${c.mediaId}|${mc.shift.toFixed(5)}`;
+    const hit = shiftedSounds.get(key);
+    if (hit && hit.src === src) return hit.out;
+    const out = shiftSound(src, mc.shift, length);
+    shiftedSounds.set(key, { src, out });
+    return out;
+  }
   return getMedia(soundMediaId(c))?.audio;
 }
 
@@ -71,6 +112,7 @@ export function mediaDuration(id: string): number | undefined {
 }
 
 export function clearLibrary(): void {
+  shiftedSounds.clear();
   for (const m of lib.values()) {
     URL.revokeObjectURL(m.url);
     if (m.strip) URL.revokeObjectURL(m.strip.url);
