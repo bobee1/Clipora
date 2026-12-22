@@ -273,6 +273,7 @@ Generated from git: every commit that built a step.
 | 124 | dub into ten more languages | 2026-12-22 18:32 | 1c30eb8 |
 | 124 | live check results | 2026-12-22 18:43 | 481ea66 |
 | 125 | full check of steps 117 to 124 on the live site | 2026-12-22 19:33 | 15001a2 |
+| 126 | translate captions into more languages | 2026-12-22 19:51 | f9cd2e2 |
 <!-- steps:end -->
 
 ## Commit log
@@ -495,4 +496,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-22 18:32 | c86d581 | Register: step 124 |
 | 2026-12-22 18:43 | 481ea66 | Step 124: live check results |
 | 2026-12-22 19:33 | 15001a2 | Step 125: full check of steps 117 to 124 on the live site |
+| 2026-12-22 19:33 | 194e025 | Register: step 125 |
+| 2026-12-22 19:51 | f9cd2e2 | Step 126: translate captions into more languages |
 <!-- commits:end -->
