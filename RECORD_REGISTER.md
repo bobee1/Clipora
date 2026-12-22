@@ -239,6 +239,7 @@ Generated from git: every commit that built a step.
 | 116 | full check of steps 112 to 115 | 2026-12-21 14:29 | cc8a914 |
 | 117 | dub into more languages | 2026-12-21 18:35 | 50295f1 |
 | 118 | full check of every step | 2026-12-21 20:20 | 950c4da |
+| 119 | multi-camera editing | 2026-12-22 03:01 | da3b12b |
 <!-- steps:end -->
 
 ## Commit log
@@ -439,4 +440,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-21 18:35 | 50295f1 | Step 117: dub into more languages |
 | 2026-12-21 18:35 | 1a87ea3 | Register: step 117 |
 | 2026-12-21 20:20 | 950c4da | Step 118: full check of every step |
+| 2026-12-21 20:20 | ea1966e | Register: step 118 |
+| 2026-12-22 03:01 | da3b12b | Step 119: multi-camera editing |
 <!-- commits:end -->
