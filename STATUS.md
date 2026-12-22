@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-22 (step 119, multi-camera editing). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-22 (step 120, retouch several people). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -47,8 +47,10 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   the features used together; a project file now carries the body found for body retouch); 117 dub into more
   languages (Spanish, French and Portuguese as well as English, with captions in the same language); 118 full
   check of every step on the live site (3,484 checks pass, plus 90 with the real models; one check fixed); 119
-  multi-camera editing (recordings from several cameras lined up by their sound, then cut between at the playhead).
-- **Checks:** 598 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  multi-camera editing (recordings from several cameras lined up by their sound, then cut between at the playhead);
+  120 retouch several people (everyone found, numbered and shown by face; each can have their own settings or be left
+  alone, body tools included).
+- **Checks:** 605 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows smaller than 900 by 560.
@@ -128,8 +130,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 119, multi-camera editing: done (three recordings of one scene that started at different moments were lined up
   by their sound to within 0.02 s; cutting by click, by number key and while playing shows each camera in step with
   the others, checked by a bar that sits at the same place for the same moment in every camera, in the preview and in
-  an exported MP4; the sound stays Camera 1's across the cuts, or follows the camera showing). Next: AJ's pick for
-  step 120.
+  an exported MP4; the sound stays Camera 1's across the cuts, or follows the camera showing).
+- Step 120, retouch several people: done (on a photo of two people, Find people finds both, numbered from the left
+  with their faces shown; Person 2 left as they are stays untouched while Person 1 is smoothed and slimmed; a body is
+  found for each, and wider shoulders for Person 1 changes only theirs; in a video of the two drifting left the
+  numbers hold and only Person 1 is smoothed in the frames the export makes). Next: AJ's pick for step 121.
 
 ## Waits on AJ
 
@@ -145,6 +150,8 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 ## Known limits
 
+- Retouch follows up to three people. Find people looks at each frame in several parts, so it takes about three times
+  as long as finding the faces for the face tools; without it the body tools follow one person.
 - Multi-camera clips use each camera's whole recording, up to 9 cameras, and line them up by sound only when the
   cameras heard the same thing; cameras with no shared sound start together and can be moved by undoing and lining
   them up by their starts. A part with a speed curve can only change camera as a whole.

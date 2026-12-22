@@ -424,6 +424,7 @@ function dropMediaExtras(c: Clip): void {
   delete c.reversed;
   delete c.beats;
   delete c.autoBeats;
+  delete c.retouchPeople;
 }
 
 /** Points a clip of a multi-camera clip at another camera, keeping its moment in group time. */

@@ -45,6 +45,8 @@ export interface FaceRecord {
   id: string;
   video: boolean;
   frames: [number, number[][]][];
+  /** Frames looked at closely for everyone in them (Find people), not only the first faces seen. */
+  deep?: number[];
 }
 
 /** How the camera moved in one video, for stabilize: per measured step, its index and [dx, dy, turn, log zoom]. */

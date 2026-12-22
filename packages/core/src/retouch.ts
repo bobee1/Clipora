@@ -148,8 +148,9 @@ export function applyRetouchPreset(c: Clip, id: string): boolean {
 }
 
 export function clearRetouch(c: Clip): boolean {
-  if (!c.retouch) return false;
+  if (!c.retouch && !c.retouchPeople) return false;
   delete c.retouch;
+  delete c.retouchPeople;
   return true;
 }
 
@@ -296,4 +297,212 @@ export function bodyGuideOf(b: Float32Array): { x: number; halfW: number; hipY: 
   const sw = Math.abs(sr.x - sl.x);
   const hw = Math.abs(hr.x - hl.x);
   return { x: (sl.x + sr.x + hl.x + hr.x) / 4, halfW: Math.max(0.05, Math.max(sw, hw * 1.4) * 0.75), hipY: (hl.y + hr.y) / 2 };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Several people (step 120). Each face found is a person; people are followed from frame to frame and numbered
+// from the left, so the same person keeps their number through a video. A person can have their own amounts, or be
+// left alone; everyone else gets the clip's amounts.
+
+/** Most people retouched each on their own: one per face found. */
+export const MAX_PEOPLE = MAX_FACES;
+
+/** Each person's own amounts, by person number; an empty set leaves the person as they are. */
+export type ClipRetouchPeople = Record<string, ClipRetouch>;
+
+/** Where a face is: its nose tip. */
+export function faceCentre(face: Float32Array): [number, number] {
+  return centre(face);
+}
+
+/** How far apart (shares of the picture) a face can move between found frames and still be the same person. */
+const SAME_PERSON = 0.12;
+
+/**
+ * Numbers the people in found face frames: frame index to the person number of each face, in the faces' order.
+ * The first frame's people are numbered from left to right; after that each face takes the number of the nearest
+ * person seen in the frames just before (within REACH frames), and a face matching nobody is a new person.
+ */
+export function trackPeople(frames: [number, Float32Array[]][], reach = FACE_FPS * 2): Map<number, number[]> {
+  const out = new Map<number, number[]>();
+  const sorted = [...frames].sort((a, b) => a[0] - b[0]);
+  const last = new Map<number, { x: number; y: number; at: number }>();
+  let next = 1;
+  for (const [i, faces] of sorted) {
+    const cs = faces.map(centre);
+    const ids = new Array<number>(faces.length).fill(0);
+    // Pairs from the nearest up, so two people crossing paths each keep their own number.
+    const pairs: { f: number; id: number; d: number }[] = [];
+    for (const [id, p] of last) {
+      if (i - p.at > reach) continue;
+      cs.forEach(([x, y], f) => {
+        const d = Math.hypot(x - p.x, y - p.y);
+        if (d < SAME_PERSON) pairs.push({ f, id, d });
+      });
+    }
+    pairs.sort((a, b) => a.d - b.d);
+    const usedId = new Set<number>();
+    for (const pr of pairs) {
+      if (ids[pr.f] || usedId.has(pr.id)) continue;
+      ids[pr.f] = pr.id;
+      usedId.add(pr.id);
+    }
+    // New people, numbered from the left.
+    const fresh = cs.map((c, f) => ({ c, f })).filter((x) => !ids[x.f]).sort((a, b) => a.c[0] - b.c[0]);
+    for (const { f } of fresh) ids[f] = next++;
+    ids.forEach((id, f) => last.set(id, { x: cs[f]![0], y: cs[f]![1], at: i }));
+    out.set(i, ids);
+  }
+  return out;
+}
+
+/** The amounts one person gets: their own, or the clip's. `id` null is a body or face nobody was matched to. */
+export function retouchFor(c: Clip, id: number | null): ClipRetouch {
+  if (id !== null) {
+    const own = c.retouchPeople?.[String(id)];
+    if (own) return own;
+  }
+  return c.retouch ?? {};
+}
+
+/** Whether a person has amounts of their own. */
+export function hasOwnRetouch(c: Clip, id: number): boolean {
+  return !!c.retouchPeople?.[String(id)];
+}
+
+/** Every set of amounts the clip uses: the clip's and each person's own. */
+export function retouchSets(c: Clip): ClipRetouch[] {
+  return [c.retouch ?? {}, ...Object.values(c.retouchPeople ?? {})];
+}
+
+/** Whether the clip's retouch changes anything for anyone. */
+export function clipRetouchActive(c: Clip): boolean {
+  return retouchSets(c).some((r) => retouchActive(r));
+}
+
+/** Whether the clip needs the faces found: a face tool is set, or someone has amounts of their own. */
+export function clipNeedsFaces(c: Clip): boolean {
+  return retouchSets(c).some((r) => needsFaces(r)) || (!!c.retouchPeople && Object.keys(c.retouchPeople).length > 0 && clipRetouchActive(c));
+}
+
+/** Whether the clip needs the bodies found. */
+export function clipNeedsBody(c: Clip): boolean {
+  return retouchSets(c).some((r) => needsBody(r));
+}
+
+/**
+ * Sets one amount for one person. Their own amounts start as a copy of the clip's, so changing one slider changes
+ * only that one for them. Returns false when nothing changed.
+ */
+export function setPersonRetouch(c: Clip, id: number, key: RetouchKey, v: number): boolean {
+  if (!canRetouch(c) || !Number.isFinite(v) || !RETOUCH_KEYS.includes(key) || id < 1) return false;
+  const k = String(id);
+  const base: ClipRetouch = { ...(c.retouchPeople?.[k] ?? c.retouch ?? {}) };
+  const next = Math.round(clamp(v, 0, 100));
+  const had = !!c.retouchPeople?.[k];
+  if ((base[key] ?? 0) === next && had) return false;
+  if (next) base[key] = next;
+  else delete base[key];
+  c.retouchPeople = { ...(c.retouchPeople ?? {}), [k]: base };
+  return true;
+}
+
+/** Puts a look on one person, or with `id` null "None" for them: they're left as they are. */
+export function applyPersonPreset(c: Clip, id: number, preset: string | null): boolean {
+  if (!canRetouch(c) || id < 1) return false;
+  const p = preset ? RETOUCH_PRESETS.find((x) => x.id === preset) : null;
+  if (preset && !p) return false;
+  c.retouchPeople = { ...(c.retouchPeople ?? {}), [String(id)]: p ? { ...p.values } : {} };
+  return true;
+}
+
+/** A person goes back to the clip's amounts. */
+export function clearPersonRetouch(c: Clip, id: number): boolean {
+  const k = String(id);
+  if (!c.retouchPeople?.[k]) return false;
+  const rest = { ...c.retouchPeople };
+  delete rest[k];
+  if (Object.keys(rest).length) c.retouchPeople = rest;
+  else delete c.retouchPeople;
+  return true;
+}
+
+/** Which body belongs to a face: the one whose head (nose, or the middle of the shoulders) is nearest the face. */
+export function bodyForFace(face: Float32Array, bodies: Float32Array[]): number {
+  const [fx, fy] = centre(face);
+  const cl = facePoint(face, 'cheekLeft');
+  const cr = facePoint(face, 'cheekRight');
+  const fw = Math.max(0.02, Math.hypot(cr[0] - cl[0], cr[1] - cl[1]));
+  let best = -1;
+  let bd = Infinity;
+  bodies.forEach((b, i) => {
+    const n = bodyPoint(b, 'nose');
+    const sl = bodyPoint(b, 'shoulderLeft');
+    const sr = bodyPoint(b, 'shoulderRight');
+    let d = Infinity;
+    if (n.seen) d = Math.hypot(n.x - fx, n.y - fy);
+    else if (sl.seen && sr.seen) d = Math.hypot((sl.x + sr.x) / 2 - fx, ((sl.y + sr.y) / 2 - fy) * 0.5);
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  });
+  return bd < fw * 1.5 ? best : -1;
+}
+
+/** Where a body is, for matching it between frames: its nose, or the middle of its shoulders. */
+function bodyCentre(b: Float32Array): [number, number] | null {
+  const n = bodyPoint(b, 'nose');
+  if (n.seen) return [n.x, n.y];
+  const sl = bodyPoint(b, 'shoulderLeft');
+  const sr = bodyPoint(b, 'shoulderRight');
+  if (sl.seen && sr.seen) return [(sl.x + sr.x) / 2, (sl.y + sr.y) / 2];
+  return null;
+}
+
+/** Several bodies between two found frames: matched by where they are and blended (see blendBodies). */
+export function blendBodyLists(a: Float32Array[], b: Float32Array[], f: number): Float32Array[] {
+  if (f <= 0 || !b.length) return a;
+  if (f >= 1 || !a.length) return b;
+  const near = f < 0.5 ? a : b;
+  const far = f < 0.5 ? b : a;
+  const used = new Set<number>();
+  return near.map((n) => {
+    const c = bodyCentre(n);
+    let best = -1;
+    let bd = Infinity;
+    if (c)
+      far.forEach((m, j) => {
+        const d2 = bodyCentre(m);
+        if (used.has(j) || !d2) return;
+        const d = Math.hypot(d2[0] - c[0], d2[1] - c[1]);
+        if (d < bd) {
+          bd = d;
+          best = j;
+        }
+      });
+    if (best < 0 || bd > 0.15) return n;
+    used.add(best);
+    const m = far[best]!;
+    return f < 0.5 ? blendBodies(n, m, f)! : blendBodies(m, n, f)!;
+  });
+}
+
+/**
+ * The part of a picture to look for a person's body in, from their face: a box round where the body would be (about
+ * eight heads tall below the forehead, six faces wide), in shares of the picture.
+ */
+export function bodyBoxForFace(face: Float32Array): { x: number; y: number; w: number; h: number } {
+  const [nx] = centre(face);
+  const cl = facePoint(face, 'cheekLeft');
+  const cr = facePoint(face, 'cheekRight');
+  const top = facePoint(face, 'forehead');
+  const chin = facePoint(face, 'chin');
+  const fw = Math.max(0.02, Math.hypot(cr[0] - cl[0], cr[1] - cl[1]));
+  const fh = Math.max(0.02, Math.abs(chin[1] - top[1]));
+  const x0 = Math.max(0, nx - fw * 3.2);
+  const x1 = Math.min(1, nx + fw * 3.2);
+  const y0 = Math.max(0, top[1] - fh * 0.9);
+  const y1 = Math.min(1, chin[1] + fh * 7.5);
+  return { x: x0, y: y0, w: Math.max(0.01, x1 - x0), h: Math.max(0.01, y1 - y0) };
 }

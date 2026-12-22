@@ -397,6 +397,8 @@ export interface Clip {
   reframe?: ClipReframe;
   /** Retouch: face and body touch-ups, each 0 to 100. */
   retouch?: ClipRetouch;
+  /** Retouch for one person at a time: each person's own amounts, by person number (see retouch.ts). */
+  retouchPeople?: Record<string, ClipRetouch>;
   /** Relight: a light source added to the picture. */
   relight?: ClipRelight;
   /** Stylize: the picture drawn as a cartoon, painting or sketch. Video and photos. */

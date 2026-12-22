@@ -34,8 +34,8 @@ import { drawSticker } from './stickers/render';
 import { cutoutJob } from './state/cutoutActions';
 import { reframeJob } from './state/reframeActions';
 import { faceJob } from './state/retouchActions';
-import { faceStats, facesAt } from './engine/faces';
-import { BODY_POINT_NAMES, BODY_SIZE, FACE_POINT_NAMES } from '@clipora/core';
+import { faceStats, facesAt, peopleAt, putFaceFrame } from './engine/faces';
+import { BODY_POINT_NAMES, BODY_SIZE, FACE_POINT_NAMES, FACE_SIZE } from '@clipora/core';
 import { bodyAt, bodyStats, putBodyFrame } from './engine/poses';
 import { processJob, stabilizeJob } from './state/motionActions';
 import { trackJob, trackUi } from './state/trackActions';
@@ -150,9 +150,39 @@ warmDownloads();
   putBody: (mediaId: string, pts: Record<string, [number, number, number]>) => {
     const b = new Float32Array(BODY_SIZE);
     BODY_POINT_NAMES.forEach((n, i) => b.set(pts[n] ?? [0, 0, 0], i * 3));
-    putBodyFrame(mediaId, 0, b, false);
+    putBodyFrame(mediaId, 0, [b], false);
     bumpMedia();
   },
+  /** Puts several bodies on a photo by hand, each as named points [x, y, seen]. */
+  putBodies: (mediaId: string, list: Record<string, [number, number, number]>[]) => {
+    putBodyFrame(
+      mediaId,
+      0,
+      list.map((pts) => {
+        const b = new Float32Array(BODY_SIZE);
+        BODY_POINT_NAMES.forEach((n, i) => b.set(pts[n] ?? [0, 0, 0], i * 3));
+        return b;
+      }),
+      false,
+    );
+    bumpMedia();
+  },
+  /** Puts faces on a photo by hand, each as named points [x, y] (shares of the picture). */
+  putFaces: (mediaId: string, list: Record<string, [number, number]>[]) => {
+    putFaceFrame(
+      mediaId,
+      0,
+      list.map((pts) => {
+        const f = new Float32Array(FACE_SIZE);
+        FACE_POINT_NAMES.forEach((n, i) => f.set(pts[n] ?? [0, 0], i * 2));
+        return f;
+      }),
+      false,
+    );
+    bumpMedia();
+  },
+  /** The people found in a clip's media and the person numbers at a source time. */
+  peopleAt: (mediaId: string, t: number, video: boolean) => peopleAt(mediaId, t, video).ids,
   /** The faces found in a photo, each as named points (shares of the picture), for the makeup checks. */
   facePoints: (mediaId: string) => facesAt(mediaId, 0, false).map((f) => Object.fromEntries(FACE_POINT_NAMES.map((n, i) => [n, [f[i * 2], f[i * 2 + 1]]]))),
   /** Captions: the auto-caption job, and the step after the speech model, for tests that bring their own words. */

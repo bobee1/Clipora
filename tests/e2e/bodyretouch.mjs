@@ -111,7 +111,7 @@ await select(fig.id);
 const labels = await page.locator('.insp-section[data-group="body"] .field-label, .insp-section[data-group="body"] label').allTextContents();
 const body = await page.locator('.insp-section[data-group="body"]').textContent();
 ok(['Slim body', 'Slim waist', 'Wider shoulders', 'Slim arms', 'Smaller head', 'Longer legs'].every((l) => body.includes(l)), 'the Retouch tab’s Body part has slim body, slim waist, wider shoulders, slim arms, smaller head and longer legs');
-ok(/one per clip/.test(body), 'it says it follows the person it finds');
+ok(/each person/.test(body), 'it says it follows each person it finds');
 const T = 1;
 const base = {
   waist: await rowShare(T, 0.45, BLUE), shoulders: await rowShare(T, 0.27, BLUE), chest: await rowShare(T, 0.33, BLUE),
@@ -213,7 +213,8 @@ await page.evaluate(() => {
 await setNum('Wider shoulders', 60);
 await page.waitForFunction(() => window.__seenWork.some((x) => x), null, { timeout: 60000 }).catch(() => {});
 const label = await page.evaluate(() => window.__seenWork.find((x) => x) ?? '');
-ok(/Finding the body/.test(label), `setting a body tool looks for the body by itself (“${label.trim().replace(/\s+/g, ' ')}”)`);
+// Since step 120 each body is looked for round its face, so the faces are found too.
+ok(/Finding (the body|faces and the body)/.test(label), `setting a body tool looks for the body by itself (“${label.trim().replace(/\s+/g, ' ')}”)`);
 await findIdle();
 const found = await page.evaluate((m) => window.__clipora.bodyPoints(m), ph.mediaId);
 const seen = found ? Object.entries(found).filter(([, v]) => v[2] >= 0.5).map(([k]) => k) : [];

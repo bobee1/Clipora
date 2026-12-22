@@ -117,6 +117,8 @@ export function replaceClip(p: Project, id: Id, m: NewMedia, sizeOf: SizeOf, opt
   if (c.beats || c.autoBeats) res.dropped.push('beats');
   delete c.beats;
   delete c.autoBeats;
+  if (c.retouchPeople) res.dropped.push('retouch for single people');
+  delete c.retouchPeople;
   if (c.vocals) res.dropped.push('voice parts');
   delete c.vocals;
   if (c.cutout?.target) {

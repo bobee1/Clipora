@@ -2,14 +2,14 @@
  * Retouch: its amounts and presets, and finding the faces and the body for the part of the source the clip uses.
  * Both are found on the device, one clip at a time; the work can be stopped and what's done is kept.
  */
-import { applyMakeupLook, makeupActive, setMakeup, setMakeupColor, type MakeupPart, applyRetouchPreset, canRetouch, clearRetouch, clipById, clipEnd, faceRange, FACE_FPS, needsBody, needsFaces, setRetouch, sourceTime, type Clip, type Project, type RetouchKey } from '@clipora/core';
+import { applyMakeupLook, makeupActive, setMakeup, setMakeupColor, type MakeupPart, applyPersonPreset, applyRetouchPreset, canRetouch, clearPersonRetouch, clearRetouch, clipById, clipEnd, clipNeedsBody, clipNeedsFaces, faceRange, FACE_FPS, setPersonRetouch, setRetouch, sourceTime, type Clip, type Project, type RetouchKey } from '@clipora/core';
 import { createStore, useStore } from './createStore';
 import { bumpMedia, edit, editor, toast } from './editor';
 import { getMedia } from '../media/library';
 import { closeVideo, openVideo } from '../media/derive';
 import { seekExact } from '../export/encode';
-import { faceFinderFailed, findFaces, isFacesLoading, missingFaceFrames, putFaceFrame, saveFaces } from '../engine/faces';
-import { bodyFinderFailed, findBody, isBodyLoading, missingBodyFrames, putBodyFrame, saveBodies } from '../engine/poses';
+import { faceFinderFailed, facesAt, findFaces, isFacesLoading, missingFaceFrames, putFaceFrame, saveFaces } from '../engine/faces';
+import { bodyFinderFailed, findBodies, findBody, isBodyLoading, missingBodyFrames, putBodyFrame, saveBodies } from '../engine/poses';
 
 interface FaceJob {
   phase: 'idle' | 'working';
@@ -33,34 +33,50 @@ export function stopFaces(): void {
   if (id) held.add(id);
 }
 
-/** Face frames the clip still needs, or null for a clip that can't have faces. */
-export function facesMissing(c: Clip): number[] | null {
+/** Whether the clip's people are looked for one by one: asked for with Find people, or someone has their own. */
+export function lookForEveryone(c: Clip): boolean {
+  return peopleWanted.has(c.id) || !!c.retouchPeople;
+}
+
+/** Face frames the clip still needs, or null for a clip that can't have faces. With `deep`, frames not yet looked
+ * at for everyone in them. */
+export function facesMissing(c: Clip, deep = lookForEveryone(c)): number[] | null {
   if (!c.mediaId || !canRetouch(c)) return null;
   const m = getMedia(c.mediaId);
   if (!m) return null;
-  if (c.kind === 'image') return missingFaceFrames(c.mediaId, 0, 0, false);
+  if (c.kind === 'image') return missingFaceFrames(c.mediaId, 0, 0, false, deep);
   const last = Math.max(0, Math.floor((m.asset.duration - 1e-3) * FACE_FPS));
   const [from, to] = faceRange(c, sourceTime(c, clipEnd(c)));
-  return missingFaceFrames(c.mediaId, Math.min(from, last), Math.min(to, last), true);
+  return missingFaceFrames(c.mediaId, Math.min(from, last), Math.min(to, last), true, deep);
 }
 
 /** Body frames the clip still needs, or null for a clip that can't have one. */
-export function bodyMissing(c: Clip): number[] | null {
+export function bodyMissing(c: Clip, deep = lookForEveryone(c)): number[] | null {
   if (!c.mediaId || !canRetouch(c)) return null;
   const m = getMedia(c.mediaId);
   if (!m) return null;
-  if (c.kind === 'image') return missingBodyFrames(c.mediaId, 0, 0, false);
+  if (c.kind === 'image') return missingBodyFrames(c.mediaId, 0, 0, false, deep);
   const last = Math.max(0, Math.floor((m.asset.duration - 1e-3) * FACE_FPS));
   const [from, to] = faceRange(c, sourceTime(c, clipEnd(c)));
-  return missingBodyFrames(c.mediaId, Math.min(from, last), Math.min(to, last), true);
+  return missingBodyFrames(c.mediaId, Math.min(from, last), Math.min(to, last), true, deep);
 }
 
 export function facesLoading(c: Clip): boolean {
   return !!c.mediaId && (isFacesLoading(c.mediaId) || isBodyLoading(c.mediaId));
 }
 
-const wantsFaces = (c: Clip) => (needsFaces(c.retouch) || makeupActive(c.makeup)) && !faceFinderFailed() && (facesMissing(c)?.length ?? 0) > 0;
-const wantsBody = (c: Clip) => needsBody(c.retouch) && !bodyFinderFailed() && (bodyMissing(c)?.length ?? 0) > 0;
+/** Clips whose people were asked for (Find people), so their faces are found though no face tool is set. */
+const peopleWanted = new Set<string>();
+
+/** Finds the faces in a clip so its people can be retouched one at a time. */
+export function findPeople(clipId: string): void {
+  peopleWanted.add(clipId);
+  void processFaces(clipId);
+}
+
+// Looking for everyone, bodies are looked for round each face, so finding them finds the faces too.
+const wantsFaces = (c: Clip) => (clipNeedsFaces(c) || makeupActive(c.makeup) || (lookForEveryone(c) && clipNeedsBody(c)) || peopleWanted.has(c.id)) && !faceFinderFailed() && (facesMissing(c)?.length ?? 0) > 0;
+const wantsBody = (c: Clip) => clipNeedsBody(c) && !bodyFinderFailed() && (bodyMissing(c)?.length ?? 0) > 0;
 
 /** Whether the clip's face or body tools are set but still need finding, and nothing stops that starting. */
 export function shouldFindFaces(c: Clip): boolean {
@@ -77,11 +93,27 @@ export function setRetouchValue(d: Project, clipId: string, key: RetouchKey, v: 
   return c ? setRetouch(c, key, v) : false;
 }
 
-export function useRetouchPreset(clipId: string, id: string | null): void {
+/** A look for everyone (person null) or for one person; id null is None. For everyone None clears the retouch. */
+export function useRetouchPreset(clipId: string, id: string | null, person: number | null = null): void {
   edit((d) => {
     const c = clipById(d, clipId);
     if (!c) return false;
+    if (person) return applyPersonPreset(c, person, id);
     return id ? applyRetouchPreset(c, id) : clearRetouch(c);
+  });
+}
+
+/** One amount for one person, who then has their own amounts. */
+export function setPersonValue(d: Project, clipId: string, person: number, key: RetouchKey, v: number): boolean {
+  const c = clipById(d, clipId);
+  return c ? setPersonRetouch(c, person, key, v) : false;
+}
+
+/** A person goes back to the same amounts as everyone. */
+export function samePersonAsEveryone(clipId: string, person: number): void {
+  edit((d) => {
+    const c = clipById(d, clipId);
+    return c ? clearPersonRetouch(c, person) : false;
   });
 }
 
@@ -121,6 +153,8 @@ export async function processFaces(clipId: string): Promise<void> {
   if (next) await processFaces(next);
 }
 
+const one = (b: Float32Array | null): Float32Array[] => (b ? [b] : []);
+
 async function runOne(clipId: string): Promise<void> {
   const c = clipById(editor.get().project, clipId);
   if (!c?.mediaId) return;
@@ -131,6 +165,7 @@ async function runOne(clipId: string): Promise<void> {
   const bodyTodo = wantsBody(c) ? (bodyMissing(c) ?? []) : [];
   if (!faceTodo.length && !bodyTodo.length) return;
   const what = faceTodo.length && bodyTodo.length ? 'both' : faceTodo.length ? 'faces' : 'body';
+  const deep = lookForEveryone(c);
   faceJob.set({ phase: 'working', progress: 0, clipId, what });
   let facesDone = false;
   let bodyDone = false;
@@ -138,12 +173,12 @@ async function runOne(clipId: string): Promise<void> {
     if (c.kind === 'image') {
       if (!m.image) throw new Error('The photo is not loaded yet');
       if (faceTodo.length) {
-        putFaceFrame(mediaId, 0, await findFaces(m.image, m.image.width, m.image.height, true), false);
+        putFaceFrame(mediaId, 0, await findFaces(m.image, m.image.width, m.image.height, true, deep), false, deep);
         facesDone = true;
         faceJob.set({ progress: bodyTodo.length ? 0.5 : 1 });
       }
       if (bodyTodo.length) {
-        putBodyFrame(mediaId, 0, await findBody(m.image, m.image.width, m.image.height, true), false);
+        putBodyFrame(mediaId, 0, deep ? await findBodies(m.image, m.image.width, m.image.height, facesAt(mediaId, 0, false), true) : one(await findBody(m.image, m.image.width, m.image.height, true)), false, deep);
         bodyDone = true;
       }
     } else {
@@ -160,12 +195,12 @@ async function runOne(clipId: string): Promise<void> {
           const i = all[k]!;
           await seekExact(v, Math.min(i / FACE_FPS, Math.max(0, v.duration - 0.001)));
           if (faceSet.has(i)) {
-            putFaceFrame(mediaId, i, await findFaces(v, v.videoWidth, v.videoHeight, i !== prevF + 1), true);
+            putFaceFrame(mediaId, i, await findFaces(v, v.videoWidth, v.videoHeight, i !== prevF + 1, deep), true, deep);
             prevF = i;
             facesDone = true;
           }
           if (bodySet.has(i)) {
-            putBodyFrame(mediaId, i, await findBody(v, v.videoWidth, v.videoHeight, i !== prevB + 1), true);
+            putBodyFrame(mediaId, i, deep ? await findBodies(v, v.videoWidth, v.videoHeight, facesAt(mediaId, i / FACE_FPS, true), i !== prevB + 1) : one(await findBody(v, v.videoWidth, v.videoHeight, i !== prevB + 1)), true, deep);
             prevB = i;
             bodyDone = true;
           }

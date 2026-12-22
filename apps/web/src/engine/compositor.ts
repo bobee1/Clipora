@@ -23,7 +23,11 @@ import {
   matteIndex,
   matteKey,
   sourceTime,
-  retouchActive,
+  clipRetouchActive,
+  clipNeedsBody,
+  bodyForFace,
+  MAX_FACES,
+  retouchFor,
   makeupActive,
   keywordRanges,
   wordSpans,
@@ -39,7 +43,6 @@ import {
   scrollCentre,
   isVertical,
   bodyGuideOf,
-  needsBody,
   backgroundBlurRadius,
   beatColorAt,
 } from '@clipora/core';
@@ -56,9 +59,9 @@ import { drawStickerClip, stickerAspect } from '../stickers/render';
 import { drawVisualizer, visualizerSize } from './visualizer';
 import { drawTemplate, templateById } from '../texttemplates/library';
 import { matteAt, mattePicture } from './mattes';
-import { facesAt } from './faces';
-import { bodyAt } from './poses';
-import { retouchPicture, type BodyGuide } from './retouch';
+import { peopleAt } from './faces';
+import { bodiesAt } from './poses';
+import { retouchPicture, type BodyGuide, type RetouchPerson } from './retouch';
 import { stabilizeAt } from './stabilize';
 import type { MatteFrame } from './segment';
 
@@ -301,7 +304,7 @@ function drawClipNow(ctx: Ctx2D, p: Project, clip0: Clip, t: number, src: FrameS
     else drawText(ctx, tx, k, undefined, box.reveal, mark, keys);
   } else if (pic0) {
     // Retouch first, on the picture itself, so grading, keys and cut-outs see the touched-up face.
-    const pic1 = ((retouchActive(clip.retouch) || makeupActive(clip.makeup)) && retouched(clip, t, pic0, w, h)) || pic0;
+    const pic1 = ((clipRetouchActive(clip) || makeupActive(clip.makeup)) && retouched(clip, t, pic0, w, h)) || pic0;
     // Then the style, so grading and keys work on the drawn picture, as a colour grade on a painting would.
     // A picture drawn bigger than it is gets the sharp upscale next, so the style and the grade work on the larger one.
     const up = upscaleOf(clip);
@@ -408,13 +411,21 @@ function bodyFromMatte(f: MatteFrame): BodyGuide | null {
   return g;
 }
 
+/** Where a person's body would be from their face alone. */
+function guideFromFace(f: Float32Array): BodyGuide {
+  const fw = Math.hypot(f[CHEEK_R]! - f[CHEEK_L]!, f[CHEEK_R + 1]! - f[CHEEK_L + 1]!);
+  const fh = Math.abs(f[CHIN + 1]! - f[TOP + 1]!);
+  return { x: f[NOSE]!, halfW: Math.max(0.12, fw * 1.6), hipY: Math.min(0.92, f[CHIN + 1]! + fh * 2.6) };
+}
+
 /** The clip's picture with its retouch, or null where the GPU pass isn't available. */
 function retouched(clip: Clip, t: number, pic: Picture, w: number, h: number): Picture | null {
   const st = sourceTime(clip, t);
   const video = clip.kind === 'video';
   const c = clip.crop ?? { x: 0, y: 0, w: 1, h: 1 };
-  // Faces and the body guide are kept in shares of the whole source; the picture here is the cropped part.
-  const faces = facesAt(clip.mediaId, st, video).map((f) => {
+  // Faces, bodies and the body guide are kept in shares of the whole source; the picture here is the cropped part.
+  const found = peopleAt(clip.mediaId, st, video);
+  const faces = found.faces.map((f) => {
     const out = new Float32Array(f.length);
     for (let i = 0; i < f.length; i += 2) {
       out[i] = (f[i]! - c.x) / Math.max(1e-6, c.w);
@@ -424,28 +435,39 @@ function retouched(clip: Clip, t: number, pic: Picture, w: number, h: number): P
   });
   const matte = matteAt(clip.mediaId, matteIndex(st, video));
   let body = matte ? bodyFromMatte(matte) : null;
-  if (!body && faces.length) {
-    const f = faces[0]!;
-    const fw = Math.hypot(f[CHEEK_R]! - f[CHEEK_L]!, f[CHEEK_R + 1]! - f[CHEEK_L + 1]!);
-    const fh = Math.abs(f[CHIN + 1]! - f[TOP + 1]!);
-    body = { x: f[NOSE]!, halfW: Math.max(0.12, fw * 1.6), hipY: Math.min(0.92, f[CHIN + 1]! + fh * 2.6) };
-  } else if (body) {
-    body = { x: (body.x - c.x) / c.w, halfW: body.halfW / c.w, hipY: (body.hipY - c.y) / c.h };
-  }
+  if (body) body = { x: (body.x - c.x) / c.w, halfW: body.halfW / c.w, hipY: (body.hipY - c.y) / c.h };
+  const matteGuide = body;
+  if (!body && faces.length) body = guideFromFace(faces[0]!);
   // The body points, when known, in shares of the cropped picture; they give the best guide of all.
-  const found = needsBody(clip.retouch) ? bodyAt(clip.mediaId, st, video) : null;
-  let pose: Float32Array | null = null;
-  if (found) {
-    pose = new Float32Array(found.length);
+  const poses = (clipNeedsBody(clip) ? bodiesAt(clip.mediaId, st, video) : []).map((found) => {
+    const pose = new Float32Array(found.length);
     for (let i = 0; i < found.length; i += 3) {
       pose[i] = (found[i]! - c.x) / Math.max(1e-6, c.w);
       pose[i + 1] = (found[i + 1]! - c.y) / Math.max(1e-6, c.h);
       pose[i + 2] = found[i + 2]!;
     }
-    body = bodyGuideOf(pose) ?? body;
-  }
+    return pose;
+  });
+  // Each face is a person, with the body whose head it is; a body with no face found is a person too.
+  const people: RetouchPerson[] = [];
+  const used = new Set<number>();
+  faces.slice(0, MAX_FACES).forEach((f, i) => {
+    const free = poses.map((p, k) => ({ p, k })).filter((x) => !used.has(x.k));
+    const j = bodyForFace(f, free.map((x) => x.p));
+    const idx = j < 0 ? -1 : free[j]!.k;
+    const pose = idx >= 0 ? poses[idx]! : null;
+    if (idx >= 0) used.add(idx);
+    const guide = (pose && bodyGuideOf(pose)) || (faces.length === 1 && matteGuide) || guideFromFace(f);
+    people.push({ face: f, pose, guide, r: retouchFor(clip, found.ids[i] || null) });
+  });
+  poses.forEach((pose, j) => {
+    if (used.has(j)) return;
+    const guide = bodyGuideOf(pose) ?? (poses.length === 1 && !faces.length ? matteGuide : null);
+    if (guide) people.push({ pose, guide, r: clip.retouch ?? {} });
+  });
+  if (!faces.length && people.length === 1) body = people[0]!.guide;
   body ??= { x: 0.5, halfW: 0.3, hipY: 0.6 };
-  const out = retouchPicture(pic.el, pic.w, pic.h, w, h, clip.retouch ?? {}, faces, body, clip.makeup, pose);
+  const out = retouchPicture(pic.el, pic.w, pic.h, w, h, clip.retouch ?? {}, people, body, clip.makeup);
   return out ? { el: out, w: out.width, h: out.height } : null;
 }
 

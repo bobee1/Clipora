@@ -7136,3 +7136,52 @@ img.export-preview {
   font-size: 11px;
   padding: 8px;
 }
+
+/* Retouch several people (step 120) */
+.people-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.person-chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.06));
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.person-chip.on {
+  border-color: var(--accent, #4f8cff);
+}
+.person-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  font-weight: 700;
+}
+.person-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.person-own {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent, #4f8cff);
+}

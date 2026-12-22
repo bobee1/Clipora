@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
-import { MAKEUP_ITEMS, MAKEUP_LOOKS, makeupActive, makeupLookOf, needsBody, needsFaces, RETOUCH_ITEMS, RETOUCH_PRESETS, retouchPresetOf, type Clip, type RetouchGroup } from '@clipora/core';
+import { useEffect, useState } from 'react';
+import { clipEnd, clipNeedsBody, clipNeedsFaces, faceRange, hasOwnRetouch, MAKEUP_ITEMS, MAKEUP_LOOKS, makeupActive, makeupLookOf, retouchActive, retouchFor, RETOUCH_ITEMS, RETOUCH_PRESETS, retouchPresetOf, sourceTime, type Clip, type RetouchGroup } from '@clipora/core';
 import { useEditor } from '../state/editor';
-import { facesLoading, processFaces, stillToFind, retouchAll, setMakeupColour, setMakeupValue, setRetouchValue, shouldFindFaces, stopFaces, useFaceJob, useMakeupLook, useRetouchPreset } from '../state/retouchActions';
-import { faceFinderFailed, faceStats } from '../engine/faces';
+import { facesLoading, facesMissing, findPeople, lookForEveryone, processFaces, samePersonAsEveryone, setPersonValue, stillToFind, retouchAll, setMakeupColour, setMakeupValue, setRetouchValue, shouldFindFaces, stopFaces, useFaceJob, useMakeupLook, useRetouchPreset } from '../state/retouchActions';
+import { PeoplePicker } from './PeoplePicker';
+import { faceFinderFailed, faceStats, peopleIn } from '../engine/faces';
 import { bodyFinderFailed, bodyStats } from '../engine/poses';
 import { retouchOnGpu } from '../engine/retouch';
 import { SliderField } from './controls';
@@ -18,15 +19,23 @@ export function RetouchSection({ c }: { c: Clip }) {
   useEditor((s) => s.mediaVersion);
   const job = useFaceJob((s) => (s.clipId === c.id ? Math.round(s.progress * 100) : -1));
   const jobWhat = useFaceJob((s) => s.what);
-  const r = c.retouch ?? {};
-  const preset = retouchPresetOf(c.retouch);
-  const wantsFaces = needsFaces(c.retouch) || makeupActive(c.makeup);
+  const [person, setPerson] = useState<number | null>(null);
+  const video = c.kind === 'video';
+  const [from, to] = faceRange(c, sourceTime(c, clipEnd(c)));
+  const people = peopleIn(c.mediaId, from, to, video);
+  // A person who is no longer in the clip can't be picked.
+  const who = person !== null && people.some((x) => x.id === person) ? person : null;
+  const r = retouchFor(c, who);
+  const own = who !== null && hasOwnRetouch(c, who);
+  const preset = who !== null ? (own ? (retouchActive(r) ? retouchPresetOf(r) : 'none') : null) : retouchPresetOf(c.retouch);
+  const noneOn = who !== null ? own && !retouchActive(r) : !c.retouch;
+  const wantsFaces = clipNeedsFaces(c) || makeupActive(c.makeup);
   const failed = faceFinderFailed();
   const loading = facesLoading(c);
   const missing = job < 0 && !loading ? stillToFind(c) : 0;
   const stats = faceStats(c.mediaId);
   const noFace = !missing && job < 0 && stats.frames > 0 && stats.withFaces === 0;
-  const wantsBody = needsBody(c.retouch);
+  const wantsBody = clipNeedsBody(c);
   const bodyFailed = bodyFinderFailed();
   const bStats = bodyStats(c.mediaId);
   const noBody = wantsBody && !missing && job < 0 && bStats.frames > 0 && bStats.withBody === 0;
@@ -44,16 +53,54 @@ export function RetouchSection({ c }: { c: Clip }) {
       </div>
     );
   }
+  // Looked at closely for everyone in it (Find people), not only for the first faces seen.
+  const lookedAt = (facesMissing(c, true)?.length ?? 1) === 0;
   return (
     <>
+      <div className="insp-section people-section" data-testid="retouch-people">
+        <h4>People</h4>
+        {people.length >= 2 ? (
+          <>
+            <PeoplePicker c={c} people={people} value={who} onChange={setPerson} />
+            <p className="kf-hint" data-testid="person-note">
+              {who === null
+                ? `${people.length} people found. These settings are for everyone; pick a person to give them their own.`
+                : own
+                  ? retouchActive(r)
+                    ? `Person ${who} has their own settings.`
+                    : `Person ${who} is left as they are.`
+                  : `Person ${who} has everyone's settings. Change one to give them their own.`}
+            </p>
+            {who !== null && own && (
+              <div className="tr-actions">
+                <button type="button" className="btn small" data-testid="same-as-everyone" onClick={() => samePersonAsEveryone(c.id, who)}>
+                  Same as everyone
+                </button>
+              </div>
+            )}
+          </>
+        ) : lookedAt ? (
+          <p className="kf-hint" data-testid="person-note">
+            {people.length === 1 ? 'One person found in this clip.' : 'No faces found, so the settings work on the whole picture.'}
+          </p>
+        ) : null}
+        {!lookedAt && (
+          <div className="cutout-work">
+            <p className="kf-hint">Find everyone in this clip to retouch each person on their own. It's done on this device.</p>
+            <button type="button" className="btn small" data-testid="find-people" disabled={job >= 0 || failed} onClick={() => findPeople(c.id)}>
+              Find people
+            </button>
+          </div>
+        )}
+      </div>
       <div className="insp-section">
-        <h4>Looks</h4>
+        <h4>{who === null ? 'Looks' : `Looks for person ${who}`}</h4>
         <div className="retouch-looks" role="group" aria-label="Retouch looks">
-          <button type="button" className={'retouch-look' + (!c.retouch ? ' on' : '')} aria-pressed={!c.retouch} onClick={() => useRetouchPreset(c.id, null)}>
+          <button type="button" className={'retouch-look' + (noneOn ? ' on' : '')} aria-pressed={noneOn} onClick={() => useRetouchPreset(c.id, null, who)}>
             None
           </button>
           {RETOUCH_PRESETS.map((p) => (
-            <button key={p.id} type="button" className={'retouch-look' + (preset === p.id ? ' on' : '')} aria-pressed={preset === p.id} onClick={() => useRetouchPreset(c.id, p.id)}>
+            <button key={p.id} type="button" className={'retouch-look' + (preset === p.id ? ' on' : '')} aria-pressed={preset === p.id} onClick={() => useRetouchPreset(c.id, p.id, who)}>
               {p.name}
             </button>
           ))}
@@ -105,7 +152,9 @@ export function RetouchSection({ c }: { c: Clip }) {
               {noBody ? (
                 <span data-testid="no-body">No person's body was found in this clip, so the waist, shoulders, arms and head tools have nothing to work on.</span>
               ) : (
-                'Follows the person Clipora finds, one per clip. Waist and legs need the hips in view.'
+                lookForEveryone(c)
+                  ? 'Follows each person Clipora finds. Waist and legs need the hips in view.'
+                  : 'Follows the person Clipora finds; Find people above follows each person in a group. Waist and legs need the hips in view.'
               )}
             </p>
           )}
@@ -118,7 +167,7 @@ export function RetouchSection({ c }: { c: Clip }) {
               max={100}
               step={1}
               disabled={((i.face && failed) || (!!i.pose && bodyFailed)) && !(r[i.key] ?? 0)}
-              apply={(d, v) => setRetouchValue(d, c.id, i.key, v)}
+              apply={(d, v) => (who === null ? setRetouchValue(d, c.id, i.key, v) : setPersonValue(d, c.id, who, i.key, v))}
             />
           ))}
         </div>
