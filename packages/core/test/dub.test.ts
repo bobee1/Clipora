@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addClip, createClip, createProject, dubCaptionCues, dubClips, dubHearsEnglish, dubLanguageName, dubRoute, dubSlots, dubSpeed, placeDub, removeDub, DUB_LANGUAGES, DUB_LOWER, ROMANCE_MODEL, type Project } from '../src';
+import { addClip, createClip, createProject, dubCaptionCues, dubClips, dubHearsEnglish, dubLanguageName, dubRoute, dubSlots, dubSpeed, placeDub, removeDub, DUB_LANGUAGES, DUB_LOWER, DUB_S3_LANGS, ROMANCE_MODEL, type Project } from '../src';
 
 function setup(): { p: Project; id: string } {
   const p = createProject('t');
@@ -91,8 +91,11 @@ describe('dub captions', () => {
 });
 
 describe('dub into more languages', () => {
-  it('speaks English, Spanish, French and Portuguese', () => {
-    expect(DUB_LANGUAGES.map((l) => l.id)).toEqual(['en', 'es', 'fr', 'pt']);
+  it('speaks 19 languages, each reached from English', () => {
+    expect(DUB_LANGUAGES.map((l) => l.id)).toEqual(['en', 'es', 'fr', 'pt', 'ar', 'cs', 'da', 'nl', 'fi', 'de', 'hi', 'hu', 'id', 'it', 'ro', 'ru', 'sv', 'uk', 'vi']);
+    for (const l of DUB_LANGUAGES) expect(dubRoute('en', l.id)).not.toBeNull();
+    expect(DUB_S3_LANGS).toHaveLength(15);
+    expect(dubLanguageName('de')).toBe('German');
     expect(dubLanguageName(undefined)).toBe('English');
     expect(dubLanguageName('pt')).toBe('Portuguese');
   });
@@ -105,7 +108,11 @@ describe('dub into more languages', () => {
     expect(dubRoute('es', 'es')).toEqual([]);
     expect(dubRoute('en', 'pt')).toEqual([{ model: ROMANCE_MODEL, prefix: '>>pt_br<< ' }]);
     expect(dubRoute('de', 'pt')).toEqual([{ model: 'Xenova/opus-mt-de-en' }, { model: ROMANCE_MODEL, prefix: '>>pt_br<< ' }]);
-    expect(dubRoute('en', 'de')).toBeNull();
+    expect(dubRoute('en', 'de')).toEqual([{ model: 'Xenova/opus-mt-en-de' }]);
+    expect(dubRoute('ja', 'ru')).toEqual([{ model: 'Xenova/opus-mt-ja-en' }, { model: 'Xenova/opus-mt-en-ru' }]);
+    // Languages the voices don't speak, or with no way from English, are not dub languages.
+    expect(dubRoute('en', 'zh')).toBeNull();
+    expect(dubRoute('en', 'pl')).toBeNull();
   });
 
   it('has the speech model write English first when there is no way, or the language is unknown', () => {

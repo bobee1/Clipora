@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-22 (step 120, retouch several people). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-22 (step 121, dub into many more languages). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -49,7 +49,8 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   check of every step on the live site (3,484 checks pass, plus 90 with the real models; one check fixed); 119
   multi-camera editing (recordings from several cameras lined up by their sound, then cut between at the playhead);
   120 retouch several people (everyone found, numbered and shown by face; each can have their own settings or be left
-  alone, body tools included).
+  alone, body tools included); 121 dub into many more languages (19 in all: Arabic, Czech, Danish, Dutch, Finnish,
+  German, Hindi, Hungarian, Indonesian, Italian, Romanian, Russian, Swedish, Ukrainian and Vietnamese added).
 - **Checks:** 605 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -134,7 +135,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 120, retouch several people: done (on a photo of two people, Find people finds both, numbered from the left
   with their faces shown; Person 2 left as they are stays untouched while Person 1 is smoothed and slimmed; a body is
   found for each, and wider shoulders for Person 1 changes only theirs; in a video of the two drifting left the
-  numbers hold and only Person 1 is smoothed in the frames the export makes). Next: AJ's pick for step 121.
+  numbers hold and only Person 1 is smoothed in the frames the export makes).
+- Step 121, dub into many more languages: done (with the real models, an English recording was dubbed into German,
+  Italian and Russian, each in two spoken lines with captions that read correctly; the speech model, listening to the
+  new voice again, wrote back the same sentences word for word in all three; Spanish still uses its own voice model;
+  the routes into German and, through English, into Hindi are checked with stand-ins). Next: AJ's pick for step 122.
 
 ## Waits on AJ
 
@@ -166,8 +171,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Blur the background blurs everything the people matte doesn't count as a person; with no one in the picture the
   whole picture is blurred. The person's own outline can leave a faint glow in the blur close to them.
 - Dubbing speaks each line in one of the ten voices; it doesn't copy the speaker's own voice. Spanish, French and
-  Portuguese use a second voice model (about 260 MB, downloaded the first time). Korean, which that model also
-  speaks, isn't offered yet: no translation model into Korean runs in the browser. Lines that
+  Portuguese use a second voice model (about 260 MB, downloaded the first time), and the 15 languages added in step
+  121 a third (about 400 MB the first time). Korean, Japanese, Polish, Turkish, Greek, Bulgarian, Croatian, Slovak,
+  Slovenian, Estonian, Latvian and Lithuanian, which the voice models also speak, aren't offered yet: no translation
+  model into them runs in the browser. Only German, Italian and Russian of the new 15 were checked with the real
+  models; the rest use the same route and voice. Lines that
   run long are sped up to at most 1.35 times, so a fast speaker's English can trail a little behind the picture.
 - The AI tools use several cores in Chrome, Edge and Firefox; Safari doesn't support the header that allows it yet,
   so there they run on one core as before.

@@ -7,6 +7,8 @@ import { env, pipeline, type TextToAudioPipeline } from '@huggingface/transforme
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 import { isOrtThread, pointOrt } from './ortRuntime';
 import { modelsHome, pointAtModels } from './modelsHome';
+import * as ort from 'onnxruntime-web/webgpu';
+import { loadS3, s3Speak, s3Voice, S3_LANGS } from './supertonic3';
 
 export const TTS_MODEL = 'onnx-community/Supertonic-TTS-ONNX';
 /** The second Supertonic voice model (same licence), which also speaks Spanish, French and Portuguese, for dubbing. */
@@ -14,6 +16,8 @@ export const TTS_MODEL_MULTI = 'onnx-community/Supertonic-TTS-2-ONNX';
 /** Languages the second model speaks, besides English. */
 export const MULTI_LANGS = ['es', 'fr', 'pt'];
 const modelFor = (lang: string | undefined) => (lang && MULTI_LANGS.includes(lang) ? TTS_MODEL_MULTI : TTS_MODEL);
+/** Languages only the third model speaks: everything but English and the second model's. */
+const usesS3 = (lang: string | undefined) => !!lang && lang !== 'en' && !MULTI_LANGS.includes(lang) && S3_LANGS.includes(lang);
 const HUB = 'https://huggingface.co/';
 
 export type TtsIn =
@@ -157,6 +161,31 @@ if (!isOrtThread()) self.onmessage = async (ev: MessageEvent<TtsIn>) => {
   current = m.id;
   const gone = () => current !== m.id && (post({ type: 'error', id: m.id, message: 'cancelled' }), true);
   try {
+    if (usesS3(m.lang)) {
+      await pointOrt(ort.env.wasm as never, ortWasm, m.base);
+      const s3 = await loadS3(m.base, await gpuReady(), (share) => post({ type: 'progress', id: m.id, stage: 'download', progress: share }));
+      const style = await s3Voice(m.base, m.voice);
+      if (gone()) return;
+      const parts: Float32Array[] = [];
+      let rate = 44100;
+      for (let i = 0; i < m.pieces.length; i++) {
+        if (gone()) return;
+        post({ type: 'progress', id: m.id, stage: 'speak', progress: i / m.pieces.length });
+        const out = await s3Speak(s3, style, m.pieces[i]!, m.lang!, Math.max(2, m.steps), m.speed);
+        rate = out.rate;
+        parts.push(out.audio);
+        if (i < m.pieces.length - 1) parts.push(new Float32Array(Math.round(m.gap * rate)));
+      }
+      if (gone()) return;
+      const audio = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+      let at = 0;
+      for (const p of parts) {
+        audio.set(p, at);
+        at += p.length;
+      }
+      post({ type: 'done', id: m.id, audio, rate }, [audio.buffer]);
+      return;
+    }
     const model = modelFor(m.lang);
     const run = await load(m.id, m.base, model);
     const style = await voiceStyle(m.voice, m.base, model);

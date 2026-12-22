@@ -92,6 +92,8 @@ The files are shipped unchanged.
 - Models: `onnx-community/Supertonic-TTS-ONNX`, an ONNX export of Supertone's Supertonic, and `onnx-community/Supertonic-TTS-2-ONNX`, an ONNX export of Supertonic 2, each with its ten voice style files
 - Used for: text to speech, and dubbing (Supertonic 2 speaks Spanish, French and Portuguese); the files are fetched from huggingface.co the first time a voice is used
 - Supertonic 2's licence is the same OpenRAIL-M text: https://huggingface.co/Supertone/supertonic-2/blob/main/LICENSE
+- Model: `Supertone/supertonic-3`, Supertone's own ONNX release of Supertonic 3, with its ten voice style files. Used for dubbing into Arabic, Czech, Danish, Dutch, Finnish, German, Hindi, Hungarian, Indonesian, Italian, Romanian, Russian, Swedish, Ukrainian and Vietnamese; fetched from huggingface.co the first time one of these is used (about 400 MB)
+- Supertonic 3's licence is the same OpenRAIL-M text: https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE
 - Copyright (c) 2025 Supertone Inc.
 - Licence: OpenRAIL-M, https://huggingface.co/Supertone/supertonic/blob/main/LICENSE
 

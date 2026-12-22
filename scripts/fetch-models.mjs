@@ -5,8 +5,8 @@
 //   node scripts/fetch-models.mjs [--out apps/web/dist/models] [--only speech,tts,cutout,vocals,depth,erase,translate]
 //                                 [--pairs en-de,de-en] [--dry]
 //
-// By default it fetches the speech (captions and lyrics), text to speech, smart cutout, vocal isolation and 3D zoom depth models,
-// about 0.6 GB. Translation has a model per language pair (62 pairs, about 3.5 GB together); add "translate" to
+// By default it fetches the speech (captions and lyrics), text to speech, smart cutout, vocal isolation, 3D zoom depth and
+// AI remove models, about 1.3 GB. Translation has a model per language pair (62 pairs, about 3.5 GB together); add "translate" to
 // --only for all of them, or --pairs for some. A pair that isn't fetched still works: the browser loads it from
 // Hugging Face. Files already there with the right size are skipped, so the script can be run again.
 import fs from 'node:fs';
@@ -34,6 +34,7 @@ const constant = (f, name) => {
 const SPEECH = constant('apps/web/src/engine/speechWorker.ts', 'SPEECH_MODEL');
 const TTS = constant('apps/web/src/engine/ttsWorker.ts', 'TTS_MODEL');
 const TTS_MULTI = constant('apps/web/src/engine/ttsWorker.ts', 'TTS_MODEL_MULTI');
+const TTS3 = constant('apps/web/src/engine/supertonic3.ts', 'S3_MODEL');
 const ROMANCE = constant('packages/core/src/dub.ts', 'ROMANCE_MODEL');
 const OBJECT = constant('apps/web/src/engine/objectWorker.ts', 'OBJECT_MODEL');
 const VOCALS = constant('apps/web/src/engine/vocalsWorker.ts', 'VOCALS_REPO');
@@ -60,6 +61,7 @@ const MODELS = [
   only.has('speech') && { key: 'speech', repo: SPEECH, onnx: ['encoder_model', 'decoder_model_merged', 'decoder_model_merged_quantized'] },
   only.has('tts') && { key: 'tts', repo: TTS, onnx: 'plain', extra: (f) => f.startsWith('voices/') },
   only.has('tts') && { key: 'tts (Spanish, French, Portuguese)', repo: TTS_MULTI, onnx: 'plain', extra: (f) => f.startsWith('voices/') },
+  only.has('tts') && { key: 'tts (15 more dub languages)', repo: TTS3, onnx: 'plain', extra: (f) => f.startsWith('voice_styles/') || f === 'onnx/tts.json' || f === 'onnx/unicode_indexer.json' },
   only.has('cutout') && { key: 'cutout', repo: OBJECT, onnx: 'quantized' },
   only.has('vocals') && { key: 'vocals', repo: VOCALS, files: ['vocals.int8.onnx', 'accompaniment.int8.onnx'] },
   only.has('depth') && { key: 'depth', repo: DEPTH, onnx: 'quantized' },

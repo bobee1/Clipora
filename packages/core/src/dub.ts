@@ -1,5 +1,5 @@
 /**
- * Dubbing: a clip's speech is heard, put into English, Spanish, French or Portuguese, and spoken again by a voice,
+ * Dubbing: a clip's speech is heard, put into another language (19 in all), and spoken again by a voice,
  * one line at a time, each line placed where it was said. The original speech is lowered, muted or kept, and the
  * new lines can also go on as captions. Everything the dub adds is marked, so it can be taken off again in one go.
  */
@@ -31,7 +31,26 @@ export const DUB_LANGUAGES: readonly { id: string; label: string }[] = [
   { id: 'es', label: 'Spanish' },
   { id: 'fr', label: 'French' },
   { id: 'pt', label: 'Portuguese' },
+  // Added in step 121: spoken by the third voice model, each reached by a translation model from English.
+  { id: 'ar', label: 'Arabic' },
+  { id: 'cs', label: 'Czech' },
+  { id: 'da', label: 'Danish' },
+  { id: 'nl', label: 'Dutch' },
+  { id: 'fi', label: 'Finnish' },
+  { id: 'de', label: 'German' },
+  { id: 'hi', label: 'Hindi' },
+  { id: 'hu', label: 'Hungarian' },
+  { id: 'id', label: 'Indonesian' },
+  { id: 'it', label: 'Italian' },
+  { id: 'ro', label: 'Romanian' },
+  { id: 'ru', label: 'Russian' },
+  { id: 'sv', label: 'Swedish' },
+  { id: 'uk', label: 'Ukrainian' },
+  { id: 'vi', label: 'Vietnamese' },
 ];
+
+/** Dub languages spoken by the third voice model, which downloads about 400 MB the first time. */
+export const DUB_S3_LANGS = DUB_LANGUAGES.map((l) => l.id).filter((id) => !['en', 'es', 'fr', 'pt'].includes(id));
 
 export const dubLanguageName = (id: string | undefined) => DUB_LANGUAGES.find((l) => l.id === (id ?? 'en'))?.label ?? 'English';
 
