@@ -112,13 +112,14 @@ ok(/colour and effects engine/.test((await p3.locator('[data-testid="browser-not
 await c3.close();
 
 // ---- a small window ----
-const c4 = await browser.newContext({ viewport: { width: 800, height: 600 } });
+// Since step 128 windows under 900 by 560 get the phone layout; only windows under 320 by 300 are too small.
+const c4 = await browser.newContext({ viewport: { width: 300, height: 600 } });
 const p4 = await c4.newPage();
 watch(p4);
 await p4.goto(URL);
 await p4.waitForTimeout(800);
 const small = p4.locator('[data-testid="small-screen"]');
-ok((await small.count()) === 1 && /at least 900 by 560 pixels/.test(await small.textContent()), 'an 800 by 600 window says Clipora needs a bigger screen');
+ok((await small.count()) === 1 && /at least 320 by 300 pixels/.test(await small.textContent()), 'a 300 by 600 window says Clipora needs a bigger screen');
 await small.getByRole('button', { name: 'Continue anyway' }).click();
 ok((await small.count()) === 0, 'Continue anyway lets them in');
 await p4.reload();
@@ -132,6 +133,12 @@ await p5.goto(URL);
 await p5.waitForTimeout(800);
 ok((await p5.locator('[data-testid="small-screen"]').count()) === 0, 'a 1024 by 700 window is big enough');
 await c5.close();
+const c6 = await browser.newContext({ viewport: { width: 800, height: 600 } });
+const p6 = await c6.newPage();
+await p6.goto(URL);
+await p6.waitForTimeout(800);
+ok((await p6.locator('[data-testid="small-screen"]').count()) === 0, 'an 800 by 600 window gets the phone layout, not the notice');
+await c6.close();
 
 ok(errs.length === 0, 'no page errors: ' + errs.join(' | '));
 await browser.close();

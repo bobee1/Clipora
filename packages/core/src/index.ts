@@ -89,3 +89,4 @@ export * from './musicfit';
 export * from './erase';
 export * from './offline';
 export * from './wordsplit';
+export * from './screenlayout';

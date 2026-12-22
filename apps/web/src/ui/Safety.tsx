@@ -1,5 +1,7 @@
-import { Component, useEffect, useState, type ReactNode } from 'react';
+import { Component, useState, type ReactNode } from 'react';
 import { createStore, useStore } from '../state/createStore';
+import { useLayoutChoice, useTooSmall } from '../state/screen';
+import { COMPUTER_MIN_H, COMPUTER_MIN_W, PHONE_MIN_H, PHONE_MIN_W } from '@clipora/core';
 import { app, closeProject, saveNow } from '../state/actions';
 import { canExport } from '../export/encode';
 
@@ -159,27 +161,26 @@ export function BrowserNotice({ gaps = browserGaps() }: { gaps?: string | null }
   );
 }
 
-export const MIN_W = 900;
-export const MIN_H = 560;
 const SMALL_KEY = 'clipora.notice.small';
 
-/** Over everything on screens too small for the editor's panels; Continue anyway hides it for this visit. */
+/**
+ * Over everything on windows too small for any layout (under 320 by 300), or under 900 by 560 when the person chose
+ * the computer layout in Settings. Continue anyway hides it for this visit.
+ */
 export function SmallScreenNotice() {
-  const [size, setSize] = useState(() => [window.innerWidth, window.innerHeight]);
+  const tooSmall = useTooSmall();
+  const choice = useLayoutChoice();
   const [go, setGo] = useState(() => sessionStorage.getItem(SMALL_KEY) === '1');
-  useEffect(() => {
-    const on = () => setSize([window.innerWidth, window.innerHeight]);
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
-  if (go || (size[0]! >= MIN_W && size[1]! >= MIN_H)) return null;
+  if (go || !tooSmall) return null;
+  const computer = choice === 'computer';
   return (
     <div className="small-screen" role="dialog" aria-labelledby="small-title" data-testid="small-screen">
       <div className="crash-card">
         <h1 id="small-title">Clipora needs a bigger screen</h1>
         <p>
-          The editor's timeline and panels need a window at least {MIN_W} by {MIN_H} pixels. Use a computer or tablet,
-          or make this window larger. A phone app is planned.
+          {computer
+            ? `You picked the computer layout in Settings, which needs a window at least ${COMPUTER_MIN_W} by ${COMPUTER_MIN_H} pixels. Make this window larger, or pick Automatic in Settings > Screen to use the phone layout.`
+            : `Even the phone layout needs a window at least ${PHONE_MIN_W} by ${PHONE_MIN_H} pixels. Make this window larger or turn the phone.`}
         </p>
         <div className="crash-actions">
           <button

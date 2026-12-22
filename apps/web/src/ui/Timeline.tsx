@@ -220,6 +220,21 @@ interface DragState {
   group?: string[];
 }
 
+/** Runs fn if this finger lifts without moving (a tap); a finger that moves is panning, and the browser takes it. */
+function onTap(e: React.PointerEvent, fn: () => void) {
+  const x0 = e.clientX;
+  const y0 = e.clientY;
+  const id = e.pointerId;
+  const end = (ev: PointerEvent) => {
+    if (ev.pointerId !== id) return;
+    window.removeEventListener('pointerup', end);
+    window.removeEventListener('pointercancel', end);
+    if (ev.type === 'pointerup' && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 10) fn();
+  };
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+}
+
 export function Timeline() {
   useKeymapVersion(); // tooltips show the person's own keys
   const project = useEditor((s) => s.project);
@@ -399,11 +414,34 @@ export function Timeline() {
       }
     };
     el.addEventListener('wheel', onWheel, { passive: false });
+    // Two fingers pinch the timeline in and out around the point between them.
+    let pinch: { d: number; z: number } | null = null;
+    const gap = (t: TouchList) => Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
+    const mid = (t: TouchList) => (t[0]!.clientX + t[1]!.clientX) / 2;
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) pinch = { d: Math.max(1, gap(e.touches)), z: editor.get().zoom };
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      setZoom(pinch.z * (gap(e.touches) / pinch.d), mid(e.touches));
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) pinch = null;
+    };
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', onTouchEnd);
+    el.addEventListener('touchcancel', onTouchEnd);
     timelineCommands.zoomIn = () => setZoom(editor.get().zoom * 1.4);
     timelineCommands.zoomOut = () => setZoom(editor.get().zoom / 1.4);
     timelineCommands.fit = () => fit();
     return () => {
       el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchEnd);
       timelineCommands.zoomIn = timelineCommands.zoomOut = timelineCommands.fit = undefined;
     };
   }, [setZoom, fit]);
@@ -441,6 +479,14 @@ export function Timeline() {
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const startMarquee = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
+    // A finger on empty timeline pans it; a tap there clears the selection.
+    if (e.pointerType === 'touch') {
+      onTap(e, () => {
+        select([]);
+        selectMarker(null);
+      });
+      return;
+    }
     e.preventDefault();
     const add = e.shiftKey || e.ctrlKey || e.metaKey;
     const base = add ? editor.get().selection : [];
@@ -495,6 +541,12 @@ export function Timeline() {
       const p = editor.get().project;
       const track = p.tracks.find((t) => t.id === clip.trackId);
       const sel = editor.get().selection;
+      // A finger on a clip that isn't picked yet may be panning the timeline: it picks the clip only on a tap.
+      // Once picked, the clip takes the finger (see .clip.sel in the styles) and moves or trims as with a mouse.
+      if (e.pointerType === 'touch' && !(sel.length === 1 && sel[0] === clip.id)) {
+        onTap(e, () => select([clip.id]));
+        return;
+      }
       if (e.shiftKey || e.ctrlKey || e.metaKey) {
         select(sel.includes(clip.id) ? sel.filter((x) => x !== clip.id) : [...sel, clip.id]);
         return;

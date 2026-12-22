@@ -111,8 +111,8 @@ Menu names as Cloudflare's own guide gave them on 2026-12-20 (developers.cloudfl
 4. Select a text clip, open **Text to speech** and make speech: the first time, the voice model downloads from Hugging
    Face (about 260 MB), so it takes a while; after that it is quick.
 5. Reload the page: the project is still there.
-6. Use Chrome or Edge on a computer. Safari and Firefox haven't been checked, and windows smaller than 900 by 560 get a
-   notice.
+6. Use Chrome or Edge. Safari and Firefox haven't been checked. Windows smaller than 900 by 560, phones included, get
+   the phone layout (step 128).
 
 The terms and privacy pages are drafts with highlighted gaps (operator name, web address, contact email, governing
 law). Fill them in and approve the wording before telling people about the site.

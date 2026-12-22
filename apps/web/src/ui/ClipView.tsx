@@ -12,6 +12,14 @@ import { StickerCanvas } from './StickersPanel';
 import { IconAdjust, IconCompound, IconEffects, IconFilter, IconFreeze, IconMute, IconReverse, IconSpeed, IconSticker, IconVisualizer, IconText } from './icons';
 import { useReverseJob } from '../state/timelineActions';
 import { useCutoutJob } from '../state/cutoutActions';
+
+/**
+ * A finger on a keyframe, volume line, fade or beat of a clip that isn't picked: it may be panning the timeline, so
+ * the mark leaves it to the clip, which picks itself on a tap. On a picked clip the marks take the finger as usual.
+ */
+function unpickedTouch(e: React.PointerEvent): boolean {
+  return e.pointerType === 'touch' && !(e.target as HTMLElement).closest?.('.clip')?.classList.contains('sel');
+}
 import { editCompound } from '../state/compoundActions';
 
 /**
@@ -169,7 +177,7 @@ function KeyMarks({ clip, zoom, locked }: { clip: Clip; zoom: number; locked: bo
   if (!times.length) return null;
   const isOn = (t: number) => chosen.clipId === clip.id && chosen.times.some((x) => Math.abs(x - t) < 1e-6);
   const down = (e: React.PointerEvent, t0: number) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || unpickedTouch(e)) return;
     e.stopPropagation();
     e.preventDefault();
     // Shift-click chooses marks to copy; a plain click starts afresh.
@@ -267,7 +275,7 @@ function VolumeLine({ clip, zoom, locked, height, selected }: { clip: Clip; zoom
     return Math.min(clip.duration, Math.max(0, Math.round(((clientX - b.left) / zoom) * fps) / fps));
   };
   const drag = (e: React.PointerEvent, keyT: number | null) => {
-    if (e.button !== 0 || e.detail > 1) return;
+    if (e.button !== 0 || e.detail > 1 || unpickedTouch(e)) return;
     e.stopPropagation();
     e.preventDefault();
     if (!editor.get().selection.includes(clip.id)) editor.set({ selection: [clip.id] });
@@ -306,7 +314,7 @@ function VolumeLine({ clip, zoom, locked, height, selected }: { clip: Clip; zoom
   };
   // The fade handles: drag sideways from a top corner of the sound to fade it in or out.
   const dragFade = (e: React.PointerEvent, which: 'in' | 'out') => {
-    if (e.button !== 0 || e.detail > 1) return;
+    if (e.button !== 0 || e.detail > 1 || unpickedTouch(e)) return;
     e.stopPropagation();
     e.preventDefault();
     if (locked) return;
@@ -486,7 +494,7 @@ function BeatMarks({ clip, zoom }: { clip: Clip; zoom: number }) {
           style={{ left: (t - clip.start) * zoom }}
           title="Beat"
           onPointerDown={(e) => {
-            if (e.button !== 0) return;
+            if (e.button !== 0 || unpickedTouch(e)) return;
             e.stopPropagation();
             player.seek(t);
           }}

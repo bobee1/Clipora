@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-22 (step 127, captions in Chinese and Thai). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-22 (step 128, phone-sized layout). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -56,11 +56,12 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   Greek, Latvian, Lithuanian, Polish, Slovak, Slovenian and Turkish; 31 dub languages in all); 125 full check of
   steps 117 to 124 on the live site (1,066 checks pass, nothing to fix); 126 translate captions into more
   languages (34 caption languages, each into every other); 127 captions in Chinese and Thai (no spaces between
-  words, lines measured by width, words timed one by one).
-- **Checks:** 626 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  words, lines measured by width, words timed one by one); 128 phone-sized layout (preview over the timeline, a
+  tool row along the bottom, panels that slide up, touch to pick, move, pan and pinch).
+- **Checks:** 633 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
-  can't run every part; a notice on windows smaller than 900 by 560.
+  can't run every part; a notice on windows too small for any layout (under 320 by 300 since step 128).
 - **Faster first load (step 98):** the projects screen needs 0.89 MB of scripts instead of 1.87 MB; the editor,
   video reader and file writers load when needed.
 - **Terms, privacy and licences (step 99):** drafts at legal/terms.html and legal/privacy.html, with the voice
@@ -169,7 +170,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 127, captions in Chinese and Thai: done (words heard in Chinese or Thai join with no spaces and make lines of
   at most 32 letters' width; a sentence translated into Chinese is timed word by word; with the real models English
   captions came out in Chinese and Thai, and stray spaces and commas the Chinese model leaves are tidied; long Thai
-  and Chinese dub captions are cut into pieces of even width between words). Next: AJ's pick for step 128.
+  and Chinese dub captions are cut into pieces of even width between words).
+- Step 128, phone-sized layout: done (windows under 900 by 560 get the phone layout: preview over the timeline, a
+  row of tools along the bottom, panels that slide up; on its side the preview sits beside the timeline; a tap picks
+  a clip, a picked clip moves and trims under the finger, a swipe pans, two fingers pinch; Settings > Screen picks
+  the layout by hand). Next: AJ's pick for step 129.
 
 ## Waits on AJ
 
@@ -184,6 +189,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - **A domain:** optional, AJ's to buy if wanted; the free `*.pages.dev` address works without one.
 
 ## Known limits
+
+- The phone layout (step 128) is checked in Chromium with phone sizes and touch; it hasn't been tried on a real
+  iPhone or Android phone yet. Keyboard shortcuts, hovering to preview and right-click menus need a computer; on a
+  phone, a picked clip moves under the finger rather than the finger panning the timeline.
 
 - Retouch follows up to three people. Find people looks at each frame in several parts, so it takes about three times
   as long as finding the faces for the face tools; without it the body tools follow one person.
@@ -224,5 +233,5 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 ## Later (after the MVP)
 
-- Desktop app (Electron, same code) and mobile app.
+- Desktop app (Electron, same code) and mobile app. The browser editor has a phone layout since step 128.
 - Phase 3 cloud features: accounts, sync, shared library, server rendering.

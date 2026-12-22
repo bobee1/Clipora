@@ -44,7 +44,7 @@ import { TranscriptAsset } from './TranscriptPanel';
 import { TextTemplates } from './TextTemplatesPanel';
 import { SoundEffects } from './SfxPanel';
 
-const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.Element; step?: number }[] = [
+export const TABS: { id: AssetTab; label: string; icon: (p: { size?: number }) => JSX.Element; step?: number }[] = [
   { id: 'media', label: 'Media', icon: IconMedia },
   { id: 'audio', label: 'Audio', icon: IconAudio },
   { id: 'text', label: 'Text', icon: IconText },

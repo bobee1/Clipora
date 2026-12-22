@@ -7,7 +7,7 @@ import { SettingsDialog } from './SettingsDialog';
 import { RecordWindow } from './RecordPanel';
 import { LyricsTapper } from './LyricsTapper';
 import { TopBar } from './TopBar';
-import { AssetPanel } from './AssetPanel';
+import { AssetPanel, TABS } from './AssetPanel';
 import { Player } from './Player';
 import { Inspector } from './Inspector';
 import { Timeline } from './Timeline';
@@ -16,6 +16,10 @@ import { CropHost } from './CropDialog';
 import { CoverHost } from './CoverDialog';
 import { ReplaceHost } from './ReplaceDialog';
 import { currentDrag } from './dnd';
+import { useScreenLayout } from '../state/screen';
+import { editor, useEditor, type AssetTab } from '../state/editor';
+import { IconAdjust, IconClose } from './icons';
+
 
 const TL_KEY = 'clipora.timelineHeight';
 
@@ -32,7 +36,64 @@ function isTyping(t: EventTarget | null, key = ''): boolean {
   return !['checkbox', 'radio', 'button', 'color'].includes(inp.type);
 }
 
+type PhonePanel = 'edit' | AssetTab;
+
+/**
+ * Phone layout's tool row: Edit opens the selected clip's properties (or the project's), the rest open that asset
+ * tab. Each opens as a panel that slides up over the timeline; tapping the open one again closes it.
+ */
+function PhoneTools({ open, onPick }: { open: PhonePanel | null; onPick: (p: PhonePanel) => void }) {
+  const picked = useEditor((s) => s.selection.length > 0 || !!s.transitionSel);
+  return (
+    <nav className="phone-tools" aria-label="Tools">
+      <button className={'phone-tool' + (open === 'edit' ? ' on' : '') + (picked ? ' hot' : '')} aria-pressed={open === 'edit'} onClick={() => onPick('edit')}>
+        <IconAdjust size={20} />
+        <span>Edit</span>
+      </button>
+      {TABS.map((t) => {
+        const Icon = t.icon;
+        return (
+          <button key={t.id} className={'phone-tool' + (open === t.id ? ' on' : '')} aria-pressed={open === t.id} onClick={() => onPick(t.id)}>
+            <Icon size={20} />
+            <span>{t.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+function PhoneSheet({ panel, onClose }: { panel: PhonePanel; onClose: () => void }) {
+  const title = panel === 'edit' ? 'Edit' : TABS.find((t) => t.id === panel)!.label;
+  return (
+    <div className={'phone-sheet' + (panel === 'edit' ? ' edit' : '')} role="dialog" aria-label={title} data-testid="phone-sheet">
+      <div className="phone-sheet-head">
+        <span className="phone-sheet-grip" aria-hidden />
+        <b>{title}</b>
+        <button className="icon-btn" aria-label={'Close ' + title} onClick={onClose}>
+          <IconClose size={18} />
+        </button>
+      </div>
+      <div className="phone-sheet-body">{panel === 'edit' ? <Inspector /> : <AssetPanel />}</div>
+    </div>
+  );
+}
+
 export function Editor() {
+  const layout = useScreenLayout();
+  const phone = layout !== 'computer';
+  const [panel, setPanel] = useState<PhonePanel | null>(null);
+  const pickPanel = (p: PhonePanel) => {
+    if (p !== 'edit') editor.set({ assetTab: p });
+    setPanel((cur) => (cur === p ? null : p));
+  };
+  // A clip picked while the properties are open shows its own properties there; closing the sheet on Escape.
+  useEffect(() => {
+    if (!phone || !panel) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('.modal-back') && setPanel(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phone, panel]);
   const [exporting, setExporting] = useState(false);
   // Export always makes the whole video, so an open compound clip is closed first.
   const startExport = () => {
@@ -125,8 +186,16 @@ export function Editor() {
   };
 
   return (
-    <div className="editor" ref={rootRef}>
+    <div className={'editor' + (phone ? ' phone ' + layout : '')} ref={rootRef} data-layout={layout}>
       <TopBar onExport={startExport} onShortcuts={() => setSheet(true)} />
+      {phone ? (
+        <div className="phone-work">
+          <Player />
+          <Timeline />
+          {panel && <PhoneSheet panel={panel} onClose={() => setPanel(null)} />}
+          <PhoneTools open={panel} onPick={pickPanel} />
+        </div>
+      ) : (
       <div className="workspace" style={{ ['--tl-h' as string]: tlH + 'px' }}>
         <div className="upper">
           <AssetPanel />
@@ -143,6 +212,7 @@ export function Editor() {
         />
         <Timeline />
       </div>
+      )}
       {exporting && <ExportDialog onClose={() => setExporting(false)} />}
       <CropHost />
       <CoverHost />

@@ -1,3 +1,5 @@
+import { LAYOUT_CHOICES } from '@clipora/core';
+import { setLayoutChoice, useLayoutChoice } from '../state/screen';
 import { useEffect, useState } from 'react';
 import { LegalLinks } from './LegalLinks';
 import { EDIT_PREF_DEFAULTS, EDIT_PREF_LIMITS, type EditPrefs } from '@clipora/core';
@@ -112,6 +114,29 @@ function StorageRow() {
   );
 }
 
+/** Which layout the editor uses: picked from the window's size, or the computer or phone layout always. */
+function ScreenSection() {
+  const choice = useLayoutChoice();
+  return (
+    <section className="pref-section" aria-label="Screen">
+      <h4>Screen</h4>
+      <div className="pref-row">
+        <span className="pref-text">
+          <span className="pref-label">Layout</span>
+          <span className="pref-hint">Automatic uses the phone layout in windows under 900 by 560 pixels, and the computer layout in bigger ones</span>
+        </span>
+        <div className="seg" role="radiogroup" aria-label="Layout">
+          {LAYOUT_CHOICES.map((c) => (
+            <button key={c.id} role="radio" aria-checked={choice === c.id} className={'seg-btn' + (choice === c.id ? ' on' : '')} onClick={() => setLayoutChoice(c.id)}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /** Editor settings: lengths of new clips, the preview axis and this browser's storage. Kept for every project. */
 export function SettingsDialog() {
   const open = useSettingsOpen();
@@ -167,6 +192,7 @@ export function SettingsDialog() {
               </button>
             </div>
           </section>
+          <ScreenSection />
           <section className="pref-section" aria-label="Storage">
             <h4>Storage</h4>
             <StorageRow />

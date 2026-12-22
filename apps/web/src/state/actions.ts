@@ -1,5 +1,6 @@
 import { nextProjectName, wholeFrames } from '@clipora/core';
 import { clipLength, prefs } from './prefs';
+import { currentLayout } from './screen';
 import { partFor } from './marks';
 import { coverSceneOf } from '../export/cover';
 import {
@@ -317,7 +318,7 @@ export async function loadSampleProject(): Promise<void> {
       addClip(p, title, { at: 0.5, toMain: false });
     }, []);
     setPlayhead(0);
-    toast('Sample project ready. Press Space to play.');
+    toast(currentLayout() === 'computer' ? 'Sample project ready. Press Space to play.' : 'Sample project ready. Tap play to watch it.');
   } catch (e) {
     toast('Could not make sample clips here: ' + (e as Error).message, 6000);
   } finally {
