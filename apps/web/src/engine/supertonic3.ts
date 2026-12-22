@@ -61,7 +61,11 @@ async function fetchFile(base: string, path: string, got: (loaded: number, total
         await cache?.delete(url).catch(() => false);
       }
       const res = await fetch(url);
-      if (!res.ok || isPage(res)) continue;
+      if (!res.ok) {
+        last = new Error(`HTTP ${res.status}`);
+        continue;
+      }
+      if (isPage(res)) continue;
       const total = Number(res.headers.get('content-length')) || 0;
       const reader = res.body?.getReader();
       let buf: ArrayBuffer;

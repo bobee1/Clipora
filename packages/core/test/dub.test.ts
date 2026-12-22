@@ -91,10 +91,10 @@ describe('dub captions', () => {
 });
 
 describe('dub into more languages', () => {
-  it('speaks 21 languages, each reached from English', () => {
-    expect(DUB_LANGUAGES.map((l) => l.id)).toEqual(['en', 'es', 'fr', 'pt', 'ar', 'cs', 'da', 'nl', 'fi', 'de', 'hi', 'hu', 'id', 'it', 'ja', 'ko', 'ro', 'ru', 'sv', 'uk', 'vi']);
+  it('speaks 31 languages, each reached from English', () => {
+    expect(DUB_LANGUAGES.map((l) => l.id)).toEqual(['en', 'es', 'fr', 'pt', 'ar', 'bg', 'hr', 'cs', 'da', 'nl', 'et', 'fi', 'de', 'el', 'hi', 'hu', 'id', 'it', 'ja', 'ko', 'lv', 'lt', 'pl', 'ro', 'ru', 'sk', 'sl', 'sv', 'tr', 'uk', 'vi']);
     for (const l of DUB_LANGUAGES) expect(dubRoute('en', l.id)).not.toBeNull();
-    expect(DUB_S3_LANGS).toHaveLength(17);
+    expect(DUB_S3_LANGS).toHaveLength(27);
     expect(dubLanguageName('de')).toBe('German');
     expect(dubLanguageName(undefined)).toBe('English');
     expect(dubLanguageName('pt')).toBe('Portuguese');
@@ -112,7 +112,7 @@ describe('dub into more languages', () => {
     expect(dubRoute('ja', 'ru')).toEqual([{ model: 'Xenova/opus-mt-ja-en' }, { model: 'Xenova/opus-mt-en-ru' }]);
     // Languages the voices don't speak, or with no way from English, are not dub languages.
     expect(dubRoute('en', 'zh')).toBeNull();
-    expect(dubRoute('en', 'pl')).toBeNull();
+    expect(dubRoute('en', 'th')).toBeNull();
   });
 
   it('has the speech model write English first when there is no way, or the language is unknown', () => {
@@ -129,7 +129,9 @@ describe('dubbing into Japanese and Korean (step 123)', () => {
     const { dubRoute, DUB_LANGUAGES, DUB_M2M_LANGS, M2M_MODEL, m2mTag } = await import('../src/dub');
     expect(DUB_LANGUAGES.map((l) => l.id)).toContain('ja');
     expect(DUB_LANGUAGES.map((l) => l.id)).toContain('ko');
-    expect(DUB_M2M_LANGS).toEqual(['ja', 'ko']);
+    expect(DUB_M2M_LANGS).toEqual(['ja', 'ko', 'bg', 'hr', 'et', 'el', 'lv', 'lt', 'pl', 'sk', 'sl', 'tr']);
+    expect(dubRoute('en', 'pl')).toEqual([{ model: M2M_MODEL, prefix: '<<m2m:en:pl>> ' }]);
+    expect(dubRoute('de', 'tr')).toEqual([{ model: 'Xenova/opus-mt-de-en' }, { model: M2M_MODEL, prefix: m2mTag('en', 'tr') }]);
     expect(dubRoute('en', 'ja')).toEqual([{ model: M2M_MODEL, prefix: '<<m2m:en:ja>> ' }]);
     expect(dubRoute('es', 'ko')).toEqual([{ model: 'Xenova/opus-mt-es-en' }, { model: M2M_MODEL, prefix: m2mTag('en', 'ko') }]);
     expect(dubRoute('ja', 'ja')).toEqual([]);

@@ -1,5 +1,5 @@
 /**
- * Dubbing: a clip's speech is heard, put into another language (21 in all), and spoken again by a voice,
+ * Dubbing: a clip's speech is heard, put into another language (31 in all), and spoken again by a voice,
  * one line at a time, each line placed where it was said. The original speech is lowered, muted or kept, and the
  * new lines can also go on as captions. Everything the dub adds is marked, so it can be taken off again in one go.
  */
@@ -31,23 +31,33 @@ export const DUB_LANGUAGES: readonly { id: string; label: string }[] = [
   { id: 'es', label: 'Spanish' },
   { id: 'fr', label: 'French' },
   { id: 'pt', label: 'Portuguese' },
-  // Added in step 121: spoken by the third voice model, each reached by a translation model from English.
+  // Since step 121, spoken by the third voice model and reached by a translation model from English: a model for
+  // the pair where one runs here, otherwise (steps 123 and 124) a model that writes many languages.
   { id: 'ar', label: 'Arabic' },
+  { id: 'bg', label: 'Bulgarian' },
+  { id: 'hr', label: 'Croatian' },
   { id: 'cs', label: 'Czech' },
   { id: 'da', label: 'Danish' },
   { id: 'nl', label: 'Dutch' },
+  { id: 'et', label: 'Estonian' },
   { id: 'fi', label: 'Finnish' },
   { id: 'de', label: 'German' },
+  { id: 'el', label: 'Greek' },
   { id: 'hi', label: 'Hindi' },
   { id: 'hu', label: 'Hungarian' },
   { id: 'id', label: 'Indonesian' },
   { id: 'it', label: 'Italian' },
-  // Added in step 123: reached by a model that writes many languages, as no single-pair model into them runs here.
   { id: 'ja', label: 'Japanese' },
   { id: 'ko', label: 'Korean' },
+  { id: 'lv', label: 'Latvian' },
+  { id: 'lt', label: 'Lithuanian' },
+  { id: 'pl', label: 'Polish' },
   { id: 'ro', label: 'Romanian' },
   { id: 'ru', label: 'Russian' },
+  { id: 'sk', label: 'Slovak' },
+  { id: 'sl', label: 'Slovenian' },
   { id: 'sv', label: 'Swedish' },
+  { id: 'tr', label: 'Turkish' },
   { id: 'uk', label: 'Ukrainian' },
   { id: 'vi', label: 'Vietnamese' },
 ];
@@ -66,10 +76,10 @@ export interface DubStep {
 /** The model that writes Portuguese (and other Romance languages) from English; it needs to be told which. */
 export const ROMANCE_MODEL = 'Xenova/opus-mt-en-ROMANCE';
 
-/** The model that writes Japanese and Korean from English (M2M-100, 418M, MIT licence); told the languages per line. */
+/** The model that writes Japanese, Korean and ten more from English (M2M-100, 418M, MIT licence); told the languages per line. */
 export const M2M_MODEL = 'Xenova/m2m100_418M';
-/** Dub languages reached through M2M-100, which downloads about 630 MB the first time. */
-export const DUB_M2M_LANGS = ['ja', 'ko'];
+/** Dub languages reached through M2M-100, which downloads about 630 MB the first time (ten added in step 124). */
+export const DUB_M2M_LANGS = ['ja', 'ko', 'bg', 'hr', 'et', 'el', 'lv', 'lt', 'pl', 'sk', 'sl', 'tr'];
 /** The tag a line carries for M2M-100: which language it is in and which to write. */
 export const m2mTag = (from: string, to: string) => `<<m2m:${from}:${to}>> `;
 

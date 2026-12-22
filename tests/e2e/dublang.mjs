@@ -1,4 +1,4 @@
-// Step 117, 121 and 123 checks: dubbing into Spanish, French, Portuguese and, since steps 121 and 123, 17 more languages. With stand-ins for the three models it checks which
+// Step 117, 121 and 123 checks: dubbing into Spanish, French, Portuguese and, since steps 121, 123 and 124, 27 more languages. With stand-ins for the three models it checks which
 // models each language goes through, that the voice is told the language, the names, captions and panel. With
 // MODEL=1 it dubs a real English recording into Spanish, Portuguese and French with the real models.
 import { createRequire } from 'module';
@@ -73,7 +73,7 @@ if (!REAL) {
   });
   await openDub(id);
   const opts = await page.$$eval('select[aria-label="Language to dub into"] option', (os) => os.map((o) => o.textContent));
-  const all = 'English,Spanish,French,Portuguese,Arabic,Czech,Danish,Dutch,Finnish,German,Hindi,Hungarian,Indonesian,Italian,Japanese,Korean,Romanian,Russian,Swedish,Ukrainian,Vietnamese';
+  const all = 'English,Spanish,French,Portuguese,Arabic,Bulgarian,Croatian,Czech,Danish,Dutch,Estonian,Finnish,German,Greek,Hindi,Hungarian,Indonesian,Italian,Japanese,Korean,Latvian,Lithuanian,Polish,Romanian,Russian,Slovak,Slovenian,Swedish,Turkish,Ukrainian,Vietnamese';
   ok(opts.join() === all, `the Dub part offers ${opts.length} languages (${opts.join(', ')})`);
   ok((await page.textContent('[data-testid="dub-go"]')) === 'Dub into English', 'English stays the first choice');
 
@@ -192,6 +192,15 @@ if (!REAL) {
   await dubDone();
   calls = await page.evaluate(() => window.__calls);
   ok(calls.translate.map((x) => x.model).join() === 'Xenova/opus-mt-fr-en,Xenova/m2m100_418M' && calls.speak.every((s) => s.lang === 'ko'), 'French goes through English into Korean');
+  // Step 124: Polish, one of the ten more, the same way.
+  await page.evaluate(() => { window.__calls = { listen: [], translate: [], speak: [] }; });
+  await page.selectOption('select[aria-label="Language spoken in the clip"]', 'en');
+  await page.selectOption('select[aria-label="Language to dub into"]', 'pl');
+  ok(/Polish needs a translation model of about 630 MB/.test((await page.textContent('[data-testid="dub-big"]')) || ''), 'picking Polish says the downloads it needs');
+  await page.click('[data-testid="dub-go"]');
+  await dubDone();
+  calls = await page.evaluate(() => window.__calls);
+  ok(calls.translate.map((x) => x.model).join() === 'Xenova/m2m100_418M' && calls.translate[0].texts.every((t) => t.startsWith('<<m2m:en:pl>> ')) && calls.speak.every((s) => s.lang === 'pl') && (await lines(id)).every((c) => c.name.startsWith('Polish:')), 'English goes into Polish through the many-language model and is spoken in Polish');
   // When the model site limits downloads (it answers 429), the note says to try again soon.
   await page.evaluate(() => {
     const d = window.__clipora.dubber;
@@ -218,6 +227,9 @@ if (!REAL) {
     ['ru', 'Russian', ['не', 'что', 'ваша', 'твоя', 'страна', 'может', 'сделать', 'для', 'вас', 'тебя', 'спрашивайте', 'спроси']],
     ['ja', 'Japanese', ['国', 'あなた', '何', 'でき', '尋ね', '聞', 'ため', '求め']],
     ['ko', 'Korean', ['나라', '국가', '당신', '무엇', '할 수', '묻', '물어', '위해']],
+    ['pl', 'Polish', ['nie', 'pytaj', 'co', 'twój', 'twoj', 'kraj', 'może', 'zrobić', 'dla', 'ciebie', 'was', 'pytajcie']],
+    ['tr', 'Turkish', ['ülke', 'sor', 'senin', 'sizin', 'için', 'ne', 'yapabilir', 'neler']],
+    ['el', 'Greek', ['χώρα', 'μην', 'ρωτ', 'τι', 'μπορεί', 'κάνει', 'για', 'σας', 'σένα']],
   ].filter(([to]) => !process.env.LANGS || process.env.LANGS.split(',').includes(to))) {
     await openDub(id);
     await page.selectOption('select[aria-label="Language spoken in the clip"]', 'en');
@@ -238,7 +250,9 @@ if (!REAL) {
     const w = words(text);
     // Japanese and Korean words are looked for in the text itself (Japanese has no spaces between words).
     const cjk = ['ja', 'ko'].includes(to);
-    const hits = want.filter((x) => (cjk ? text.includes(x) : w.includes(x)));
+    // Turkish and Greek words change their endings, so their stems are looked for in the text too.
+    const stems = cjk || ['tr', 'el'].includes(to);
+    const hits = want.filter((x) => (stems ? text.toLowerCase().includes(x) : w.includes(x)));
     ok(hits.length >= (to === 'ru' || cjk ? 3 : 4) && !w.includes('country') && !w.includes('ask'), `the lines are in ${name} (${hits.join(', ')})`);
     if (cjk) {
       const shown = (await caps()).map((c) => c.text.content);
@@ -246,7 +260,7 @@ if (!REAL) {
     }
     const rms = ls.length ? await page.evaluate(async ([ids, a, b]) => { const m = await window.__clipora.mix(a, b, ids); const d = m.getChannelData(0); let s = 0; for (const x of d) s += x * x; return Math.sqrt(s / d.length); }, [ls.map((c) => c.id), ls[0].start, ls[0].start + ls[0].duration]) : 0;
     ok(rms > 0.02, `the ${name} voice is heard (level ${rms.toFixed(3)})`);
-    if (['de', 'it', 'ru', 'ja', 'ko'].includes(to) && ls.length) {
+    if (['de', 'it', 'ru', 'ja', 'ko', 'pl', 'tr', 'el'].includes(to) && ls.length) {
       // The new voice is listened to again by the speech model: its words should come back.
       const heard = await page.evaluate(async ([ids, a, b, to]) => {
         const m = await window.__clipora.mix(a, b, ids);
