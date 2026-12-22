@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-22 (step 124, dub into ten more languages). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-22 (step 125, full check of steps 117 to 124). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -53,7 +53,8 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   German, Hindi, Hungarian, Indonesian, Italian, Romanian, Russian, Swedish, Ukrainian and Vietnamese added); 122
   work offline (after the first visit Clipora opens, edits, saves and exports with no connection; the AI tools'
   engines can be saved for offline use in Settings); 123 dub into Japanese and Korean; 124 dub into ten more languages (Bulgarian, Croatian, Estonian,
-  Greek, Latvian, Lithuanian, Polish, Slovak, Slovenian and Turkish; 31 dub languages in all).
+  Greek, Latvian, Lithuanian, Polish, Slovak, Slovenian and Turkish; 31 dub languages in all); 125 full check of
+  steps 117 to 124 on the live site (1,066 checks pass, nothing to fix).
 - **Checks:** 614 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -153,7 +154,12 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   characters that end after a mark or particle).
 - Step 124, dub into ten more languages: done (with the real models, an English recording was dubbed into Polish,
   Turkish and Greek, two spoken lines each with captions that read correctly, and the speech model heard back the
-  same sentences; the other seven use the same route and voice). Next: AJ's pick for step 125.
+  same sentences; the other seven use the same route and voice).
+- Step 125, full check of steps 117 to 124 (2026-12-22, on the live site): the 5 step check files and 31 older files
+  they touch (1,027 checks), a new check of the features used together (17: two cameras lined up by speech and cut, a
+  photo of two people with one left as they are, a Japanese dub with captions, exported with no connection, saved and
+  opened in a fresh browser), and the dubs again with the real models (22: English, Spanish, German, Japanese and
+  Polish). 1,066 checks pass, none fail; nothing needed fixing. Next: AJ's pick for step 126.
 
 ## Waits on AJ
 
