@@ -292,6 +292,8 @@ Generated from git: every commit that built a step.
 | 128 | phone-sized layout | 2026-12-22 21:42 | 0948974 |
 | 128 | live check results | 2026-12-22 21:55 | b01ec9e |
 | 129 | full check of steps 126 to 128 on the live site | 2026-12-23 02:22 | ada8eac |
+| 129 | live check results | 2026-12-23 02:31 | 9a04d46 |
+| 130 | install as an app | 2026-12-23 09:35 | be2db80 |
 <!-- steps:end -->
 
 ## Commit log
@@ -525,4 +527,7 @@ Generated from git: every commit, oldest first.
 | 2026-12-22 21:42 | 2baafe8 | Register: step 128 |
 | 2026-12-22 21:55 | b01ec9e | Step 128: live check results |
 | 2026-12-23 02:22 | ada8eac | Step 129: full check of steps 126 to 128 on the live site |
+| 2026-12-23 02:22 | afa59f1 | Register: step 129 |
+| 2026-12-23 02:31 | 9a04d46 | Step 129: live check results |
+| 2026-12-23 09:35 | be2db80 | Step 130: install as an app |
 <!-- commits:end -->
