@@ -302,6 +302,8 @@ Generated from git: every commit that built a step.
 | 130 | install as an app | 2026-12-23 09:35 | be2db80 |
 | 130 | live check results | 2026-12-23 09:48 | 85441d4 |
 | 131 | captions fit 9:16 video | 2026-12-23 10:36 | 21a4ee5 |
+| 131 | live check results | 2026-12-23 10:43 | 526359a |
+| 132 | share to phone apps | 2026-12-23 11:26 | 6a594fa |
 <!-- steps:end -->
 
 ## Commit log
@@ -541,4 +543,7 @@ Generated from git: every commit, oldest first.
 | 2026-12-23 09:35 | 15dcdbd | Register: step 130 |
 | 2026-12-23 09:48 | 85441d4 | Step 130: live check results |
 | 2026-12-23 10:36 | 21a4ee5 | Step 131: captions fit 9:16 video |
+| 2026-12-23 10:36 | fb747b4 | Register: step 131 |
+| 2026-12-23 10:43 | 526359a | Step 131: live check results |
+| 2026-12-23 11:26 | 6a594fa | Step 132: share to phone apps |
 <!-- commits:end -->
