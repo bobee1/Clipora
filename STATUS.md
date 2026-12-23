@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-22 (step 128, phone-sized layout). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-23 (step 129, full check of steps 126 to 128). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -57,7 +57,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   steps 117 to 124 on the live site (1,066 checks pass, nothing to fix); 126 translate captions into more
   languages (34 caption languages, each into every other); 127 captions in Chinese and Thai (no spaces between
   words, lines measured by width, words timed one by one); 128 phone-sized layout (preview over the timeline, a
-  tool row along the bottom, panels that slide up, touch to pick, move, pan and pinch).
+  tool row along the bottom, panels that slide up, touch to pick, move, pan and pinch); 129 full check of steps 126 to
+  128 on the live site (1,331 checks in 47 files, 24 for the features used together on a phone, and 47 with the real
+  models pass; one fix: notes over the timeline no longer catch taps).
 - **Checks:** 633 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -174,7 +176,15 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 128, phone-sized layout: done (windows under 900 by 560 get the phone layout: preview over the timeline, a
   row of tools along the bottom, panels that slide up; on its side the preview sits beside the timeline; a tap picks
   a clip, a picked clip moves and trims under the finger, a swipe pans, two fingers pinch; Settings > Screen picks
-  the layout by hand). Next: AJ's pick for step 129.
+  the layout by hand).
+- Step 129, full check of steps 126 to 128 (2026-12-22 to 12-23, on the live site): the 3 step check files and 44
+  older files they touch (1,331 checks); a new check of the features used together on a phone (24: captions picked
+  with a tap and translated into Chinese and on into Thai from the Edit panel, the music trimmed with a finger, the
+  timeline pinched and swiped, the phone turned, the project exported); the real models (47: captions into Chinese,
+  Thai and Japanese, dubs into Spanish, Japanese and Polish heard back word for word). One bug found and fixed: a
+  note such as "Translated 2 captions to Thai" sat over the timeline on a phone and caught the next tap; notes now
+  let taps and clicks through. Four files timed out while three browsers ran at once and passed when run again.
+  Next: AJ's pick for step 130.
 
 ## Waits on AJ
 

@@ -272,6 +272,8 @@ input[type='range']::-moz-range-thumb {
   border-radius: 9px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   z-index: 100;
+  /* a note never catches a tap or click meant for the timeline under it */
+  pointer-events: none;
   animation: rise 0.18s ease-out;
   max-width: min(560px, 90vw);
 }
