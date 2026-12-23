@@ -91,3 +91,4 @@ export * from './offline';
 export * from './wordsplit';
 export * from './screenlayout';
 export * from './install';
+export * from './textfit';

@@ -1,5 +1,6 @@
+import { changeRatio } from '../state/fitActions';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RATIO_LIST, RATIOS, projectDuration, setRatio, timecode, type Ratio } from '@clipora/core';
+import { RATIO_LIST, RATIOS, projectDuration, timecode, type Ratio } from '@clipora/core';
 import { edit, getPlayhead, onPlayhead, useEditor } from '../state/editor';
 import { player } from '../engine/player';
 import { IconChevronDown, IconFullscreen, IconMeter, IconNextFrame, IconPause, IconPlay, IconPrevFrame } from './icons';
@@ -130,7 +131,7 @@ export function Player() {
                     key={r}
                     role="menuitem"
                     onClick={() => {
-                      edit((d) => setRatio(d, r));
+                      changeRatio(r);
                       closeRatio();
                     }}
                   >

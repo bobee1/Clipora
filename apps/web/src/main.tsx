@@ -120,6 +120,16 @@ startFileLaunch((f) => import('./state/projectFile').then((m) => m.openProjectFi
   exportReading: () => ({ ...lastExportReading }),
   /** Reads a finished file back (size, frames, picture, sound) with the app's own file reader. */
   debug: {
+    /** A text clip's box as drawn (step 131): its size after scale and its centre, in project pixels. */
+    textBox: (id: string) =>
+      import('./engine/compositor').then(({ baseSize }) => {
+        const p = editor.get().project;
+        const c = p.clips.find((x) => x.id === id)!;
+        const b = baseSize(p, c, null);
+        const s = c.transform.scale.value;
+        return { w: b.w * s, h: b.h * s, cx: c.transform.x.value * p.width, cy: c.transform.y.value * p.height, W: p.width, H: p.height };
+      }),
+    fitText: () => import('./state/fitActions').then((m) => m.fitTextNow()),
     readMedia: (blob: Blob, t: number) => import('./media/readBack').then((m) => m.readMedia(blob, t)),
     /** Where a clip's source is at timeline time t, as the app computes it. */
     sourceTime: (id: string, t: number) => {

@@ -2,7 +2,7 @@
  * Auto captions: the project's speech, mixed down and sent to the speech worker, comes back as words with times,
  * which are grouped into caption lines and put on a caption track.
  */
-import { clipEnd, groupWords, projectDuration, type Project } from '@clipora/core';
+import { captionMaxChars, clipEnd, DEFAULT_GROUP, groupWords, projectDuration, type Project } from '@clipora/core';
 import { createStore, useStore } from './createStore';
 import { edit, editor, toast } from './editor';
 import { placeCaptions } from './captionActions';
@@ -13,7 +13,9 @@ import { downloadNote } from '../platform/offline';
 
 /** Heard words (times from `offset` in the project) become caption lines on their own track. */
 export function captionsFromWords(words: CaptionWord[], replace: boolean, offset = 0): number {
-  const cues = groupWords(words);
+  // lines are made shorter in a tall frame, so a caption fits across a phone video (step 131)
+  const { width, height } = editor.get().project;
+  const cues = groupWords(words, { ...DEFAULT_GROUP, maxChars: captionMaxChars(width, height) });
   let first = '';
   edit((d) => {
     first = placeCaptions(d, cues, 'auto', replace, offset)[0]?.id ?? '';

@@ -1,3 +1,4 @@
+import { changeRatio, fitTextNow } from '../state/fitActions';
 import { BlendSection } from './BlendPanel';
 import { BubbleSection } from './BubblePanel';
 import { WordArtSection } from './WordArtPanel';
@@ -5,9 +6,9 @@ import { AnimatedPicSection } from './AnimatedPicPanel';
 import { TabStrip } from './TabStrip';
 import {
   RATIO_LIST,
+  isTall,
   RATIOS,
   clipById,
-  setRatio,
   setSpeed,
   setValue,
   trimClip,
@@ -164,12 +165,18 @@ function ProjectPanel() {
         <h4>Canvas</h4>
         <div className="ratio-grid" style={{ marginTop: 10 }}>
           {RATIO_LIST.map((r) => (
-            <button key={r} className={p.ratio === r ? 'on' : ''} onClick={() => edit((d) => setRatio(d, r))} aria-pressed={p.ratio === r}>
+            <button key={r} className={p.ratio === r ? 'on' : ''} onClick={() => changeRatio(r)} aria-pressed={p.ratio === r}>
               <RatioShape w={RATIOS[r][0]} h={RATIOS[r][1]} size={20} />
               {r}
             </button>
           ))}
         </div>
+        <p className="muted" style={{ margin: '10px 0 6px', fontSize: 12 }}>
+          Changing the shape keeps captions and text inside the frame{isTall(p.width, p.height) ? ', clear of the bars phone apps show at the top and bottom' : ''}.
+        </p>
+        <button className="btn" data-testid="fit-text" onClick={() => fitTextNow()} title="Move and size every caption and text so it sits inside the frame">
+          Fit text to frame
+        </button>
       </div>
       <div className="insp-section">
         <h4>Background</h4>

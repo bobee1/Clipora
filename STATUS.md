@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-23 (step 130, install as an app). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-23 (step 131, captions fit 9:16 video). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -61,8 +61,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   128 on the live site (1,331 checks in 47 files, 24 for the features used together on a phone, and 47 with the real
   models pass; one fix: notes over the timeline no longer catch taps); 130 install as an app (an Install app button
   using the browser's own prompt, or the steps for Safari and Firefox; shortcuts for a new Shorts or YouTube video
-  and the sample; the installed app opens .clipora files).
-- **Checks:** 638 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  and the sample; the installed app opens .clipora files); 131 captions fit 9:16 video (a new shape splits long caption
+  lines onto two, moves text inside the frame and above phone app bars; Fit text to frame).
+- **Checks:** 646 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows too small for any layout (under 320 by 300 since step 128).
@@ -190,7 +191,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   prompt in Chrome, Edge, Samsung Internet and Opera; steps for Safari on iPhone, iPad and Mac and for Firefox on
   Android; Firefox on a computer is told to use Chrome or Edge; the installed app hides the button, has shortcuts
   for a new Shorts video, a new YouTube video and the sample project, and opens .clipora files from the file
-  manager in Chrome and Edge on a computer). Next: AJ's pick for step 131.
+  manager in Chrome and Edge on a computer).
+- Step 131, captions fit 9:16 video: done (switching a 16:9 project to 9:16 split the caption lines too wide for it
+  onto two lines, Chinese between words, moved a title off the edge back in with its movement kept, and lifted every
+  caption above the bottom fifth; one undo puts them back and keeps 9:16; captions made in 9:16 come in lines of
+  about 22 letters at 72% down; Fit text to frame in the Canvas panel). Next: AJ's pick for step 132.
 
 ## Waits on AJ
 
@@ -205,6 +210,9 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - **A domain:** optional, AJ's to buy if wanted; the free `*.pages.dev` address works without one.
 
 ## Known limits
+
+- Fitting text to a new shape (step 131) splits a line in two only when it has no parts styled one by one, no curve
+  and no roll; those are shrunk instead. Text templates already size themselves to the frame and are left alone.
 
 - Installing (step 130) is checked in Chromium, with the browser's prompt stood in for, since a test browser never
   offers it; on the live site Chromium reports nothing that stops Clipora installing. Opening .clipora files from the

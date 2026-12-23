@@ -4,7 +4,7 @@
  */
 import {
   CAPTION_STYLE,
-  CAPTION_Y,
+  captionY,
   captionClips,
   captionGroups,
   clipById,
@@ -31,7 +31,7 @@ export const captionScope = { all: true };
 export function placeCaptions(p: Project, cues: Cue[], source: 'auto' | 'file', replace: boolean, offset = 0): Clip[] {
   const old = captionClips(p);
   const look: Partial<TextStyle> = old.length ? textAppearance(old[old.length - 1]!.text!) : CAPTION_STYLE;
-  const y = old.length ? old[old.length - 1]!.transform.y : { value: CAPTION_Y };
+  const y = old.length ? old[old.length - 1]!.transform.y : { value: captionY(p.width, p.height) };
   if (replace && old.length) {
     const gone = new Set(old.map((c) => c.id));
     const tracks = new Set(old.map((c) => c.trackId));
