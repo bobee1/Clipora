@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-23 (step 131, captions fit 9:16 video). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-23 (step 132, share to phone apps). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -62,8 +62,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   models pass; one fix: notes over the timeline no longer catch taps); 130 install as an app (an Install app button
   using the browser's own prompt, or the steps for Safari and Firefox; shortcuts for a new Shorts or YouTube video
   and the sample; the installed app opens .clipora files); 131 captions fit 9:16 video (a new shape splits long caption
-  lines onto two, moves text inside the frame and above phone app bars; Fit text to frame).
-- **Checks:** 646 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  lines onto two, moves text inside the frame and above phone app bars; Fit text to frame); 132 share to phone apps
+  (Share video and Share on each exported file open the share sheet where the browser has one).
+- **Checks:** 648 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows too small for any layout (under 320 by 300 since step 128).
@@ -195,7 +196,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 131, captions fit 9:16 video: done (switching a 16:9 project to 9:16 split the caption lines too wide for it
   onto two lines, Chinese between words, moved a title off the edge back in with its movement kept, and lifted every
   caption above the bottom fifth; one undo puts them back and keeps 9:16; captions made in 9:16 come in lines of
-  about 22 letters at 72% down; Fit text to frame in the Canvas panel). Next: AJ's pick for step 132.
+  about 22 letters at 72% down; Fit text to frame in the Canvas panel).
+- Step 132, share to phone apps: done (where the browser has a share sheet, the finished export offers Share video,
+  the main button on a phone, and Share on each file; the video goes to the sheet as an MP4 named after the project;
+  a cancelled or refused share says so; with no share sheet, or inside another page, only Save shows; the export
+  window's rows and buttons now fit a phone). Next: AJ's pick for step 133.
 
 ## Waits on AJ
 
@@ -210,6 +215,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - **A domain:** optional, AJ's to buy if wanted; the free `*.pages.dev` address works without one.
 
 ## Known limits
+
+- Sharing (step 132) uses the browser's share sheet, so it shows on phones and on computers whose browser has one
+  (Chrome and Edge on Windows, ChromeOS and newer Macs, Safari); Firefox on a computer and Chrome on Linux have none,
+  and the checks stand in for the sheet. Project files (.clipora) aren't offered, as share sheets don't take them.
 
 - Fitting text to a new shape (step 131) splits a line in two only when it has no parts styled one by one, no curve
   and no roll; those are shrunk instead. Text templates already size themselves to the frame and are left alone.

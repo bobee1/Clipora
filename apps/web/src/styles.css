@@ -3018,7 +3018,8 @@ img.export-preview {
 }
 .export-files li {
   display: grid;
-  grid-template-columns: 70px 1fr auto auto;
+  grid-template-columns: 70px minmax(0, 1fr) auto auto;
+  grid-auto-flow: column;
   align-items: center;
   gap: 10px;
   padding: 6px 8px;
@@ -7505,4 +7506,34 @@ body:has(.editor.phone) .toast {
 }
 .install-list li + li {
   margin-top: 6px;
+}
+
+/* ---------- step 132: share to phone apps ---------- */
+.export-files li:has(button[aria-label^='Share ']) {
+  grid-template-columns: 70px minmax(0, 1fr) auto auto auto;
+}
+.export-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .export-files li,
+  .export-files li:has(button[aria-label^='Share ']) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-auto-flow: row;
+    gap: 2px 8px;
+  }
+  .export-files .export-file-kind {
+    grid-column: 1 / -1;
+  }
+  .export-files .export-file-size {
+    display: none;
+  }
+  .modal-actions {
+    flex-wrap: wrap;
+  }
+  .modal-actions .btn {
+    flex: 1 1 auto;
+  }
 }

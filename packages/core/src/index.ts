@@ -92,3 +92,4 @@ export * from './wordsplit';
 export * from './screenlayout';
 export * from './install';
 export * from './textfit';
+export * from './share';

@@ -12,6 +12,7 @@ import {
   hasCaptions,
   projectDuration,
   setCover,
+  shareNote,
   shortDuration,
   videoBitrate,
   type BitrateLevel,
@@ -38,11 +39,13 @@ import {
   type VideoCodecId,
 } from '../export/encode';
 import { saveFile } from '../platform/downloads';
+import { canShareFiles, shareableFile, shareFiles } from '../platform/share';
+import { currentLayout } from '../state/screen';
 import { CAPTION_FORMATS, captionBlob, captionFileName, type CaptionFormat } from '../state/captionExport';
 import { coverBitmap, renderCover } from '../export/cover';
 import { useCoverPicture } from './CoverDialog';
 import { coverUi, openCover } from '../state/coverActions';
-import { IconClose, IconExport } from './icons';
+import { IconClose, IconExport, IconShare } from './icons';
 
 const AUDIO_BPS = 192000;
 const GIF_FPS = 10;
@@ -376,6 +379,14 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     if (n > 1) setSaveNote(`Saved ${n} files.`);
   };
 
+  // Step 132: the share sheet, for sending the files to other apps.
+  const shareSome = async (list: OutFile[]) => {
+    const files = list.map((f) => shareableFile(f.filename, f.blob)).filter((f): f is File => !!f);
+    if (!files.length) return;
+    const r = await shareFiles(files, editor.get().project.name);
+    setSaveNote(shareNote(r, files.length === 1 ? files[0]!.name : `${files.length} files`));
+  };
+
   const close = () => {
     cancelled.current = true;
     onClose();
@@ -559,7 +570,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               </div>
             </>
           )}
-          {phase.kind === 'done' && <Done phase={phase} note={saveNote} onSave={saveOne} onSaveAll={saveAll} onBack={() => setPhase({ kind: 'settings' })} />}
+          {phase.kind === 'done' && <Done phase={phase} note={saveNote} onSave={saveOne} onSaveAll={saveAll} onShare={shareSome} onBack={() => setPhase({ kind: 'settings' })} />}
           {phase.kind === 'error' && (
             <>
               <div className="note" style={{ color: 'var(--danger, #ff6b6b)' }}>
@@ -586,15 +597,27 @@ function Done({
   note,
   onSave,
   onSaveAll,
+  onShare,
   onBack,
 }: {
   phase: Extract<Phase, { kind: 'done' }>;
   note: string | null;
   onSave: (f: OutFile) => Promise<boolean>;
   onSaveAll: (files: OutFile[]) => Promise<void>;
+  onShare: (files: OutFile[]) => Promise<void>;
   onBack: () => void;
 }) {
   const { files, video } = phase;
+  // which files the share sheet here can take, worked out once
+  const [canShare] = useState(() => {
+    const ok = new Set<string>();
+    for (const f of files) {
+      const file = shareableFile(f.filename, f.blob);
+      if (file && canShareFiles([file])) ok.add(f.filename);
+    }
+    return ok;
+  });
+  const onPhone = currentLayout() !== 'computer';
   const vf = files.find((f) => f.kind === 'video');
   const gif = files.find((f) => f.kind === 'gif');
   const sound = files.find((f) => f.kind === 'audio');
@@ -634,6 +657,11 @@ function Done({
               {f.filename}
             </span>
             <span className="export-file-size">{sizeText(f.blob.size)}</span>
+            {canShare.has(f.filename) && (
+              <button className="btn" aria-label={`Share ${f.filename}`} onClick={() => void onShare([f])}>
+                Share
+              </button>
+            )}
             <button className="btn" aria-label={`Save ${f.filename}`} onClick={() => void onSave(f)}>
               Save
             </button>
@@ -645,8 +673,18 @@ function Done({
         <button className="btn" onClick={onBack}>
           Change settings
         </button>
+        {main && canShare.has(main.filename) && (
+          <button
+            className={'btn' + (onPhone ? ' primary' : '')}
+            data-testid="share-main"
+            onClick={() => void onShare([main])}
+            title="Send it to another app: messages, mail, social apps, or your photos"
+          >
+            <IconShare size={15} /> Share {vf ? 'video' : KIND_LABEL[main.kind].toLowerCase()}
+          </button>
+        )}
         {main && (
-          <button className="btn primary" onClick={() => void (vf ? onSave(vf) : onSaveAll(files))}>
+          <button className={'btn' + (onPhone && canShare.has(main.filename) ? '' : ' primary')} onClick={() => void (vf ? onSave(vf) : onSaveAll(files))}>
             {vf ? 'Save video' : files.length > 1 ? 'Save all' : `Save ${KIND_LABEL[main.kind].toLowerCase()}`}
           </button>
         )}

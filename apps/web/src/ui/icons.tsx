@@ -257,6 +257,12 @@ export const IconExport = (p: P) => (
     <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
   </I>
 );
+/** A box with an arrow out of it, for the share sheet. */
+export const IconShare = (p: P) => (
+  <I {...p}>
+    <path d="M12 3v12M8 7l4-4 4 4M6 11H5v9h14v-9h-1" />
+  </I>
+);
 /** A phone-and-arrow mark for installing Clipora as an app. */
 export const IconInstall = (p: P) => (
   <I {...p}>
