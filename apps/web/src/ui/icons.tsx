@@ -257,6 +257,13 @@ export const IconExport = (p: P) => (
     <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
   </I>
 );
+/** A phone-and-arrow mark for installing Clipora as an app. */
+export const IconInstall = (p: P) => (
+  <I {...p}>
+    <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+    <path d="M12 7v7M9 11.5l3 3 3-3M10 18.5h4" />
+  </I>
+);
 export const IconFullscreen = (p: P) => (
   <I {...p}>
     <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />

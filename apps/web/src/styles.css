@@ -7485,3 +7485,24 @@ body:has(.editor.phone) .toast {
     padding: 0 6px;
   }
 }
+
+/* ---------- step 130: install as an app ---------- */
+.home-top .grow {
+  flex: 1;
+}
+.install-btn {
+  font-weight: 500;
+  font-size: 13px;
+}
+.modal.install-steps {
+  width: min(460px, 94vw);
+}
+.install-list {
+  margin: 8px 0 4px;
+  padding-left: 22px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.install-list li + li {
+  margin-top: 6px;
+}

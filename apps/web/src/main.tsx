@@ -19,7 +19,8 @@ import { loadFonts } from './fonts';
 import { requestPersistence } from './storage/db';
 import { warmDownloads } from './platform/downloads';
 import { offline, refreshOffline, startOffline } from './platform/offline';
-import { bumpMedia, editor, getPlayhead, rootProject } from './state/editor';
+import { installStore, startFileLaunch, startInstall } from './platform/install';
+import { bumpMedia, editor, getPlayhead, rootProject, toast } from './state/editor';
 import { dubber, dubJob } from './state/dubActions';
 import { app, importFiles } from './state/actions';
 import { captionJob, captionsFromWords, speechProbe } from './state/speechActions';
@@ -57,11 +58,15 @@ void loadFonts();
 void requestPersistence();
 warmDownloads();
 startOffline();
+startInstall(() => toast('Clipora is installed. Open it from your home screen, Dock or Start menu.', 6000));
+startFileLaunch((f) => import('./state/projectFile').then((m) => m.openProjectFile(f)));
 
 // A small handle for debugging in the browser console and for automated tests.
 (window as unknown as { __clipora: unknown }).__clipora = {
   /** Working offline (step 122): the state, and asking the service worker again. */
   offline: () => offline.get(),
+  /** Installing as an app (step 130): the state, for checks. */
+  install: installStore,
   offlineRefresh: refreshOffline,
   crash: () => crashTest.set({ armed: true }),
   build: BUILD,

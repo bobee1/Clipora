@@ -1,0 +1,96 @@
+import { useEffect } from 'react';
+import { closeInstallSteps, currentGuide, installApp, installOffered, useInstall } from '../platform/install';
+import { toast } from '../state/editor';
+import { IconClose, IconInstall } from './icons';
+
+/** The projects screen's Install app button; gone once Clipora runs as an installed app. */
+export function InstallButton() {
+  const s = useInstall();
+  if (!installOffered() || s.standalone || s.justInstalled) return null;
+  return (
+    <button className="btn install-btn" data-testid="install-btn" onClick={() => void runInstall()} title="Install Clipora: open it from your home screen, Dock or Start menu, in its own window">
+      <IconInstall size={16} /> Install app
+    </button>
+  );
+}
+
+export async function runInstall(): Promise<void> {
+  const r = await installApp();
+  if (r === 'dismissed') toast('Not installed. You can install Clipora any time from Install app.');
+}
+
+/** Settings > App: whether Clipora is installed, and the way to install it. */
+export function AppSection() {
+  const s = useInstall();
+  const g = currentGuide(s);
+  return (
+    <section className="pref-section" aria-label="App">
+      <h4>App</h4>
+      <div className="pref-row">
+        <span className="pref-text">
+          <span className="pref-label">Install Clipora</span>
+          <span className="pref-hint" data-testid="install-state">
+            {!installOffered()
+              ? 'Open Clipora at its own address to install it.'
+              : g.state === 'installed'
+                ? 'Clipora is running as an installed app.'
+                : s.justInstalled
+                  ? 'Installed. Open Clipora from your home screen, Dock or Start menu.'
+                  : g.state === 'unsupported'
+                    ? g.why
+                    : 'Open Clipora from your home screen, Dock or Start menu, in its own window. It works offline once installed.'}
+          </span>
+        </span>
+        {installOffered() && g.state !== 'installed' && g.state !== 'unsupported' && !s.justInstalled && (
+          <button className="btn" onClick={() => void runInstall()}>
+            <IconInstall size={14} /> Install
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** The steps for browsers that have no install prompt of their own (Safari, Firefox on Android). */
+export function InstallSteps() {
+  const s = useInstall();
+  useEffect(() => {
+    if (!s.open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeInstallSteps();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [s.open]);
+  if (!s.open) return null;
+  const g = currentGuide(s);
+  return (
+    <div className="modal-back" onPointerDown={(e) => e.target === e.currentTarget && closeInstallSteps()}>
+      <div className="modal install-steps" role="dialog" aria-labelledby="install-title" aria-modal="true" data-testid="install-steps">
+        <div className="modal-head">
+          <h3 id="install-title">Install Clipora</h3>
+          <button className="icon-btn" aria-label="Close" onClick={closeInstallSteps}>
+            <IconClose />
+          </button>
+        </div>
+        <div className="modal-body">
+          {g.state === 'steps' && (
+            <>
+              <p className="pref-note">Clipora then opens in its own window, from its icon, and works offline.</p>
+              <ol className="install-list">
+                {g.steps.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ol>
+            </>
+          )}
+          {g.state === 'unsupported' && <p className="pref-note">{g.why}</p>}
+          {g.state === 'installed' && <p className="pref-note">Clipora is already running as an installed app.</p>}
+          <div className="modal-actions">
+            <button className="btn primary" onClick={closeInstallSteps}>
+              Done
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

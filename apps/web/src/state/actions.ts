@@ -295,6 +295,19 @@ export function addColor(color: string, at?: number): void {
   }, [clip.id]);
 }
 
+/** A new 16:9 project holding the sample clips, as from the projects screen's Open a sample project. */
+export async function startSampleProject(): Promise<void> {
+  // show the wait at once: the new project is saved before the sample clips start
+  app.set({ busy: 'Making sample clips on this device' });
+  try {
+    await newProject('16:9');
+  } catch (e) {
+    app.set({ busy: null });
+    throw e;
+  }
+  await loadSampleProject();
+}
+
 export async function loadSampleProject(): Promise<void> {
   app.set({ busy: 'Making sample clips on this device' });
   try {

@@ -3,13 +3,14 @@ import { preloadEditor } from './lazyEditor';
 import { BrowserNotice } from './Safety';
 import { LegalLinks } from './LegalLinks';
 import { RATIOS, type Ratio } from '@clipora/core';
-import { app, loadSampleProject, newProject } from '../state/actions';
+import { app, newProject, startSampleProject } from '../state/actions';
 import { Logo, IconPackage, IconSparkle, IconUpload } from './icons';
 import { openProjectFile } from '../state/projectFile';
 import { RatioShape } from './controls';
 import { ProjectsSection } from './Projects';
 import { TemplatesSection } from './Templates';
 import { OfflinePill } from './OfflinePanel';
+import { InstallButton } from './InstallApp';
 
 const PICKS: [Ratio, string][] = [
   ['16:9', 'YouTube'],
@@ -24,17 +25,7 @@ export function Home() {
   const [version, setVersion] = useState(0);
   const refresh = () => setVersion((v) => v + 1);
 
-  const startSample = async () => {
-    // show the wait at once: the new project is saved before the sample clips start
-    app.set({ busy: 'Making sample clips on this device' });
-    try {
-      await newProject('16:9');
-    } catch (e) {
-      app.set({ busy: null });
-      throw e;
-    }
-    await loadSampleProject();
-  };
+  const startSample = startSampleProject;
 
   const startWithFiles = () => {
     const inp = document.createElement('input');
@@ -70,6 +61,8 @@ export function Home() {
         <Logo />
         Clipora
         <OfflinePill />
+        <span className="grow" />
+        <InstallButton />
       </div>
       <BrowserNotice />
       <main className="home-main">

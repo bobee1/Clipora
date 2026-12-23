@@ -165,9 +165,13 @@ touched.
 
 ## Installing as an app
 
-Clipora ships a web app manifest and icons, so Chrome and Edge offer "Install Clipora" from the address bar, and
-phones can add it to the home screen. That is the first step toward the desktop and mobile apps; those can later wrap
-the same build (for example with Tauri or Electron on the desktop, Capacitor on mobile).
+Clipora ships a web app manifest and icons, and its projects screen has an Install app button (step 130): in Chrome,
+Edge, Samsung Internet and Opera it shows the browser's own install prompt; in Safari (iPhone, iPad, Mac) and Firefox
+on Android it shows the steps for that browser. The installed app opens in its own window, works offline, has
+shortcuts for a new Shorts video, a new YouTube video and the sample project, and (Chrome and Edge on a computer)
+opens .clipora project files from the file manager. Installing needs Clipora's own https address; inside another page
+no button shows. That is the first step toward the desktop and mobile apps; those can later wrap the same build (for
+example with Tauri or Electron on the desktop, Capacitor on mobile).
 
 ## Checking a deploy
 

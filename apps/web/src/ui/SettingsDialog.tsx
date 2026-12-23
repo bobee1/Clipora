@@ -1,3 +1,4 @@
+import { AppSection } from './InstallApp';
 import { LAYOUT_CHOICES } from '@clipora/core';
 import { setLayoutChoice, useLayoutChoice } from '../state/screen';
 import { useEffect, useState } from 'react';
@@ -197,6 +198,7 @@ export function SettingsDialog() {
             <h4>Storage</h4>
             <StorageRow />
           </section>
+          <AppSection />
           <OfflineSection />
           <section className="pref-section" aria-label="About">
             <h4>About Clipora</h4>

@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-23 (step 129, full check of steps 126 to 128). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-23 (step 130, install as an app). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -59,8 +59,10 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   words, lines measured by width, words timed one by one); 128 phone-sized layout (preview over the timeline, a
   tool row along the bottom, panels that slide up, touch to pick, move, pan and pinch); 129 full check of steps 126 to
   128 on the live site (1,331 checks in 47 files, 24 for the features used together on a phone, and 47 with the real
-  models pass; one fix: notes over the timeline no longer catch taps).
-- **Checks:** 633 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  models pass; one fix: notes over the timeline no longer catch taps); 130 install as an app (an Install app button
+  using the browser's own prompt, or the steps for Safari and Firefox; shortcuts for a new Shorts or YouTube video
+  and the sample; the installed app opens .clipora files).
+- **Checks:** 638 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows too small for any layout (under 320 by 300 since step 128).
@@ -184,7 +186,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   Thai and Japanese, dubs into Spanish, Japanese and Polish heard back word for word). One bug found and fixed: a
   note such as "Translated 2 captions to Thai" sat over the timeline on a phone and caught the next tap; notes now
   let taps and clicks through. Four files timed out while three browsers ran at once and passed when run again.
-  Next: AJ's pick for step 130.
+- Step 130, install as an app: done (Install app on the projects screen and in Settings > App: the browser's own
+  prompt in Chrome, Edge, Samsung Internet and Opera; steps for Safari on iPhone, iPad and Mac and for Firefox on
+  Android; Firefox on a computer is told to use Chrome or Edge; the installed app hides the button, has shortcuts
+  for a new Shorts video, a new YouTube video and the sample project, and opens .clipora files from the file
+  manager in Chrome and Edge on a computer). Next: AJ's pick for step 131.
 
 ## Waits on AJ
 
@@ -199,6 +205,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - **A domain:** optional, AJ's to buy if wanted; the free `*.pages.dev` address works without one.
 
 ## Known limits
+
+- Installing (step 130) is checked in Chromium, with the browser's prompt stood in for, since a test browser never
+  offers it; on the live site Chromium reports nothing that stops Clipora installing. Opening .clipora files from the
+  file manager works in Chrome and Edge on a computer only; Safari and phones open them from the projects screen.
 
 - The phone layout (step 128) is checked in Chromium with phone sizes and touch; it hasn't been tried on a real
   iPhone or Android phone yet. Keyboard shortcuts, hovering to preview and right-click menus need a computer; on a
@@ -243,5 +253,5 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 ## Later (after the MVP)
 
-- Desktop app (Electron, same code) and mobile app. The browser editor has a phone layout since step 128.
+- Desktop app (Electron, same code) and mobile app. The browser editor has a phone layout since step 128 and can be installed as an app since step 130.
 - Phase 3 cloud features: accounts, sync, shared library, server rendering.
