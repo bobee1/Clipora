@@ -8,9 +8,10 @@ import { createRequire } from 'module';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { fileURLToPath } from 'url';
 const require = createRequire(import.meta.url);
 const { _electron } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
-const here = path.dirname(new globalThis.URL(import.meta.url).pathname);
+const here = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.resolve(process.env.DESKTOP_DIR || path.join(here, '../../desktop'));
 const EXE = process.env.DESKTOP_EXE;
 const BIN = EXE || process.env.ELECTRON_PATH || path.join(DIR, 'node_modules/electron/dist/electron');
@@ -84,12 +85,17 @@ const line = (w) => w.locator('[data-testid=update-state]').textContent();
   await app.close();
 }
 
-// 4. A copy that isn't installed can't update itself, and says so.
+// 4. Without the stand-in: the installed Windows app has its real updater; any other copy says it doesn't update
+// itself (the Mac app points to Releases instead).
 {
   const { app, w } = await launch(null);
   await openApp(w);
   await settings(w);
-  ok(/doesn’t update itself/.test(await line(w)) && (await w.locator('[data-testid=update-check]').count()) === 0, 'a copy that isn’t installed says it doesn’t update itself and offers no check');
+  const winInstalled = !!EXE && process.platform === 'win32';
+  const mac = !!EXE && process.platform === 'darwin';
+  if (winInstalled) ok((await w.locator('[data-testid=update-check]').count()) === 1, `the installed Windows app has its own updater, with Check for updates (${await line(w)})`);
+  else if (mac) ok(/Mac app doesn’t update itself yet/.test(await line(w)) && (await w.locator('[data-testid=update-releases]').count()) === 1, 'the Mac app says how to update and offers Open Releases');
+  else ok(/doesn’t update itself/.test(await line(w)) && (await w.locator('[data-testid=update-check]').count()) === 0, 'a copy that isn’t installed says it doesn’t update itself and offers no check');
   await app.close();
 }
 

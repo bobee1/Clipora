@@ -1,4 +1,4 @@
-import { checkForUpdates, installUpdate, updateLater, updateLine, useUpdates } from '../state/updates';
+import { checkForUpdates, installUpdate, RELEASES_URL, updateLater, updateLine, useUpdates } from '../state/updates';
 import { desktop, desktopName } from '../platform/desktop';
 import { useEffect } from 'react';
 import { closeInstallSteps, currentGuide, installApp, installOffered, useInstall } from '../platform/install';
@@ -34,7 +34,8 @@ export function AppSection() {
           <span className="pref-text">
             <span className="pref-label">Clipora for {desktopName()}</span>
             <span className="pref-hint" data-testid="install-state">
-              You're using the desktop app, version {d.version}. It opens from the Start menu or desktop, works offline, and
+              You're using the desktop app, version {d.version}.{' '}
+              {d.platform === 'darwin' ? 'It opens from Applications or the Dock' : 'It opens from the Start menu or desktop'}, works offline, and
               opens .clipora project files.
             </span>
           </span>
@@ -133,6 +134,10 @@ function UpdateRow() {
       ) : u.supported ? (
         <button className="btn" data-testid="update-check" disabled={u.state === 'checking' || u.state === 'downloading'} onClick={() => void checkForUpdates()}>
           Check for updates
+        </button>
+      ) : u.reason === 'mac' ? (
+        <button className="btn" data-testid="update-releases" onClick={() => window.open(RELEASES_URL, '_blank')}>
+          Open Releases
         </button>
       ) : null}
     </div>

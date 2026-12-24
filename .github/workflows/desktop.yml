@@ -1,12 +1,13 @@
-# Builds the Clipora desktop app for Windows (steps 134 and 135): an installer, Clipora-Setup-<version>.exe.
-# Run by hand (Actions > Desktop app for Windows > Run workflow), it builds the installer and keeps it as the run's
-# artifact for 30 days; with "Publish a release" ticked it also publishes the release, as below. When a tag like
-# v0.3.0 is pushed (the same version as desktop/package.json), it also
-# publishes a GitHub release of that version with the installer and latest.yml: installed copies of Clipora look
-# there and update themselves. Runs, artifacts and releases can be downloaded by whoever can see the repository.
-# The installer isn't code-signed, so Windows shows "Windows protected your PC" the first time; choose More info,
-# then Run anyway.
-name: Desktop app for Windows
+# Builds the Clipora desktop apps (steps 134 to 136): the Windows installer, Clipora-Setup-<version>.exe, and the
+# Mac disk images, Clipora-<version>-mac-arm64.dmg (Apple chips) and Clipora-<version>-mac-x64.dmg (Intel Macs).
+# Each is checked on its own system first: the desktop checks run on the packaged app.
+# Run by hand (Actions > Desktop apps > Run workflow), it keeps them as the run's artifacts for 30 days; with
+# "Publish a release" ticked it also publishes a GitHub release of the version in desktop/package.json, with the
+# installers and latest.yml (installed Windows copies read it and update themselves). Pushing a tag like v0.4.0 does
+# the same. Runs, artifacts and releases can be downloaded by whoever can see the repository.
+# Nothing is signed: Windows shows "Windows protected your PC" (More info, then Run anyway) and macOS says it can't
+# check the app (System Settings > Privacy & Security > Open Anyway).
+name: Desktop apps
 
 on:
   workflow_dispatch:
@@ -21,10 +22,17 @@ on:
 permissions:
   contents: write
 
+env:
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+  PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.publish == true }}
+
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,27 +44,20 @@ jobs:
           npm ci
           npm test
           npm run build
-      - name: Build the Windows installer
+      - name: Build the Windows app
         working-directory: desktop
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PUBLISH: ${{ inputs.publish }}
-        shell: bash
         run: |
           npm ci
           npm test
           npm run web
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME" || { echo "The tag $GITHUB_REF_NAME doesn't match desktop/package.json"; exit 1; }
-            npx electron-builder --win nsis --x64 --publish always
-          elif [[ "$PUBLISH" == "true" ]]; then
-            # GitHub publishes a release only for a tag that exists, so make the tag first (at this run's commit)
-            V="v$(node -p "require('./package.json').version")"
-            gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$V" >/dev/null 2>&1 || gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$V" -f sha="$GITHUB_SHA" >/dev/null
-            npx electron-builder --win nsis --x64 --publish always
-          else
-            npx electron-builder --win nsis --x64 --publish never
-          fi
+          npx electron-builder --win nsis --x64 --publish never
+      - name: Check the Windows app
+        run: |
+          npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright-core@1.63.0
+          export PLAYWRIGHT_PATH="$RUNNER_TEMP/pw/node_modules/playwright-core" DESKTOP_EXE="$(cygpath -w "$PWD/desktop/release/win-unpacked/Clipora.exe")" OUT_DIR="$RUNNER_TEMP/e2e/"
+          node tests/e2e/desktop.mjs | tee "$RUNNER_TEMP/desktop.log"
+          node tests/e2e/desktopupdate.mjs | tee -a "$RUNNER_TEMP/desktop.log"
+          ! grep -q '^FAIL' "$RUNNER_TEMP/desktop.log"
       - uses: actions/upload-artifact@v4
         with:
           name: Clipora-Setup-windows
@@ -65,3 +66,58 @@ jobs:
             desktop/release/latest.yml
           retention-days: 30
           if-no-files-found: error
+      - name: Publish the release
+        if: env.PUBLISH == 'true'
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != "$V" ]]; then echo "The tag $GITHUB_REF_NAME doesn't match desktop/package.json ($V)"; exit 1; fi
+          # GitHub publishes a release only for a tag that exists, so make the tag first (at this run's commit)
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$V" >/dev/null 2>&1 || gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$V" -f sha="$GITHUB_SHA" >/dev/null
+          npx electron-builder --win nsis --x64 --publish always
+
+  mac:
+    # after Windows, so the release exists before the Mac files are added to it
+    needs: windows
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build the editor
+        run: |
+          npm ci
+          npm run build
+      - name: Build the Mac app
+        working-directory: desktop
+        run: |
+          npm ci
+          npm test
+          npm run web
+          npx electron-builder --mac dmg --arm64 --x64 --publish never
+      - name: Check the Mac app
+        run: |
+          npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright-core@1.63.0
+          export PLAYWRIGHT_PATH="$RUNNER_TEMP/pw/node_modules/playwright-core" DESKTOP_EXE="$PWD/desktop/release/mac-arm64/Clipora.app/Contents/MacOS/Clipora" OUT_DIR="$RUNNER_TEMP/e2e/"
+          node tests/e2e/desktop.mjs | tee "$RUNNER_TEMP/desktop.log"
+          node tests/e2e/desktopupdate.mjs | tee -a "$RUNNER_TEMP/desktop.log"
+          ! grep -q '^FAIL' "$RUNNER_TEMP/desktop.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Clipora-mac
+          path: desktop/release/Clipora-*-mac-*.dmg
+          retention-days: 30
+          if-no-files-found: error
+      - name: Add the Mac app to the release
+        if: env.PUBLISH == 'true'
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          gh release upload "$V" release/Clipora-*-mac-*.dmg --clobber

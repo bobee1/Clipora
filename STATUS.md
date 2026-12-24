@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-24 (step 135, desktop app updates itself). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-24 (step 136, Mac desktop app). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -68,7 +68,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   there, and every AI tool loads from it, falling back to Hugging Face; docs/MODELS.md has the setup steps); 134
   Windows desktop app (the same editor in its own window from files on the computer, works offline, opens .clipora
   files; GitHub Actions builds the installer; docs/DESKTOP.md); 135 the desktop app updates itself (it finds new
-  releases on GitHub, downloads them quietly and offers Restart to update; a v tag publishes a release).
+  releases on GitHub, downloads them quietly and offers Restart to update; a v tag publishes a release); 136 Mac
+  desktop app (disk images for Apple chips and Intel Macs, Mac menus, files from Finder; GitHub builds and checks
+  both desktop apps on real Windows and Mac machines).
 - **Checks:** 653 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -226,7 +228,13 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   latest.yml, which the app reads). Desktop version 0.3.0. AJ published the first release, v0.3.0, on 2026-12-24 from
   Actions > Desktop app for Windows > Run workflow with Publish a release (pushing the tag from here was refused):
   Clipora-Setup-0.3.0.exe (122 MB), its blockmap and latest.yml, whose checksum matches the installer. The first try
-  failed because GitHub publishes a release only for an existing tag; the workflow now makes the tag first. Next: AJ's pick for step 136.
+  failed because GitHub publishes a release only for an existing tag; the workflow now makes the tag first.
+- Step 136, Mac desktop app: done (the same desktop app built for macOS as Clipora-<version>-mac-arm64.dmg and
+  -mac-x64.dmg; Mac menus with the Edit menu, so copy and paste work in text boxes while Clipora's shortcuts still
+  reach the editor; .clipora files from Finder; camera and microphone prompts; ad-hoc signed, not by Apple, so macOS
+  asks once to Open Anyway; no self-updates on Mac, Settings > App > Updates has Open Releases. The workflow is now
+  "Desktop apps": it builds Windows then Mac, runs the desktop checks on the packaged app on each system, and adds
+  both to the release when publishing). Desktop version 0.4.0. RUN_136. Next: AJ's pick for step 137. Next: AJ's pick for step 136.
 
 ## Waits on AJ
 
@@ -249,6 +257,8 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 ## Known limits
 
+- Mac app (step 136): ad-hoc signed only, so macOS warns the first time and Mac copies don't update themselves;
+  Apple signing and notarising need a paid Apple Developer account (AJ's choice).
 - Desktop updates (step 135): the update steps were checked with GitHub stood in; the real download and install run
   only on Windows and haven't been tried there. Installs from the 0.2.0 installer have no updater, so 0.3.0 is
   installed once by hand from Releases. The updater can be seen working once a version after 0.3.0 is published. The updater reads public releases, so a private repository would stop updates.
@@ -315,5 +325,5 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 ## Later (after the MVP)
 
-- Mac app (the desktop code builds one on a Mac) and mobile app. The Windows desktop app exists since step 134. The browser editor has a phone layout since step 128 and can be installed as an app since step 130.
+- Mobile app. The Windows desktop app exists since step 134 and the Mac app since step 136. The browser editor has a phone layout since step 128 and can be installed as an app since step 130.
 - Phase 3 cloud features: accounts, sync, shared library, server rendering.

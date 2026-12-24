@@ -1,7 +1,7 @@
 {
   "name": "clipora-desktop",
   "productName": "Clipora",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Clipora video editor for the desktop",
   "private": true,
   "main": "main.cjs",
@@ -12,7 +12,8 @@
     "start": "npm run web && electron .",
     "dist:win": "npm run web && electron-builder --win nsis --x64",
     "dist:dir": "npm run web && electron-builder --dir",
-    "test": "node --test serve.test.cjs updates.test.cjs"
+    "test": "node --test serve.test.cjs updates.test.cjs",
+    "dist:mac": "npm run web && electron-builder --mac dmg --arm64 --x64"
   },
   "build": {
     "appId": "app.clipora.editor",
@@ -75,7 +76,31 @@
         "repo": "Clipora",
         "releaseType": "release"
       }
-    ]
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.video",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "Clipora-${version}-mac-${arch}.${ext}",
+      "extendInfo": {
+        "NSCameraUsageDescription": "Clipora uses the camera when you record a video.",
+        "NSMicrophoneUsageDescription": "Clipora uses the microphone when you record a video or a voiceover."
+      }
+    },
+    "dmg": {
+      "title": "Clipora ${version}"
+    }
   },
   "devDependencies": {
     "electron": "38.8.6",

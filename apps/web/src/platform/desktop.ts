@@ -24,6 +24,8 @@ export interface UpdateState {
   checkedAt: number | null;
   /** Set for a check the person asked for: 'offline', 'none-published' or 'failed'. */
   error: string | null;
+  /** Why it can't update itself: 'mac' (the Mac app, which isn't signed by Apple) or 'not-installed'. */
+  reason?: 'mac' | 'not-installed' | null;
 }
 
 export function desktop(): DesktopBridge | null {
@@ -36,5 +38,5 @@ export const isDesktop = (): boolean => desktop() !== null;
 /** What to call the computer in notes: "Windows", "this Mac" or "this computer". */
 export const desktopName = (): string => {
   const p = desktop()?.platform;
-  return p === 'win32' ? 'Windows' : p === 'darwin' ? 'macOS' : 'this computer';
+  return p === 'win32' ? 'Windows' : p === 'darwin' ? 'Mac' : 'this computer';
 };

@@ -23,9 +23,15 @@ export const checkForUpdates = () => desktop()?.checkForUpdates?.();
 export const installUpdate = () => desktop()?.installUpdate?.();
 export const updateLater = () => updates.set({ later: true });
 
+/** Where new versions of the desktop app are published. */
+export const RELEASES_URL = 'https://github.com/bobee1/Clipora/releases/latest';
+
 /** One line for Settings > App about where the update stands. */
 export function updateLine(s: UpdateState, now = Date.now()): string {
-  if (!s.supported) return 'This copy runs from the Clipora code, so it doesn’t update itself.';
+  if (!s.supported)
+    return s.reason === 'mac'
+      ? 'The Mac app doesn’t update itself yet. To update, download the newest version from Releases and replace the app.'
+      : 'This copy runs from the Clipora code, so it doesn’t update itself.';
   switch (s.state) {
     case 'checking':
       return 'Looking for a newer version…';

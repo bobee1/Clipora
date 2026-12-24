@@ -8,10 +8,11 @@ import { createRequire } from 'module';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { spawn } from 'child_process';
 const require = createRequire(import.meta.url);
 const { _electron } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
-const here = path.dirname(new globalThis.URL(import.meta.url).pathname);
+const here = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.resolve(process.env.DESKTOP_DIR || path.join(here, '../../desktop'));
 // DESKTOP_EXE: a packaged app (electron-builder's output) instead of Electron running desktop/.
 const EXE = process.env.DESKTOP_EXE;

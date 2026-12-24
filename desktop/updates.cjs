@@ -90,7 +90,9 @@ function check(byHand) {
 /** Starts looking for updates, and answers the page's requests. sendTo is called with each new state. */
 function startUpdates(sendTo) {
   send = sendTo;
-  ipcMain.handle('clipora:update-state', () => ({ ...state, supported: canUpdate() }));
+  // why a copy can't update itself: running from the code, or the Mac app (unsigned Mac apps can't replace themselves)
+  const reason = canUpdate() ? null : app.isPackaged && process.platform === 'darwin' ? 'mac' : 'not-installed';
+  ipcMain.handle('clipora:update-state', () => ({ ...state, supported: canUpdate(), reason }));
   ipcMain.handle('clipora:update-check', () => {
     check(true);
     return true;

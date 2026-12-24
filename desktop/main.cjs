@@ -37,6 +37,19 @@ function projectFiles(args) {
   return args.filter((a) => typeof a === 'string' && /\.clipora$/i.test(a) && !a.startsWith('-')).map((a) => path.resolve(a));
 }
 
+// macOS: Finder hands over opened files as events, not on the command line (before or after the window exists).
+const early = [];
+app.on('open-file', (e, file) => {
+  e.preventDefault();
+  if (!/\.clipora$/i.test(file)) return;
+  const w = BrowserWindow.getAllWindows()[0];
+  if (w) {
+    if (w.isMinimized()) w.restore();
+    w.focus();
+    sendFile(w, file);
+  } else early.push(file);
+});
+
 const pending = [];
 function sendFile(win, file) {
   fs.promises
@@ -106,6 +119,7 @@ function createWindow() {
   });
   win.loadURL(START);
   for (const f of projectFiles(process.argv.slice(1))) sendFile(win, f);
+  while (early.length) sendFile(win, early.shift());
   return win;
 }
 
@@ -130,35 +144,36 @@ function setPermissions() {
 }
 
 function setMenu() {
-  const template = [
-    {
-      label: 'File',
-      submenu: [{ role: process.platform === 'darwin' ? 'close' : 'quit', label: process.platform === 'darwin' ? 'Close' : 'Exit' }],
-    },
-    {
-      label: 'View',
-      submenu: [
-        { role: 'togglefullscreen' },
-        { type: 'separator' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
-        { role: 'resetZoom' },
-        { type: 'separator' },
-        { label: 'Reload', click: (_m, w) => w?.webContents.reload() },
-      ],
-    },
-    {
-      label: 'Help',
-      submenu: [
-        {
-          label: 'About Clipora',
-          click: (_m, w) =>
-            dialog.showMessageBox(w, { type: 'info', title: 'Clipora', message: `Clipora ${app.getVersion()}`, detail: 'The Clipora video editor for the desktop.' }),
-        },
-        { label: 'Clipora on the web', click: () => shell.openExternal('https://clipora-6ti.pages.dev/') },
-      ],
-    },
-  ];
+  const mac = process.platform === 'darwin';
+  const about = {
+    label: 'About Clipora',
+    click: (_m, w) => dialog.showMessageBox(w, { type: 'info', title: 'Clipora', message: `Clipora ${app.getVersion()}`, detail: 'The Clipora video editor for the desktop.' }),
+  };
+  const view = {
+    label: 'View',
+    submenu: [
+      { role: 'togglefullscreen' },
+      { type: 'separator' },
+      { role: 'zoomIn' },
+      { role: 'zoomOut' },
+      { role: 'resetZoom' },
+      { type: 'separator' },
+      { label: 'Reload', click: (_m, w) => w?.webContents.reload() },
+    ],
+  };
+  const help = { role: 'help', submenu: [...(mac ? [] : [about]), { label: 'Clipora on the web', click: () => shell.openExternal('https://clipora-6ti.pages.dev/') }] };
+  const template = mac
+    ? [
+        // On a Mac, copy and paste in text boxes need the Edit menu. Clipora's own shortcuts (Cmd+Z, Cmd+C on clips
+        // and so on) still reach the editor first.
+        { label: 'Clipora', submenu: [about, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] },
+        { label: 'File', submenu: [{ role: 'close' }] },
+        { role: 'editMenu' },
+        view,
+        { role: 'windowMenu' },
+        help,
+      ]
+    : [{ label: 'File', submenu: [{ role: 'quit', label: 'Exit' }] }, view, help];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
