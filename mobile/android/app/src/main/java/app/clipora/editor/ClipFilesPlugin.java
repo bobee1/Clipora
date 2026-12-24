@@ -9,6 +9,8 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.database.Cursor;
+import android.webkit.MimeTypeMap;
 import android.webkit.WebView;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
@@ -58,6 +60,18 @@ public class ClipFilesPlugin extends Plugin {
         return list != null && list.length == 1 ? list[0] : null;
     }
 
+    /**
+     * The type Downloads is told, from the file's own name: Android adds the type's usual ending to a name that lacks
+     * it (a .clipora project, which is a zip inside, would become "name.clipora.zip"), and keeps any name for a file
+     * of no particular type.
+     */
+    static String mimeByName(String name) {
+        int dot = name.lastIndexOf('.');
+        String ext = dot >= 0 ? name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT) : "";
+        String m = ext.isEmpty() ? null : MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+        return m != null ? m : "application/octet-stream";
+    }
+
     @PluginMethod
     public void begin(PluginCall call) {
         String id = UUID.randomUUID().toString();
@@ -103,7 +117,7 @@ public class ClipFilesPlugin extends Plugin {
             call.reject("That file is gone.");
             return;
         }
-        String mime = call.getString("mime", "application/octet-stream");
+        String mime = mimeByName(f.getName());
         ContentResolver cr = getContext().getContentResolver();
         ContentValues v = new ContentValues();
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, f.getName());
@@ -131,6 +145,9 @@ public class ClipFilesPlugin extends Plugin {
         deleteAll(f.getParentFile());
         JSObject r = new JSObject();
         r.put("folder", Environment.DIRECTORY_DOWNLOADS + "/" + FOLDER);
+        try (Cursor c = cr.query(uri, new String[] { MediaStore.MediaColumns.DISPLAY_NAME }, null, null, null)) {
+            if (c != null && c.moveToFirst()) r.put("name", c.getString(0));
+        } catch (Exception ignored) {}
         call.resolve(r);
     }
 

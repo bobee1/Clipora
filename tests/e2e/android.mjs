@@ -195,6 +195,7 @@ await page.evaluate(() => { const c = window.Capacitor; if (!c || c.__watched) r
 console.log(`note: before Save project file: ${JSON.stringify(await page.evaluate(() => ({ modal: !!document.querySelector('.modal'), btn: document.querySelectorAll('button[aria-label="Save project file"]').length })))}`);
 await page.locator('button[aria-label="Save project file"]').first().click({ timeout: 10000 }).catch(() => page.evaluate(() => document.querySelector('button[aria-label="Save project file"]')?.click()));
 const proj = await waitSaved(/\.clipora$/, 240000);
+if (!proj) console.log(`note: in Downloads > Clipora: ${JSON.stringify(await savedFiles())}`);
 if (!proj) console.log(`note: after Save project file: ${JSON.stringify(await page.evaluate(() => ({ toast: window.__clipora.editor.get().toast, modal: !!document.querySelector('.modal'), btn: document.querySelectorAll('button[aria-label="Save project file"]').length, busy: window.__clipora.app.get().busy, calls: (window.__androidCalls || []).slice(-5) })).catch((e) => String(e)))}`);
 ok(!!proj && proj.size > 1000, `the project is saved as a .clipora file in Downloads > Clipora (${proj ? proj.name : 'none'})`);
 
