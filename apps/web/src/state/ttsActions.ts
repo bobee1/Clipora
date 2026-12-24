@@ -1,3 +1,4 @@
+import { workerBase } from './modelSource';
 /**
  * Text to speech: text clips are read aloud by the voice model in its own thread, and the speech goes on an audio
  * track under the text, linked to it so it can be redone when the words change.
@@ -105,7 +106,7 @@ export function speak(
     };
     w.addEventListener('message', on);
     w.addEventListener('error', (e) => reject(new Error('Failed to start the voice engine' + (e.message ? ': ' + e.message : ''))), { once: true });
-    const base = new URL('./', location.href).href;
+    const base = workerBase();
     w.postMessage({ type: 'run', id, pieces, voice, speed: clampTtsSpeed(speed), steps: TTS_STEPS, gap: TTS_GAP, base, ...(lang !== 'en' ? { lang } : {}) } satisfies TtsIn);
   });
 }

@@ -1,9 +1,16 @@
 /**
  * Where Clipora's AI model files live. By default a models folder beside the app (filled by
  * scripts/fetch-models.mjs when Clipora is deployed); a deploy can point VITE_MODELS_URL at another address, such as
- * a storage bucket, when its host can't serve large files. Hugging Face is the fallback when a file isn't there.
+ * a storage bucket, when its host can't serve large files, and a person can set their own storage address in
+ * Settings > AI models (step 133), which the page hands to each AI worker on the end of `base` as #models=<address>.
+ * Hugging Face is the fallback when a file isn't there.
  */
 export function modelsHome(base: string): string {
+  const hash = base.indexOf('#models=');
+  if (hash >= 0) {
+    const own = decodeURIComponent(base.slice(hash + 8));
+    if (/^https:\/\//.test(own) || /^http:\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(own)) return own.endsWith('/') ? own : own + '/';
+  }
   const set = (import.meta.env?.VITE_MODELS_URL as string | undefined)?.trim();
   if (set) return new URL(set.endsWith('/') ? set : set + '/', base).href;
   return new URL('models/', base).href;

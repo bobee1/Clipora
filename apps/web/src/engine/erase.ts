@@ -1,3 +1,4 @@
+import { workerBase } from '../state/modelSource';
 /**
  * AI remove on a picture: the marks drawn as a mask at the picture's size, grown a little so edges and soft shadows
  * go too, the part round them sent to the fill model (eraseWorker.ts), and the filled pixels blended back in with a
@@ -64,7 +65,7 @@ function fillWithModel(req: FillRequest, onLabel?: (label: string, progress: num
     };
     wk.addEventListener('message', on);
     wk.addEventListener('error', onErr);
-    const msg: EraseIn = { type: 'run', id, base: new URL('./', location.href).href, w: req.w, h: req.h, rgba: req.rgba, mask: req.mask };
+    const msg: EraseIn = { type: 'run', id, base: workerBase(), w: req.w, h: req.h, rgba: req.rgba, mask: req.mask };
     wk.postMessage(msg, [req.rgba.buffer]);
   });
 }

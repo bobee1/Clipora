@@ -1,3 +1,4 @@
+import { ModelsSection } from './ModelsPanel';
 import { AppSection } from './InstallApp';
 import { LAYOUT_CHOICES } from '@clipora/core';
 import { setLayoutChoice, useLayoutChoice } from '../state/screen';
@@ -199,6 +200,7 @@ export function SettingsDialog() {
             <StorageRow />
           </section>
           <AppSection />
+          <ModelsSection />
           <OfflineSection />
           <section className="pref-section" aria-label="About">
             <h4>About Clipora</h4>

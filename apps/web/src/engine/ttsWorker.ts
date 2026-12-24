@@ -1,3 +1,5 @@
+import { TTS_MODEL, TTS_MODEL_MULTI } from './modelList';
+export { TTS_MODEL, TTS_MODEL_MULTI };
 /**
  * Text to speech, in its own thread: the Supertonic voice model (OpenRAIL-M licence), run with ONNX Runtime Web
  * (WebGPU when the browser has a GPU adapter, otherwise WebAssembly). Like the speech model for captions, the
@@ -10,9 +12,7 @@ import { modelsHome, pointAtModels } from './modelsHome';
 import * as ort from 'onnxruntime-web/webgpu';
 import { loadS3, s3Speak, s3Voice, S3_LANGS } from './supertonic3';
 
-export const TTS_MODEL = 'onnx-community/Supertonic-TTS-ONNX';
 /** The second Supertonic voice model (same licence), which also speaks Spanish, French and Portuguese, for dubbing. */
-export const TTS_MODEL_MULTI = 'onnx-community/Supertonic-TTS-2-ONNX';
 /** Languages the second model speaks, besides English. */
 export const MULTI_LANGS = ['es', 'fr', 'pt'];
 const modelFor = (lang: string | undefined) => (lang && MULTI_LANGS.includes(lang) ? TTS_MODEL_MULTI : TTS_MODEL);

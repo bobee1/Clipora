@@ -9,7 +9,8 @@ behind any web server that can serve large files with the right types.
 | Path | What | Size |
 |---|---|---|
 | `/` and `/assets/` | the editor (built by `npm run build` into `apps/web/dist`) | about 60 MB |
-| `/models/` | AI models for captions and lyrics, text to speech, smart cutout and vocal isolation | about 0.65 GB |
+| `/models/` | AI models for captions and lyrics, text to speech and dubbing, smart cutout, vocal isolation, 3D zoom and AI remove | about 1.33 GB |
+| `/models/Xenova/m2m100_418M` and `opus-mt-en-ROMANCE` | dubbing into Japanese, Korean and ten more; captions between any two languages (optional, `--only ...,m2m`) | about 0.73 GB |
 | `/models/Xenova/opus-mt-*` | caption translation, one model per language pair (optional) | about 0.11 GB a pair, 7 GB for all 62 |
 
 Models that aren't on the server are loaded from Hugging Face by the visitor's browser instead, so nothing breaks if
@@ -66,9 +67,10 @@ Upload `apps/web/dist` as the site root and use the rules in `deploy/nginx.conf`
 Some static hosts cap the size of one file (Cloudflare Pages and Workers: 25 MiB). The build keeps every file under
 that: ONNX Runtime's engine for the AI tools is about 25.6 MiB, so the build splits it into
 `assets/ort-wasm-simd-threaded.asyncify-*.part0.wasm` and `.part1.wasm`, and the AI tools fetch both and join them
-(since step 95). Several model files are bigger too (the largest is about 200 MB), so on such a host leave the models
+(since step 95). Several model files are bigger too (the largest is 328 MB), so on such a host leave the models
 out (they then load from Hugging Face) or put them in object storage (Cloudflare R2, S3, Backblaze B2 and the like,
-with CORS allowing GET from the site) and build with `VITE_MODELS_URL=https://your-bucket-address/`.
+with CORS allowing GET from the site) and build with `VITE_MODELS_URL=https://your-bucket-address/`. docs/MODELS.md
+has the R2 steps. Since step 133 a person can also set a storage address for their own browser in Settings > AI models.
 
 ## Option 3: Cloudflare Pages or Cloudflare Workers (free plans)
 
@@ -97,7 +99,7 @@ Menu names as Cloudflare's own guide gave them on 2026-12-20 (developers.cloudfl
 | Build output directory | `apps/web/dist` |
 | Root directory (advanced) | leave empty |
 | Environment variable | `NODE_VERSION` = `22` |
-| Environment variable (optional) | `VITE_MODELS_URL` = the R2 bucket's public address, only if the models are put there |
+| Environment variable (optional) | `VITE_MODELS_URL` = the R2 bucket's public address, only if the models are put there (docs/MODELS.md) |
 
 6. Select **Save and Deploy** and wait for the build to finish (about a minute). Every later push to `main` deploys
    again by itself.
@@ -135,7 +137,7 @@ Prices are as each provider's own pages showed them on 2026-12-20, before tax; c
 |---|---|---|---|
 | Cloudflare Pages (free plan) | $0 | 25 MiB a file, 20,000 files, 500 builds a month, HTTPS, a free *.pages.dev address | nothing more since step 95 (the build splits its one big file); models from Hugging Face, or from R2 |
 | Cloudflare Workers (free plan) | $0 | 25 MiB a file, 20,000 files, requests to static files free and unlimited, a free *.workers.dev address | the same build, with `wrangler.jsonc` |
-| Cloudflare R2 (for the models) | $0 within 10 GB-month stored, 1 million writes and 10 million reads; then $0.0185 a GB-month; no charge for downloads | holds the 0.65 GB of models and the big file | an R2 subscription added through checkout, even on the free amounts |
+| Cloudflare R2 (for the models) | $0 within 10 GB-month stored, 1 million writes and 10 million reads; then $0.0185 a GB-month; no charge for downloads | holds the 1.33 GB of models, 2.07 GB with the translation models that cover every language | an R2 subscription added through checkout, even on the free amounts |
 | Hetzner Cloud CX23 (EU) | €5.99 | 2 vCPU, 4 GB, 40 GB disk, 20 TB traffic | runs the Docker image; someone keeps the server updated; the page marked plans unavailable when checked |
 | DigitalOcean Basic Droplet | $6.00 | 1 vCPU, 1 GiB, 25 GiB disk, 1,000 GiB transfer, then $0.01 a GiB | runs the Docker image; someone keeps the server updated |
 

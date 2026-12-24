@@ -2,13 +2,16 @@
 // Downloads the AI model files Clipora uses into a models folder, so a deployed Clipora serves them from its own
 // address instead of fetching them from Hugging Face in each visitor's browser.
 //
-//   node scripts/fetch-models.mjs [--out apps/web/dist/models] [--only speech,tts,cutout,vocals,depth,erase,translate]
+//   node scripts/fetch-models.mjs [--out apps/web/dist/models] [--only speech,tts,cutout,vocals,depth,erase,m2m,translate]
 //                                 [--pairs en-de,de-en] [--dry]
 //
 // By default it fetches the speech (captions and lyrics), text to speech, smart cutout, vocal isolation, 3D zoom depth and
-// AI remove models, about 1.3 GB. Translation has a model per language pair (62 pairs, about 3.5 GB together); add "translate" to
-// --only for all of them, or --pairs for some. A pair that isn't fetched still works: the browser loads it from
-// Hugging Face. Files already there with the right size are skipped, so the script can be run again.
+// AI remove models, about 1.3 GB. "m2m" adds the two translation models that cover dubbing and any language pair
+// without its own model (about 0.7 GB). Translation also has a model per language pair (62 pairs, about 7 GB
+// together); add "translate" to --only for all of them and the two above, or --pairs for some. A model that isn't
+// fetched still works: the browser loads it from Hugging Face. Files already there with the right size are skipped,
+// so the script can be run again. The folder it makes can be served by Clipora's host, or copied into storage such as
+// a Cloudflare R2 bucket (see docs/MODELS.md).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,17 +34,17 @@ const constant = (f, name) => {
   if (!m) throw new Error(`${name} not found in ${f}`);
   return m[1];
 };
-const SPEECH = constant('apps/web/src/engine/speechWorker.ts', 'SPEECH_MODEL');
-const TTS = constant('apps/web/src/engine/ttsWorker.ts', 'TTS_MODEL');
-const TTS_MULTI = constant('apps/web/src/engine/ttsWorker.ts', 'TTS_MODEL_MULTI');
-const TTS3 = constant('apps/web/src/engine/supertonic3.ts', 'S3_MODEL');
+const SPEECH = constant('apps/web/src/engine/modelList.ts', 'SPEECH_MODEL');
+const TTS = constant('apps/web/src/engine/modelList.ts', 'TTS_MODEL');
+const TTS_MULTI = constant('apps/web/src/engine/modelList.ts', 'TTS_MODEL_MULTI');
+const TTS3 = constant('apps/web/src/engine/modelList.ts', 'S3_MODEL');
 const ROMANCE = constant('packages/core/src/translate.ts', 'ROMANCE_MODEL');
 const M2M = constant('packages/core/src/translate.ts', 'M2M_MODEL');
-const OBJECT = constant('apps/web/src/engine/objectWorker.ts', 'OBJECT_MODEL');
-const VOCALS = constant('apps/web/src/engine/vocalsWorker.ts', 'VOCALS_REPO');
-const DEPTH = constant('apps/web/src/engine/depthWorker.ts', 'DEPTH_MODEL');
-const ERASE = constant('apps/web/src/engine/eraseWorker.ts', 'ERASE_REPO');
-const ERASE_FILE = constant('apps/web/src/engine/eraseWorker.ts', 'ERASE_FILE');
+const OBJECT = constant('apps/web/src/engine/modelList.ts', 'OBJECT_MODEL');
+const VOCALS = constant('apps/web/src/engine/modelList.ts', 'VOCALS_REPO');
+const DEPTH = constant('apps/web/src/engine/modelList.ts', 'DEPTH_MODEL');
+const ERASE = constant('apps/web/src/engine/modelList.ts', 'ERASE_REPO');
+const ERASE_FILE = constant('apps/web/src/engine/modelList.ts', 'ERASE_FILE');
 const allPairs = (() => {
   const t = src('packages/core/src/translate.ts');
   const block = t.slice(t.indexOf('TRANSLATION_PAIRS'), t.indexOf(']);', t.indexOf('TRANSLATION_PAIRS')));
@@ -68,8 +71,8 @@ const MODELS = [
   only.has('depth') && { key: 'depth', repo: DEPTH, onnx: 'quantized' },
   only.has('erase') && { key: 'erase', repo: ERASE, files: [ERASE_FILE] },
   ...pairs.map((p) => ({ key: `translate ${p}`, repo: `Xenova/opus-mt-${p}`, onnx: ['encoder_model_quantized', 'decoder_model_merged_quantized'] })),
-  only.has('translate') && { key: 'translate en-ROMANCE (dubbing into Portuguese)', repo: ROMANCE, onnx: ['encoder_model_quantized', 'decoder_model_merged_quantized'] },
-  only.has('translate') && { key: 'translate M2M-100 (dubbing into Japanese, Korean and ten more; captions between any two languages)', repo: M2M, onnx: ['encoder_model_quantized', 'decoder_model_merged_quantized'] },
+  (only.has('translate') || only.has('m2m')) && { key: 'translate en-ROMANCE (dubbing into Portuguese)', repo: ROMANCE, onnx: ['encoder_model_quantized', 'decoder_model_merged_quantized'] },
+  (only.has('translate') || only.has('m2m')) && { key: 'translate M2M-100 (dubbing into Japanese, Korean and ten more; captions between any two languages)', repo: M2M, onnx: ['encoder_model_quantized', 'decoder_model_merged_quantized'] },
 ].filter(Boolean);
 
 const DTYPE = /_(quantized|q4|q4f16|fp16|int8|uint8|bnb4)$/;
@@ -106,10 +109,12 @@ async function download(repo, f, dest) {
 const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
 let total = 0;
 let fetched = 0;
+let largest = { size: 0, name: '' };
 for (const m of MODELS) {
   const files = (await list(m.repo)).filter((f) => wanted(m, f.path));
   if (!files.some((f) => f.path.endsWith('.onnx'))) throw new Error(`No model weights matched for ${m.repo}`);
   const size = files.reduce((n, f) => n + (f.size || 0), 0);
+  for (const f of files) if ((f.size || 0) > largest.size) largest = { size: f.size, name: `${m.repo}/${f.path}` };
   total += size;
   console.log(`${m.key}: ${m.repo}, ${files.length} files, ${mb(size)}`);
   if (dry) continue;
@@ -121,3 +126,4 @@ for (const m of MODELS) {
   }
 }
 console.log(`${dry ? 'Would place' : 'Placed'} ${mb(total)} in ${out}${dry ? '' : ` (${mb(fetched)} downloaded now)`}`);
+console.log(`Largest file: ${largest.name}, ${mb(largest.size)}`);

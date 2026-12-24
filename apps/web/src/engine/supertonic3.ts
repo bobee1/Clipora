@@ -1,3 +1,5 @@
+import { S3_MODEL } from './modelList';
+export { S3_MODEL };
 /**
  * The third Supertonic voice model (Supertone, OpenRAIL-M licence, the same text as the first two), which speaks 31
  * languages, run straight on ONNX Runtime Web: its four parts are a length guesser, a text encoder, a step-by-step
@@ -7,7 +9,6 @@
 import * as ort from 'onnxruntime-web/webgpu';
 import { modelsHome } from './modelsHome';
 
-export const S3_MODEL = 'Supertone/supertonic-3';
 /** The languages it speaks. */
 export const S3_LANGS = ['en', 'ko', 'ja', 'ar', 'bg', 'cs', 'da', 'de', 'el', 'es', 'et', 'fi', 'fr', 'hi', 'hr', 'hu', 'id', 'it', 'lt', 'lv', 'nl', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sv', 'tr', 'uk', 'vi'];
 const PARTS = ['duration_predictor', 'text_encoder', 'vector_estimator', 'vocoder'] as const;

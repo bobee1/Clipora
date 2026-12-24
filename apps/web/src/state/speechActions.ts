@@ -1,3 +1,4 @@
+import { workerBase } from './modelSource';
 /**
  * Auto captions: the project's speech, mixed down and sent to the speech worker, comes back as words with times,
  * which are grouped into caption lines and put on a caption track.
@@ -127,7 +128,7 @@ export function speechFromWorker(
     };
     w.addEventListener('message', on);
     w.addEventListener('error', (e) => reject(new Error('Failed to start the speech engine' + (e.message ? ': ' + e.message : ''))), { once: true });
-    const base = new URL('./', location.href).href;
+    const base = workerBase();
     w.postMessage({ type: 'run', id, audio, language, base, task } satisfies SpeechIn, [audio.buffer]);
   });
 }
@@ -145,7 +146,7 @@ export function speechProbe(model: Uint8Array): Promise<number[]> {
       else reject(new Error(m.type === 'error' ? m.message : 'unexpected answer'));
     };
     w.addEventListener('message', on);
-    w.postMessage({ type: 'probe', id, model, base: new URL('./', location.href).href } satisfies SpeechIn);
+    w.postMessage({ type: 'probe', id, model, base: workerBase() } satisfies SpeechIn);
   });
 }
 

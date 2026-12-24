@@ -1,3 +1,4 @@
+import { workerBase } from '../state/modelSource';
 /**
  * 3D zoom for photos: each photo's depth (how near each part is), found once on the device by a small depth model and
  * kept with the media, and the warp that draws the photo as if a camera moved through it. The warp runs on WebGL2:
@@ -199,7 +200,7 @@ async function runModel(mediaId: string): Promise<DepthMap> {
     };
     wk.addEventListener('message', onMsg);
     wk.addEventListener('error', onErr);
-    const msg: DepthIn = { type: 'run', id, base: new URL('./', location.href).href, w: px.w, h: px.h, rgba: px.rgba };
+    const msg: DepthIn = { type: 'run', id, base: workerBase(), w: px.w, h: px.h, rgba: px.rgba };
     wk.postMessage(msg, [px.rgba.buffer]);
   });
   return putDepth(mediaId, out.w, out.h, out.depth);

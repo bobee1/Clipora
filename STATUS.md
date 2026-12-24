@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-23 (step 132, share to phone apps). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-24 (step 133, AI models on your own storage). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -63,8 +63,10 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   using the browser's own prompt, or the steps for Safari and Firefox; shortcuts for a new Shorts or YouTube video
   and the sample; the installed app opens .clipora files); 131 captions fit 9:16 video (a new shape splits long caption
   lines onto two, moves text inside the frame and above phone app bars; Fit text to frame); 132 share to phone apps
-  (Share video and Share on each exported file open the share sheet where the browser has one).
-- **Checks:** 648 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+  (Share video and Share on each exported file open the share sheet where the browser has one); 133 AI models on your
+  own storage (Settings > AI models takes a storage address such as a Cloudflare R2 bucket, checks which models are
+  there, and every AI tool loads from it, falling back to Hugging Face; docs/MODELS.md has the setup steps).
+- **Checks:** 653 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows too small for any layout (under 320 by 300 since step 128).
@@ -200,7 +202,13 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - Step 132, share to phone apps: done (where the browser has a share sheet, the finished export offers Share video,
   the main button on a phone, and Share on each file; the video goes to the sheet as an MP4 named after the project;
   a cancelled or refused share says so; with no share sheet, or inside another page, only Save shows; the export
-  window's rows and buttons now fit a phone). Next: AJ's pick for step 133.
+  window's rows and buttons now fit a phone).
+- Step 133, AI models on your own storage: done in Clipora (Settings > AI models takes a storage address, turns down
+  ones a browser can't use, checks each tool's model there, shows the CORS policy to paste, and every AI tool loads
+  its model from that storage, or from Hugging Face when it isn't there; a deploy can set the same address for
+  everyone with VITE_MODELS_URL; `npm run models -- --only ...,m2m` makes the folder to upload). The storage itself
+  is AJ's to create: docs/MODELS.md has the Cloudflare R2 steps (R2 subscription through checkout, bucket, public
+  address, CORS, upload key, rclone upload). Next: AJ's pick for step 134.
 
 ## Waits on AJ
 
@@ -212,9 +220,16 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - **The terms and privacy pages (step 99):** drafts until AJ approves the wording and fills in the highlighted parts
   (operator name, web address, contact email, governing law). They should be final before going public.
 - **Phase 3 (accounts, cloud projects, server rendering):** needs a backend and paid services, so it waits on AJ's yes.
+- **The models storage (step 133):** AJ creates the R2 bucket (R2's subscription goes through Cloudflare's
+  checkout, with a payment method, even on the free amounts) and uploads the models by docs/MODELS.md; then sets
+  VITE_MODELS_URL in Pages or pastes the address in Settings > AI models.
 - **A domain:** optional, AJ's to buy if wanted; the free `*.pages.dev` address works without one.
 
 ## Known limits
+
+- Models on your own storage (step 133): the address set in Settings applies to that browser only; VITE_MODELS_URL
+  in the Pages build applies to everyone. Cloudflare's r2.dev address is rate-limited and meant for development, so
+  steady use wants a custom domain on the bucket. Checked with stand-in storage, not yet with a real bucket.
 
 - Sharing (step 132) uses the browser's share sheet, so it shows on phones and on computers whose browser has one
   (Chrome and Edge on Windows, ChromeOS and newer Macs, Safari); Firefox on a computer and Chrome on Linux have none,

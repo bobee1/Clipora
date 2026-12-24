@@ -1,3 +1,5 @@
+import { SPEECH_MODEL } from './modelList';
+export { SPEECH_MODEL };
 /**
  * Speech to text for auto captions, in its own thread: Whisper, run with ONNX Runtime Web (WebGPU when the
  * browser has it, otherwise WebAssembly). The model files load from Clipora's own address first (a models folder
@@ -9,7 +11,6 @@ import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 import { isOrtThread, pointOrt } from './ortRuntime';
 import { pointAtModels } from './modelsHome';
 
-export const SPEECH_MODEL = 'onnx-community/whisper-base_timestamped';
 
 export type SpeechIn =
   | {

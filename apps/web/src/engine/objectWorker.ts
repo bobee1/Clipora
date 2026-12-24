@@ -1,3 +1,5 @@
+import { OBJECT_MODEL } from './modelList';
+export { OBJECT_MODEL };
 /**
  * Smart cutout in its own thread: SlimSAM, a small segment-anything model, finds the object under a click. The
  * picture is read once per frame (the slow part) and each set of clicks on it then takes a moment. The model files
@@ -9,7 +11,6 @@ import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 import { isOrtThread, pointOrt } from './ortRuntime';
 import { pointAtModels } from './modelsHome';
 
-export const OBJECT_MODEL = 'Xenova/slimsam-77-uniform';
 
 export type ObjectIn =
   | {

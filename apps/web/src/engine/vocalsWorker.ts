@@ -1,3 +1,5 @@
+import { VOCALS_REPO } from './modelList';
+export { VOCALS_REPO };
 /**
  * Vocal isolation, in its own thread: the two halves of a Spleeter two-stem model (voice, and everything else),
  * run with ONNX Runtime Web on the CPU. The model files load from Clipora's own address first (a models folder
@@ -9,7 +11,6 @@ import { isOrtThread, pointOrt } from './ortRuntime';
 import { separateVoice, SEP_BINS, SEP_SPLIT } from '@clipora/core';
 import { modelsHome } from './modelsHome';
 
-export const VOCALS_REPO = 'csukuangfj/sherpa-onnx-spleeter-2stems-int8';
 const FILES = ['vocals.int8.onnx', 'accompaniment.int8.onnx'] as const;
 
 export type VocalsIn =

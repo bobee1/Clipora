@@ -1,3 +1,5 @@
+import { ERASE_REPO, ERASE_FILE } from './modelList';
+export { ERASE_REPO, ERASE_FILE };
 /**
  * AI remove, in its own thread: MI-GAN (Picsart AI Research, MIT licence), a small model that fills a marked part of
  * a picture from what is around it. Its pipeline file takes the picture and the mask at any size, works on the part
@@ -10,8 +12,6 @@ import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url';
 import { isOrtThread, pointOrt } from './ortRuntime';
 import { modelsHome } from './modelsHome';
 
-export const ERASE_REPO = 'andraniksargsyan/migan';
-export const ERASE_FILE = 'migan_pipeline_v2.onnx';
 
 export type EraseIn =
   | {

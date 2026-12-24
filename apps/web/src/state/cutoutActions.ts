@@ -1,3 +1,4 @@
+import { workerBase } from './modelSource';
 /**
  * Remove background: turning it on for a clip, its settings, and working out the matte for the part of the source
  * the clip uses: the people, or with smart cutout the object picked by clicks, followed through a video from the
@@ -296,7 +297,7 @@ function objectFromWorker(frameKey: string, src: CanvasImageSource, w: number, h
   const send = (withImage: boolean) => {
     const id = ++objectRun;
     const image = withImage ? pixelsOf(src, w, h) : undefined;
-    const msg: ObjectIn = { type: 'run', id, base: new URL('./', location.href).href, frameKey, image, points: prompt.points, box: prompt.box, side: MATTE_SIDE };
+    const msg: ObjectIn = { type: 'run', id, base: workerBase(), frameKey, image, points: prompt.points, box: prompt.box, side: MATTE_SIDE };
     return new Promise<MatteFrame | 'missing'>((resolve, reject) => {
       const on = (ev: MessageEvent<ObjectOut>) => {
         const m = ev.data;

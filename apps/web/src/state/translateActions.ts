@@ -1,3 +1,4 @@
+import { workerBase } from './modelSource';
 /**
  * Translate captions: a caption set's lines go to the translation worker (through English when there is no model
  * for the pair) and come back as a new caption set with the same times. As a translation it takes the original's
@@ -63,7 +64,7 @@ function translateWith(model: string, texts: string[], onProgress: (stage: 'down
     };
     w.addEventListener('message', on);
     w.addEventListener('error', (e) => reject(new Error('Failed to start the translation engine' + (e.message ? ': ' + e.message : ''))), { once: true });
-    w.postMessage({ type: 'run', id, model, texts, base: new URL('./', location.href).href } satisfies TranslateIn);
+    w.postMessage({ type: 'run', id, model, texts, base: workerBase() } satisfies TranslateIn);
   });
 }
 

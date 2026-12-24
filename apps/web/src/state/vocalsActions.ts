@@ -1,3 +1,4 @@
+import { workerBase } from './modelSource';
 /**
  * Vocal isolation: a clip's whole source sound is split once into the voice and the rest by the separation worker.
  * Both parts are kept as media files made by Clipora, so switching between them, splitting the clip into two, undo
@@ -57,7 +58,7 @@ function voiceFromWorker(left: Float32Array, right: Float32Array, onProgress: (s
     };
     w.addEventListener('message', on);
     w.addEventListener('error', (e) => reject(new Error('Failed to start the separation engine' + (e.message ? ': ' + e.message : ''))), { once: true });
-    w.postMessage({ type: 'run', id, left, right, base: new URL('./', location.href).href } satisfies VocalsIn, [left.buffer, right.buffer]);
+    w.postMessage({ type: 'run', id, left, right, base: workerBase() } satisfies VocalsIn, [left.buffer, right.buffer]);
   });
 }
 

@@ -1,3 +1,5 @@
+import { DEPTH_MODEL } from './modelList';
+export { DEPTH_MODEL };
 /**
  * Depth for 3D zoom, in its own thread: Depth Anything V2 Small (Apache-2.0), 8-bit, run with ONNX Runtime Web on the
  * CPU through Transformers.js. It takes a photo and returns how near each part is, as one byte per pixel (255 nearest),
@@ -10,7 +12,6 @@ import { depthSize, prepareDepth } from '@clipora/core';
 import { isOrtThread, pointOrt } from './ortRuntime';
 import { pointAtModels } from './modelsHome';
 
-export const DEPTH_MODEL = 'onnx-community/depth-anything-v2-small';
 
 export type DepthIn =
   | { type: 'run'; id: number; base: string; w: number; h: number; rgba: Uint8ClampedArray }
