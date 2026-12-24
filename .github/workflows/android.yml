@@ -61,7 +61,8 @@ jobs:
           OUT_DIR: ${{ runner.temp }}/e2e/
         with:
           api-level: 34
-          target: google_apis
+          # the plain Android image: Google's services in the other one stop and take the app with them
+          target: default
           arch: x86_64
           ram-size: 4096M
           disk-size: 6000M

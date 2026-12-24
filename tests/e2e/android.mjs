@@ -101,6 +101,10 @@ if (DEVICE) {
     return { sab: typeof SharedArrayBuffer, coop: r?.headers.get('cross-origin-opener-policy'), coep: r?.headers.get('cross-origin-embedder-policy'), ua: navigator.userAgent };
   });
   console.log(`note: isolation ${info.iso}; SharedArrayBuffer ${why.sab}; the app's headers on its own files: COOP ${why.coop}, COEP ${why.coep}; ${why.ua}`);
+  await page.reload();
+  await page.waitForSelector('text=Create a new video', { timeout: 90000 });
+  const again = await page.evaluate(() => ({ iso: crossOriginIsolated, sab: typeof SharedArrayBuffer }));
+  console.log(`note: after a reload, isolation ${again.iso}; SharedArrayBuffer ${again.sab}`);
 }
 if (DEVICE) ok(info.iso === true, `the page is cross-origin isolated, so the AI tools can use every core (${info.cores} cores)`);
 ok(info.webcodecs, 'the WebView can make videos (WebCodecs)');
