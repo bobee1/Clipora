@@ -615,4 +615,6 @@ Generated from git: every commit, oldest first.
 | 2026-12-24 15:13 | 4534aae | Register: step 138 |
 | 2026-12-24 15:14 | 36060aa | Record register: fill in step 135's older checks |
 | 2026-12-24 19:03 | 032ec9f | Step 139: publish the checked desktop files once with gh |
+| 2026-12-24 19:03 | 74e646d | Register: step 139 |
+| 2026-12-24 19:19 | 11508f2 | Status and register: desktop 0.4.0 published for Windows and Mac |
 <!-- commits:end -->
