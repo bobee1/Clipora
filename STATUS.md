@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-24 (step 137, full check of steps 130 to 136). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-24 (step 138, desktop start time). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -72,7 +72,8 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   desktop app (disk images for Apple chips and Intel Macs, Mac menus, files from Finder; GitHub builds and checks
   both desktop apps on real Windows and Mac machines); 137 full check of steps 130 to 136 (944 checks in 32 files
   on the live site, a new check of the features together on a phone, and the desktop checks on Windows and a Mac;
-  one fix: the licences page now lists the desktop apps' notices).
+  one fix: the licences page now lists the desktop apps' notices); 138 desktop start time (the app opens in about a
+  second on Windows and a Mac; the slow starts were the test tool's, which now gives up and retries quickly).
 - **Checks:** 653 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -247,7 +248,18 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   export, and Settings fitting the phone. After the fix on the live site: legal 26 of 26 and together5 15 of 15 (the real
   depth model ran from stand-in storage in 7.1 s). Desktop checks on GitHub's machines (run 51538899090): 30 of 30
   on Windows and 30 of 30 on a Mac; on Windows the app took over 90 seconds to start 3 times out of 7 and started
-  on the next try, so the checks now try a start twice; not seen on the Mac or on a real PC yet). Next: AJ's pick for step 138. Next: AJ's pick for step 136.
+  on the next try, so the checks now try a start twice; not seen on the Mac or on a real PC yet).
+- Step 138, desktop start time: done. The app now notes when each stage of its start is reached
+  (CLIPORA_STARTUP_LOG), and the new desktopstart.mjs starts it again and again, as a person does and as the checks
+  do. On GitHub's Windows machine all 24 starts reached the editor in 1.3 s or less (first open with a new profile
+  1.0 s), and on a Mac all 8 in 1.4 s or less. So the 90-second waits were not Clipora's: the test tool sometimes
+  fails to connect to an app that is already open (in one such case the app had loaded the editor in 0.7 s). The
+  checks now give up on such a start after 30 seconds and try again (up to three times), start time is a check of
+  its own on both systems (each start within 20 s), and the app no longer tries to download a spelling dictionary
+  when it starts (that was the Linux build's network call). With the fix (run 51605406759), Windows passed 33 of 33,
+  including the start-time check (slowest 0.8 s) and one stuck test start retried; the Mac part couldn't run
+  then: GitHub had no Mac machine free twice ("capacity constraints"), so the Mac's figures are from the run before
+  the fix, whose only Mac change is the spelling setting. Next: AJ's pick for step 139. Next: AJ's pick for step 136.
 
 ## Waits on AJ
 
@@ -270,8 +282,8 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 ## Known limits
 
-- Desktop app start on Windows (step 137): on GitHub's Windows test machine the app sometimes took over 90 seconds to
-  start (3 of 7 starts); the cause isn't known, and a real PC hasn't been tried yet.
+- Desktop app start (step 138): measured on GitHub's machines only. The first open after installing on a real PC
+  may take longer while Windows Defender scans the new, unsigned app; that hasn't been measured.
 - Mac app (step 136): ad-hoc signed only, so macOS warns the first time and Mac copies don't update themselves;
   Apple signing and notarising need a paid Apple Developer account (AJ's choice).
 - Desktop updates (step 135): the update steps were checked with GitHub stood in; the real download and install run

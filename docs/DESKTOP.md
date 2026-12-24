@@ -103,6 +103,9 @@ Wine; `npx electron-builder --dir` makes an unpacked app for that system instead
 - `node --test serve.test.cjs` in `desktop/`: the app's file server answers only its own files.
 - `node --test updates.test.cjs` in `desktop/`: the plain reasons a failed update check gives.
 - `tests/e2e/desktopupdate.mjs`: the update steps, with GitHub stood in.
+- `tests/e2e/desktopstart.mjs`: starts the app again and again, as a person does and as the checks do, and fails a
+  start that takes over 20 seconds to reach the editor. Each start writes its stages to `CLIPORA_STARTUP_LOG` when
+  that is set (main script, single-instance lock, ready, window, shown, page loaded).
 - `tests/e2e/desktop.mjs`: opens the app (Electron, or a packaged app with `DESKTOP_EXE`), and checks the window,
   Settings, playing, export to a file, saving and opening `.clipora` files (at start and from a second launch), web
   links kept out of the window, opening with no connection, and with `MODEL=1` a real AI model.
