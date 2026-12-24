@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-24 (step 139, publishing desktop 0.4.0). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-24 (step 140, Android app). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -267,7 +267,20 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   and v0.4.0 is the newest release, so installed 0.3.0 copies will update to it. GitHub's Mac machine came free at 19:11:
   the Mac app passed 33 of 33 checks (each start within 1.8 s) and both disk images joined the release
   (Clipora-0.4.0-mac-arm64.dmg and -mac-x64.dmg). Fix for next time: the publish step now makes the release once with gh and
-  uploads the very files that were built and checked (no rebuild, no race); a rerun replaces them. Next: AJ's pick for step 140.
+  uploads the very files that were built and checked (no rebuild, no race); a rerun replaces them.
+- Step 140, Android app: done. `mobile/` is Clipora for Android (Capacitor 8, Android 10 or newer): the same editor in
+  Android's WebView from the app's own files, so it opens and edits offline, in the phone layout, with Clipora's icon
+  and start screen. Exports, pictures, captions and project files save to Downloads > Clipora (the page hands them to
+  the app in 3 MB pieces), Share opens Android's share sheet, Record offers the camera, and Settings > App says it's
+  the Android app with its version. GitHub Actions (Android app, android.yml) builds a test APK and checks it on an
+  Android 14 emulator: run 51666016675 passed 17 of 17 (export 93 s at 480p, MP4 and .clipora saved to Downloads,
+  share sheet opened, Back returned to Clipora, web links left the app); the editor's side passed 14 of 14 in
+  Chromium with a stand-in for the app, and the website's own checks 151 of 151, here and on the live site. Found on the way: Android's
+  WebView 113 gets the isolation headers but doesn't isolate the page, so the AI tools run on one core in the app;
+  Downloads renamed a .clipora to .clipora.zip until the app named its type from the file's name. The APK
+  (Clipora-0.5.0-android-test.apk, 46.6 MB) is that run's artifact until 2027-01-23. It's a test build signed with
+  a fresh key each time, so a newer one installs only after removing the old one. See docs/ANDROID.md.
+  Next: AJ's pick for step 141.
 
 ## Waits on AJ
 
@@ -286,10 +299,15 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   Clipora-Setup-0.2.0.exe, 122 MB zipped, kept until 2027-01-23). The repository is public, so anyone on GitHub can
   download it. AJ tries it on a Windows PC. Code signing (paid certificate) would remove the
   SmartScreen warning; AJ's choice.
+- **Android release key:** the Android app is a test build signed with a fresh key per build. A fixed release key,
+  kept as a GitHub secret, would let new versions install over old ones (and is needed for the Play Store, which
+  also needs AJ's Google Play developer account, a one-time fee). Adding a secret to the repository is AJ's yes.
 - **A domain:** optional, AJ's to buy if wanted; the free `*.pages.dev` address works without one.
 
 ## Known limits
 
+- Android app (step 140): checked on an Android 14 emulator only, not yet on a phone. The AI tools run on one core
+  there (Android's WebView doesn't isolate the page), and tapping a .clipora file in the Files app doesn't open it yet.
 - Desktop app start (step 138): measured on GitHub's machines only. The first open after installing on a real PC
   may take longer while Windows Defender scans the new, unsigned app; that hasn't been measured.
 - Mac app (step 136): ad-hoc signed only, so macOS warns the first time and Mac copies don't update themselves;

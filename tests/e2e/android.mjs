@@ -5,7 +5,7 @@
 //   app's bridge (window.Capacitor) that keeps what the page hands over, to check the page's side alone.
 // It checks: the app opens the editor from its own files (and notes whether the WebView isolates it); Settings
 // says it's the Android app with its version and that it works offline; there's no Install app button; Record offers
-// the camera only; the sample plays; an export is saved as an MP4 in Downloads > Clipora, byte for byte; a project is
+// the camera only; the sample plays; an export is saved as an MP4 in Downloads > Clipora; a project is
 // saved as a .clipora file; Share hands the video to Android's share sheet; web links leave the app.
 import { createRequire } from 'module';
 import fs from 'fs';

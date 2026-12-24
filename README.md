@@ -30,12 +30,17 @@ Without Docker: `npm run build`, then `npm run models` to put the AI model files
 
 `desktop/` makes Clipora a Windows and Mac app (Electron). GitHub Actions builds and checks them (Actions > Desktop apps), and releases carry the installers. See [docs/DESKTOP.md](docs/DESKTOP.md).
 
+## Android app
+
+`mobile/` makes Clipora an Android app (Capacitor). GitHub Actions builds it and checks it on an Android emulator (Actions > Android app). See [docs/ANDROID.md](docs/ANDROID.md).
+
 ## Layout
 
 ```
 packages/core   project model, timeline rules and keyframes (pure TypeScript, unit tested)
 apps/web        the editor (React + Vite)
 desktop         the Windows and Mac desktop apps (Electron), around the built editor
+mobile          the Android app (Capacitor), around the built editor
 tests/e2e       browser smoke test
 v1/             the first single-file prototype
 docs/           roadmap and design notes
