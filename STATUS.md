@@ -234,7 +234,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   reach the editor; .clipora files from Finder; camera and microphone prompts; ad-hoc signed, not by Apple, so macOS
   asks once to Open Anyway; no self-updates on Mac, Settings > App > Updates has Open Releases. The workflow is now
   "Desktop apps": it builds Windows then Mac, runs the desktop checks on the packaged app on each system, and adds
-  both to the release when publishing). Desktop version 0.4.0. RUN_136. Next: AJ's pick for step 137. Next: AJ's pick for step 136.
+  both to the release when publishing). Desktop version 0.4.0. Checked on real machines on 2026-12-24 (Actions run 51524652413, 12.5 minutes): 30 desktop
+  checks pass on Windows and 30 on a Mac (Apple chip), and the installed Windows app's real updater asked GitHub and
+  found nothing newer than 0.4.0. Not yet published as a release: AJ publishes 0.4.0 with Run workflow and Publish a
+  release. Next: AJ's pick for step 137. Next: AJ's pick for step 136.
 
 ## Waits on AJ
 
