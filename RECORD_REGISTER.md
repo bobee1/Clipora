@@ -318,6 +318,9 @@ Generated from git: every commit that built a step.
 | 133 | AI models on your own storage | 2026-12-24 03:55 | 344cb5f |
 | 133 | live check results | 2026-12-24 04:01 | 0598abb |
 | 134 | Windows desktop app | 2026-12-24 04:23 | c9b9fcd |
+| 134 | live check results | 2026-12-24 04:30 | eaf5b69 |
+| 134 | Windows installer built on GitHub | 2026-12-24 04:35 | 83cb6fc |
+| 135 | the desktop app updates itself | 2026-12-24 04:52 | 5db71bf |
 <!-- steps:end -->
 
 ## Commit log
@@ -566,4 +569,8 @@ Generated from git: every commit, oldest first.
 | 2026-12-24 03:55 | 8b75088 | Register: step 133 |
 | 2026-12-24 04:01 | 0598abb | Step 133: live check results |
 | 2026-12-24 04:23 | c9b9fcd | Step 134: Windows desktop app |
+| 2026-12-24 04:23 | 5332b12 | Register: step 134 |
+| 2026-12-24 04:30 | eaf5b69 | Step 134: live check results |
+| 2026-12-24 04:35 | 83cb6fc | Step 134: Windows installer built on GitHub |
+| 2026-12-24 04:52 | 5db71bf | Step 135: the desktop app updates itself |
 <!-- commits:end -->
