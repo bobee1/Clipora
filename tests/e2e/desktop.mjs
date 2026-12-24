@@ -28,7 +28,9 @@ const args = (extra = []) => ['--no-sandbox', `--user-data-dir=${profile}`, ...(
 const env = { ...process.env, CLIPORA_DESKTOP_TEST: '1', CLIPORA_DESKTOP_DOWNLOADS: downloads };
 
 async function launch(extra) {
-  const app = await _electron.launch({ executablePath: BIN, args: args(extra), env, timeout: 90000 });
+  // a start can hang now and then on a busy test machine (it did once on GitHub's Windows machine): try once more
+  const start = () => _electron.launch({ executablePath: BIN, args: args(extra), env, timeout: 90000 });
+  const app = await start().catch((e) => { console.log('note: the app did not start the first time, trying again: ' + String(e.message).split('\n')[0]); return start(); });
   const w = await app.firstWindow();
   w.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   w.on('console', (m) => m.type() === 'error' && !/favicon|Failed to load resource|example\.com/.test(m.text()) && errs.push('console: ' + m.text()));

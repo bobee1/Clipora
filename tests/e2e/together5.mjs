@@ -47,6 +47,7 @@ await page.waitForFunction(() => window.__clipora?.app.get().screen === 'editor'
 let p = await P();
 ok(p.ratio === '16:9', `the shortcut opens a new 16:9 project (${p.ratio})`);
 ok(!new globalThis.URL(page.url()).search, 'and the address loses ?new=, so a reload does not make another');
+await page.locator('.editor').first().waitFor({ timeout: 30000 });
 ok((await page.locator('.editor.phone').count()) === 1, 'the editor uses the phone layout');
 
 // 2. Captions made in 16:9, then the project goes 9:16 and they are fitted.

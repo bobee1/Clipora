@@ -24,7 +24,9 @@ async function launch(fake) {
   const env = { ...process.env, CLIPORA_DESKTOP_TEST: '1', CLIPORA_UPDATE_FIRST_MS: '800', CLIPORA_UPDATE_FAKE_LOG: log };
   if (fake) env.CLIPORA_UPDATE_FAKE = fake;
   else delete env.CLIPORA_UPDATE_FAKE;
-  const app = await _electron.launch({ executablePath: BIN, args: ['--no-sandbox', `--user-data-dir=${profile}`, ...(EXE ? [] : [DIR])], env, timeout: 90000 });
+  // a start can hang now and then on a busy test machine (it did once on GitHub's Windows machine): try once more
+  const start = () => _electron.launch({ executablePath: BIN, args: ['--no-sandbox', `--user-data-dir=${profile}`, ...(EXE ? [] : [DIR])], env, timeout: 90000 });
+  const app = await start().catch((e) => { console.log('note: the app did not start the first time, trying again: ' + String(e.message).split('\n')[0]); return start(); });
   const w = await app.firstWindow();
   w.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   await w.waitForSelector('text=Create a new video', { timeout: 60000 });
