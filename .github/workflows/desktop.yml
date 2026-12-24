@@ -79,9 +79,14 @@ jobs:
         run: |
           V="v$(node -p "require('./package.json').version")"
           if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != "$V" ]]; then echo "The tag $GITHUB_REF_NAME doesn't match desktop/package.json ($V)"; exit 1; fi
-          # GitHub publishes a release only for a tag that exists, so make the tag first (at this run's commit)
-          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$V" >/dev/null 2>&1 || gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$V" -f sha="$GITHUB_SHA" >/dev/null
-          npx electron-builder --win nsis --x64 --publish always
+          # The release gets the very files that were built and checked above. (Publishing through electron-builder
+          # rebuilt them and raced itself creating the release: "already_exists", step 139.) The release and its tag
+          # are made here once, at this run's commit, then the files are uploaded; a rerun replaces them.
+          if ! gh release view "$V" >/dev/null 2>&1; then
+            gh release create "$V" --target "$GITHUB_SHA" --title "Clipora ${V#v}" \
+              --notes "Clipora ${V#v} for Windows and Mac. Windows: Clipora-Setup-${V#v}.exe (installed copies update themselves). Mac: the mac-arm64 disk image for Apple chips, mac-x64 for Intel. Nothing is signed yet, so Windows and macOS warn the first time; see docs/DESKTOP.md."
+          fi
+          gh release upload "$V" release/Clipora-Setup-*.exe release/Clipora-Setup-*.exe.blockmap release/latest.yml --clobber
 
   mac:
     # after Windows, so the release exists before the Mac files are added to it

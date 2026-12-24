@@ -49,7 +49,8 @@ account's included minutes, and a Windows run counts twice its length.
 1. Raise `version` in `desktop/package.json` (for example 0.4.0 to 0.4.1) and push it.
 2. Publish it, either way:
    - on GitHub: **Actions > Desktop apps > Run workflow**, tick **Publish a release**, then **Run workflow**. It
-     builds and checks the Windows and Mac apps and publishes the release `v<version>` with both;
+     builds and checks the Windows and Mac apps and publishes the release `v<version>` with both (the exact files
+     that passed the checks). If one part fails, Re-run failed jobs on that run adds what's missing;
    - or push the matching tag: `git tag v0.3.1 && git push origin v0.3.1` (the workflow checks the tag matches).
 3. Installed copies find it within a few hours, or straight away with Check for updates.
 

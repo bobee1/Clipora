@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-24 (step 138, desktop start time). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-24 (step 139, publishing desktop 0.4.0). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -239,8 +239,7 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   "Desktop apps": it builds Windows then Mac, runs the desktop checks on the packaged app on each system, and adds
   both to the release when publishing). Desktop version 0.4.0. Checked on real machines on 2026-12-24 (Actions run 51524652413, 12.5 minutes): 30 desktop
   checks pass on Windows and 30 on a Mac (Apple chip), and the installed Windows app's real updater asked GitHub and
-  found nothing newer than 0.4.0. Not yet published as a release: AJ publishes 0.4.0 with Run workflow and Publish a
-  release.
+  found nothing newer than 0.4.0. Published as release v0.4.0 in step 139.
 - Step 137, full check of steps 130 to 136: done (on the live site 944 checks in 32 files passed bar one: the
   licences page lacked the desktop apps' notices added in step 135, so it was rebuilt from NOTICE.md. New
   together5.mjs checks the features of 130 to 136 together on a phone: the new-16:9 shortcut, captions fitted when
@@ -259,7 +258,16 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   when it starts (that was the Linux build's network call). With the fix (run 51605406759), Windows passed 33 of 33,
   including the start-time check (slowest 0.8 s) and one stuck test start retried; the Mac part couldn't run
   then: GitHub had no Mac machine free twice ("capacity constraints"), so the Mac's figures are from the run before
-  the fix, whose only Mac change is the spelling setting. Next: AJ's pick for step 139. Next: AJ's pick for step 136.
+  the fix, whose only Mac change is the spelling setting. Next: AJ's pick for step 139.
+- Step 139, publishing desktop 0.4.0: in progress. AJ ran Desktop apps with Publish a release (run 51643181824).
+  The first try built and checked the Windows app (all checks passed) and then failed while publishing: electron-builder
+  rebuilt the installer and its two publishers both tried to create the release, so the second got GitHub's 422
+  "already_exists". The first had already made release v0.4.0, so AJ's rerun of the failed job published the Windows
+  files into it: latest.yml names Clipora-Setup-0.4.0.exe with a checksum that matches the file, the blockmap is there,
+  and v0.4.0 is the newest release, so installed 0.3.0 copies will update to it. The Mac part of that run was waiting
+  for a GitHub Mac machine at 19:05. Fix for next time: the publish step now makes the release once with gh and
+  uploads the very files that were built and checked (no rebuild, no race); a rerun replaces them. Next: the Mac disk
+  images join the release when GitHub's Mac machine runs; then AJ's pick for step 140.
 
 ## Waits on AJ
 
