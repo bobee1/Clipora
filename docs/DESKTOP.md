@@ -26,9 +26,11 @@ The installer is built on a Windows machine by GitHub Actions (the workflow `.gi
   finishes, its page has **Clipora-Setup-windows** under Artifacts: a zip holding
   `Clipora-Setup-<version>.exe`. Artifacts are kept for 30 days.
 - **As a release:** pushing a tag such as `desktop-v0.2.0` builds it and attaches the installer to a release of that
-  name under **Releases**. Releases of a private repository are private too.
+  name under **Releases**.
 
-GitHub Actions on a private repository uses the account's included minutes; a Windows run counts twice its length.
+Runs, their artifacts and releases can be seen by whoever can see the repository: while it is public, anyone on
+GitHub can download the installer. GitHub Actions is free for public repositories; on a private one it uses the
+account's included minutes, and a Windows run counts twice its length.
 
 ## Installing
 

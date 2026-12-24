@@ -232,8 +232,9 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - **The models storage (step 133):** AJ creates the R2 bucket (R2's subscription goes through Cloudflare's
   checkout, with a payment method, even on the free amounts) and uploads the models by docs/MODELS.md; then sets
   VITE_MODELS_URL in Pages or pastes the address in Settings > AI models.
-- **Desktop installer:** AJ runs Actions > Desktop app for Windows (or pushes a desktop-v tag) to get
-  Clipora-Setup-<version>.exe, and tries it on a Windows PC. Code signing (paid certificate) would remove the
+- **Desktop installer:** the workflow is in the repository but hasn't run. GitHub shows bobee1/Clipora as public
+  (2026-12-24), so a run's installer could be downloaded by anyone on GitHub; it runs once AJ says so (or AJ runs
+  Actions > Desktop app for Windows, or pushes a desktop-v tag), then AJ tries it on a Windows PC. Code signing (paid certificate) would remove the
   SmartScreen warning; AJ's choice.
 - **A domain:** optional, AJ's to buy if wanted; the free `*.pages.dev` address works without one.
 

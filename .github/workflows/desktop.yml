@@ -1,7 +1,7 @@
 # Builds the Clipora desktop app for Windows (step 134): an installer, Clipora-Setup-<version>.exe.
 # Runs when started by hand (Actions > Desktop app for Windows > Run workflow) or when a tag like desktop-v0.2.0 is
-# pushed. The installer is kept as the run's artifact for 30 days, and on a tag it is also attached to a release
-# (private, like the repository). It isn't code-signed, so Windows shows "Windows protected your PC" the first
+# pushed. The installer is kept as the run's artifact for 30 days, and on a tag it is also attached to a release.
+# Both can be downloaded by whoever can see the repository. It isn't code-signed, so Windows shows "Windows protected your PC" the first
 # time; choose More info, then Run anyway.
 name: Desktop app for Windows
 
