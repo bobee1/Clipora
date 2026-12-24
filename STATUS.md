@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-24 (step 136, Mac desktop app). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-24 (step 137, full check of steps 130 to 136). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -70,7 +70,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   files; GitHub Actions builds the installer; docs/DESKTOP.md); 135 the desktop app updates itself (it finds new
   releases on GitHub, downloads them quietly and offers Restart to update; a v tag publishes a release); 136 Mac
   desktop app (disk images for Apple chips and Intel Macs, Mac menus, files from Finder; GitHub builds and checks
-  both desktop apps on real Windows and Mac machines).
+  both desktop apps on real Windows and Mac machines); 137 full check of steps 130 to 136 (944 checks in 32 files
+  on the live site, a new check of the features together on a phone, and the desktop checks on Windows and a Mac;
+  one fix: the licences page now lists the desktop apps' notices).
 - **Checks:** 653 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -237,7 +239,12 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   both to the release when publishing). Desktop version 0.4.0. Checked on real machines on 2026-12-24 (Actions run 51524652413, 12.5 minutes): 30 desktop
   checks pass on Windows and 30 on a Mac (Apple chip), and the installed Windows app's real updater asked GitHub and
   found nothing newer than 0.4.0. Not yet published as a release: AJ publishes 0.4.0 with Run workflow and Publish a
-  release. Next: AJ's pick for step 137. Next: AJ's pick for step 136.
+  release.
+- Step 137, full check of steps 130 to 136: done (on the live site 944 checks in 32 files passed bar one: the
+  licences page lacked the desktop apps' notices added in step 135, so it was rebuilt from NOTICE.md. New
+  together5.mjs checks the features of 130 to 136 together on a phone: the new-16:9 shortcut, captions fitted when
+  the project goes 9:16, 3D zoom's real depth model from the person's own storage (stood in), Share video from the
+  export, and Settings fitting the phone. RESULTS_137). Next: AJ's pick for step 138. Next: AJ's pick for step 136.
 
 ## Waits on AJ
 
