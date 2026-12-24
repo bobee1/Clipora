@@ -7586,3 +7586,26 @@ body:has(.editor.phone) .toast {
   user-select: all;
   white-space: pre;
 }
+
+/* ---------- step 135: desktop app updates ---------- */
+.update-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 10px 8px 14px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+}
+.update-bar > span {
+  flex: 1;
+  min-width: 0;
+}

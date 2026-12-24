@@ -6,6 +6,7 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, des
 const fs = require('node:fs');
 const path = require('node:path');
 const { respond } = require('./serve.cjs');
+const { startUpdates } = require('./updates.cjs');
 
 const ROOT = path.join(__dirname, 'app');
 const START = 'app://clipora/';
@@ -165,7 +166,11 @@ app.whenReady().then(() => {
   protocol.handle('app', (req) => respond(ROOT, req));
   setPermissions();
   setMenu();
-  createWindow();
+  const win = createWindow();
+  startUpdates((st) => {
+    for (const w of BrowserWindow.getAllWindows()) if (!w.webContents.isLoading()) w.webContents.send('clipora:update', st);
+  });
+  void win;
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

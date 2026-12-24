@@ -14,6 +14,14 @@ const info = ipcRenderer.sendSync('clipora:info') || {};
 contextBridge.exposeInMainWorld('cliporaDesktop', {
   version: String(info.version || ''),
   platform: String(info.platform || ''),
+  /** The update's state now, and each change after: { supported, state, version, percent, checkedAt, error }. */
+  onUpdate(fn) {
+    if (typeof fn !== 'function') return;
+    ipcRenderer.on('clipora:update', (_e, st) => fn(st));
+    ipcRenderer.invoke('clipora:update-state').then(fn, () => {});
+  },
+  checkForUpdates: () => ipcRenderer.invoke('clipora:update-check'),
+  installUpdate: () => ipcRenderer.invoke('clipora:update-install'),
   onOpenFile(fn) {
     if (typeof fn !== 'function') return;
     handler = fn;

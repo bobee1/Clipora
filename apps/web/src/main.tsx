@@ -1,3 +1,4 @@
+import { startUpdates } from './state/updates';
 import { meterReading } from './ui/SoundMeters';
 import { brandState, loadBrand } from './state/brandActions';
 import { StrictMode } from 'react';
@@ -60,6 +61,7 @@ warmDownloads();
 startOffline();
 startInstall(() => toast('Clipora is installed. Open it from your home screen, Dock or Start menu.', 6000));
 startFileLaunch((f) => import('./state/projectFile').then((m) => m.openProjectFile(f)));
+startUpdates();
 
 // A small handle for debugging in the browser console and for automated tests.
 (window as unknown as { __clipora: unknown }).__clipora = {

@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-24 (step 134, Windows desktop app). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-24 (step 135, desktop app updates itself). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -67,7 +67,8 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   own storage (Settings > AI models takes a storage address such as a Cloudflare R2 bucket, checks which models are
   there, and every AI tool loads from it, falling back to Hugging Face; docs/MODELS.md has the setup steps); 134
   Windows desktop app (the same editor in its own window from files on the computer, works offline, opens .clipora
-  files; GitHub Actions builds the installer; docs/DESKTOP.md).
+  files; GitHub Actions builds the installer; docs/DESKTOP.md); 135 the desktop app updates itself (it finds new
+  releases on GitHub, downloads them quietly and offers Restart to update; a v tag publishes a release).
 - **Checks:** 653 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -217,7 +218,12 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   camera, microphone and screen, keeps web links in the browser and gives the page no access beyond its version and
   opened files; Settings says it's the desktop app. The installer, Clipora-Setup-<version>.exe with Start menu and
   desktop shortcuts and the .clipora file type, is built on Windows by the GitHub Actions workflow "Desktop app for
-  Windows"; it isn't code-signed yet). Next: AJ's pick for step 135.
+  Windows"; it isn't code-signed yet).
+- Step 135, desktop app updates itself: done (the installed Windows app looks for a newer GitHub release 15 seconds
+  after opening and every 4 hours, downloads it quietly, then a bar offers Restart to update or Later, and Later
+  installs it on the next close; Settings > App > Updates shows the state and has Check for updates; a failed
+  automatic check is quiet, one asked for says why; pushing a tag v<version> builds and publishes the release with
+  latest.yml, which the app reads). Desktop version 0.3.0. Next: AJ's pick for step 136.
 
 ## Waits on AJ
 
@@ -240,6 +246,9 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 ## Known limits
 
+- Desktop updates (step 135): the update steps were checked with GitHub stood in; the real download and install run
+  only on Windows and haven't been tried there. Installs from the 0.2.0 installer have no updater, so 0.3.0 is
+  installed once by hand. The updater reads public releases, so a private repository would stop updates.
 - Desktop app (step 134): checked on Linux (the same Electron app, unpacked and packaged), not yet on a Windows PC;
   the Windows installer can only be built on Windows (or with Wine), so GitHub Actions builds it. No code signing and
   no self-updates yet; a new version is a new installer. Screen recording takes the whole screen; its computer sound

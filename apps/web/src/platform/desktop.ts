@@ -9,6 +9,21 @@ export interface DesktopBridge {
   platform: string;
   /** Called with each .clipora file the app is opened with (from the file manager, or a second launch). */
   onOpenFile(fn: (name: string, bytes: Uint8Array) => void): void;
+  /** Updates (step 135): the state now and each change after. Older desktop apps have none of these. */
+  onUpdate?(fn: (s: Partial<UpdateState>) => void): void;
+  checkForUpdates?(): Promise<boolean>;
+  installUpdate?(): Promise<boolean>;
+}
+
+export interface UpdateState {
+  /** Whether this copy can update itself (the installed Windows app). */
+  supported: boolean;
+  state: 'idle' | 'checking' | 'latest' | 'downloading' | 'ready' | 'error';
+  version: string | null;
+  percent: number;
+  checkedAt: number | null;
+  /** Set for a check the person asked for: 'offline', 'none-published' or 'failed'. */
+  error: string | null;
 }
 
 export function desktop(): DesktopBridge | null {

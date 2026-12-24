@@ -1,3 +1,4 @@
+import { checkForUpdates, installUpdate, updateLater, updateLine, useUpdates } from '../state/updates';
 import { desktop, desktopName } from '../platform/desktop';
 import { useEffect } from 'react';
 import { closeInstallSteps, currentGuide, installApp, installOffered, useInstall } from '../platform/install';
@@ -38,6 +39,7 @@ export function AppSection() {
             </span>
           </span>
         </div>
+        <UpdateRow />
       </section>
     );
   return (
@@ -108,6 +110,48 @@ export function InstallSteps() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Settings > App > Updates, in the desktop app (step 135). */
+function UpdateRow() {
+  const u = useUpdates((s) => s);
+  if (!desktop()?.onUpdate) return null;
+  return (
+    <div className="pref-row">
+      <span className="pref-text">
+        <span className="pref-label">Updates</span>
+        <span className="pref-hint" data-testid="update-state">
+          {updateLine(u)}
+        </span>
+      </span>
+      {u.supported && u.state === 'ready' ? (
+        <button className="btn primary" data-testid="update-restart" onClick={() => void installUpdate()}>
+          Restart to update
+        </button>
+      ) : u.supported ? (
+        <button className="btn" data-testid="update-check" disabled={u.state === 'checking' || u.state === 'downloading'} onClick={() => void checkForUpdates()}>
+          Check for updates
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** A bar across the bottom once a new version is downloaded: restart now, or later (it installs on close). */
+export function UpdateBar() {
+  const u = useUpdates((s) => s);
+  if (u.state !== 'ready' || u.later) return null;
+  return (
+    <div className="update-bar" role="status" data-testid="update-bar">
+      <span>Clipora {u.version} is ready to install.</span>
+      <button className="btn primary" data-testid="update-bar-restart" onClick={() => void installUpdate()}>
+        Restart to update
+      </button>
+      <button className="btn" data-testid="update-bar-later" onClick={updateLater} title="It installs when you next close Clipora">
+        Later
+      </button>
     </div>
   );
 }

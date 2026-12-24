@@ -15,6 +15,10 @@ with Electron from the `desktop/` folder (since step 134).
 - Records the camera, the microphone and the screen (the whole screen; on Windows it also asks for the computer's
   sound, which hasn't been tried on a Windows PC yet).
 - Uses every processor core for the AI tools, as the website does.
+- Updates itself (since step 135): soon after it opens, and every 4 hours, it looks for a newer release on GitHub
+  and downloads it quietly. A bar then says the new version is ready, with **Restart to update** and **Later**;
+  after Later it installs the next time Clipora closes. **Settings > App > Updates** shows where it stands and has
+  **Check for updates**.
 - Opens web links in your browser. The page inside gets no access to the computer beyond its version and the project
   files it is opened with.
 
@@ -25,12 +29,24 @@ The installer is built on a Windows machine by GitHub Actions (the workflow `.gi
 - **By hand:** in the repository on GitHub, open **Actions > Desktop app for Windows > Run workflow**. When the run
   finishes, its page has **Clipora-Setup-windows** under Artifacts: a zip holding
   `Clipora-Setup-<version>.exe`. Artifacts are kept for 30 days.
-- **As a release:** pushing a tag such as `desktop-v0.2.0` builds it and attaches the installer to a release of that
-  name under **Releases**.
+- **As a release:** pushing a tag `v` plus the version in `desktop/package.json` (for example `v0.3.0`) builds it
+  and publishes a release of that version with the installer and `latest.yml`. Installed copies of Clipora read
+  `latest.yml` from the newest release to find updates, so every release reaches them.
 
 Runs, their artifacts and releases can be seen by whoever can see the repository: while it is public, anyone on
 GitHub can download the installer. GitHub Actions is free for public repositories; on a private one it uses the
 account's included minutes, and a Windows run counts twice its length.
+
+## Publishing a new version
+
+1. Raise `version` in `desktop/package.json` (for example 0.3.0 to 0.3.1) and push it.
+2. Push the matching tag: `git tag v0.3.1 && git push origin v0.3.1`. The workflow checks the tag matches, builds
+   the installer on Windows and publishes the release.
+3. Installed copies find it within a few hours, or straight away with Check for updates.
+
+The updater reads the repository's releases without signing in, so it works while the repository is public. If the
+repository is made private, installed copies can no longer see new versions; they would then need a separate public
+place for releases.
 
 ## Installing
 
@@ -68,5 +84,7 @@ Wine; `npx electron-builder --dir` makes an unpacked app for that system instead
 
 ## Not yet
 
-- Code signing, and updates that install themselves (a new version is a new installer for now).
+- Code signing. Unsigned updates install the same way, but Windows SmartScreen may warn about each new installer.
+- Copies installed from the 0.2.0 installer (step 134) have no updater: install 0.3.0 once, and later versions come
+  by themselves.
 - A Mac app. The same code builds one, but it needs a Mac to build and Apple's signing to open without warnings.

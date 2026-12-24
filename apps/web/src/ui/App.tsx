@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { launchAsk, RATIO_LIST, type Ratio } from '@clipora/core';
-import { InstallSteps } from './InstallApp';
+import { InstallSteps, UpdateBar } from './InstallApp';
 import { loadEditor } from './lazyEditor';
 import { useEditor } from '../state/editor';
 import { newProject, startSampleProject, useApp } from '../state/actions';
@@ -68,6 +68,7 @@ export function App() {
       <PromptHost />
       <SmallScreenNotice />
       <InstallSteps />
+      <UpdateBar />
     </>
   );
 }

@@ -1,7 +1,7 @@
 {
   "name": "clipora-desktop",
   "productName": "Clipora",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Clipora video editor for the desktop",
   "private": true,
   "main": "main.cjs",
@@ -11,7 +11,8 @@
     "web": "node copy-web.mjs",
     "start": "npm run web && electron .",
     "dist:win": "npm run web && electron-builder --win nsis --x64",
-    "dist:dir": "npm run web && electron-builder --dir"
+    "dist:dir": "npm run web && electron-builder --dir",
+    "test": "node --test serve.test.cjs updates.test.cjs"
   },
   "build": {
     "appId": "app.clipora.editor",
@@ -25,6 +26,7 @@
       "main.cjs",
       "preload.cjs",
       "serve.cjs",
+      "updates.cjs",
       "app/**/*",
       "package.json"
     ],
@@ -65,10 +67,21 @@
       ],
       "icon": "build/icon.png",
       "category": "AudioVideo"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "bobee1",
+        "repo": "Clipora",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
     "electron": "38.8.6",
     "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }

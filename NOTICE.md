@@ -193,3 +193,15 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - Used for: the text tools' fonts and the editor's own text
 - Copyright their project authors, as given in each font's licence file
 - Licence: SIL Open Font License 1.1, https://openfontlicense.org (Permanent Marker: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0)
+
+## Desktop app (desktop/, since step 134)
+
+- Package: `electron`
+- Used for: the Windows desktop app's window and engine (Chromium and Node.js, whose own licences ship with it as LICENSE.electron.txt and LICENSES.chromium.html)
+- Copyright Electron contributors and GitHub Inc.
+- Licence: MIT License, https://github.com/electron/electron/blob/main/LICENSE
+
+- Package: `electron-updater` (since step 135)
+- Used for: the desktop app finding and installing new versions
+- Copyright Loopline Systems and electron-builder contributors
+- Licence: MIT License, https://github.com/electron-userland/electron-builder/blob/master/LICENSE
