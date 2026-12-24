@@ -95,6 +95,13 @@ await page.waitForSelector('text=Create a new video', { timeout: 90000 });
 const info = await page.evaluate(() => ({ url: location.href, iso: crossOriginIsolated, cores: navigator.hardwareConcurrency, plat: window.Capacitor?.getPlatform?.(), native: window.Capacitor?.isNativePlatform?.(), sw: !!navigator.serviceWorker?.controller, webcodecs: typeof VideoEncoder === 'function' }));
 if (DEVICE) ok(info.url.startsWith('https://localhost/'), `the app opens Clipora from its own files (${info.url})`);
 ok(info.plat === 'android' && info.native === true, 'the page knows it is the Android app');
+if (DEVICE) {
+  const why = await page.evaluate(async () => {
+    const r = await fetch(location.href, { cache: 'no-store' }).catch(() => null);
+    return { sab: typeof SharedArrayBuffer, coop: r?.headers.get('cross-origin-opener-policy'), coep: r?.headers.get('cross-origin-embedder-policy'), ua: navigator.userAgent };
+  });
+  console.log(`note: isolation ${info.iso}; SharedArrayBuffer ${why.sab}; the app's headers on its own files: COOP ${why.coop}, COEP ${why.coep}; ${why.ua}`);
+}
 if (DEVICE) ok(info.iso === true, `the page is cross-origin isolated, so the AI tools can use every core (${info.cores} cores)`);
 ok(info.webcodecs, 'the WebView can make videos (WebCodecs)');
 ok(!info.sw, 'no service worker: the app has its files already');
