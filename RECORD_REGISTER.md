@@ -104,6 +104,8 @@ today is in [STATUS.md](STATUS.md).
 | 2026-12-24 04:41 | AJ | Picked the desktop app updating itself as step 135. |
 | 2026-12-24 | Claude | Updates come from the repository's GitHub releases through electron-updater, the usual way for Electron apps, so a new version is published by pushing a tag. The update downloads quietly and is offered with Restart to update or Later, as the person may be mid-edit; Later installs it on the next close. Automatic checks stay quiet when offline, so the app never nags. Only the installed Windows app updates itself. |
 | 2026-12-24 05:07 | AJ | Said to publish Clipora 0.3.0 for Windows as a public GitHub release. Pushing the tag from here was refused, so the workflow gained a Publish a release choice for AJ to run on GitHub. |
+| 2026-12-24 05:58 | AJ | Published v0.3.0 from GitHub Actions; the first try failed and the retry succeeded. |
+| 2026-12-24 | Claude | The first try failed because GitHub refuses a published release without an existing tag (422, "Published releases must have a valid tag"); the workflow now makes the tag at the run's commit before publishing. The release was checked: latest.yml names Clipora-Setup-0.3.0.exe with a checksum that matches the file, and the newest release is v0.3.0. |
 | 2026-12-20 | Claude | MVP finish line set in STATUS.md: steps 96 to 101 (register and status, crash safety, faster first load, about, privacy and terms drafts, full check, final readiness). The terms include the voice model's banned uses, needed before going public. |
 
 ## Work log

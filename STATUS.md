@@ -223,9 +223,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   after opening and every 4 hours, downloads it quietly, then a bar offers Restart to update or Later, and Later
   installs it on the next close; Settings > App > Updates shows the state and has Check for updates; a failed
   automatic check is quiet, one asked for says why; pushing a tag v<version> builds and publishes the release with
-  latest.yml, which the app reads). Desktop version 0.3.0. The first release, v0.3.0, isn't published yet. AJ said to
-  publish it (2026-12-24 05:07), but pushing the release tag from here was refused, so AJ publishes it from GitHub:
-  Actions > Desktop app for Windows > Run workflow with Publish a release ticked. Next: AJ's pick for step 136.
+  latest.yml, which the app reads). Desktop version 0.3.0. AJ published the first release, v0.3.0, on 2026-12-24 from
+  Actions > Desktop app for Windows > Run workflow with Publish a release (pushing the tag from here was refused):
+  Clipora-Setup-0.3.0.exe (122 MB), its blockmap and latest.yml, whose checksum matches the installer. The first try
+  failed because GitHub publishes a release only for an existing tag; the workflow now makes the tag first. Next: AJ's pick for step 136.
 
 ## Waits on AJ
 
@@ -250,7 +251,7 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 - Desktop updates (step 135): the update steps were checked with GitHub stood in; the real download and install run
   only on Windows and haven't been tried there. Installs from the 0.2.0 installer have no updater, so 0.3.0 is
-  installed once by hand. The updater reads public releases, so a private repository would stop updates.
+  installed once by hand from Releases. The updater can be seen working once a version after 0.3.0 is published. The updater reads public releases, so a private repository would stop updates.
 - Desktop app (step 134): checked on Linux (the same Electron app, unpacked and packaged), not yet on a Windows PC;
   the Windows installer can only be built on Windows (or with Wine), so GitHub Actions builds it. No code signing and
   no self-updates yet; a new version is a new installer. Screen recording takes the whole screen; its computer sound

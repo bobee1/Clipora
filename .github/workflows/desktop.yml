@@ -50,6 +50,9 @@ jobs:
             test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME" || { echo "The tag $GITHUB_REF_NAME doesn't match desktop/package.json"; exit 1; }
             npx electron-builder --win nsis --x64 --publish always
           elif [[ "$PUBLISH" == "true" ]]; then
+            # GitHub publishes a release only for a tag that exists, so make the tag first (at this run's commit)
+            V="v$(node -p "require('./package.json').version")"
+            gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$V" >/dev/null 2>&1 || gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$V" -f sha="$GITHUB_SHA" >/dev/null
             npx electron-builder --win nsis --x64 --publish always
           else
             npx electron-builder --win nsis --x64 --publish never
