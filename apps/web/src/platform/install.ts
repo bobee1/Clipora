@@ -1,3 +1,4 @@
+import { desktop, isDesktop } from './desktop';
 import { installGuide, type InstallGuide } from '@clipora/core';
 import { createStore, useStore } from '../state/createStore';
 
@@ -30,6 +31,7 @@ export const installStore = createStore<InstallState>({ canPrompt: false, standa
 
 /** Inside another page (the private preview) Clipora can't be installed, so it offers nothing. */
 export const installOffered = (): boolean => {
+  if (isDesktop()) return false; // the desktop app is installed already
   try {
     return window.top === window && location.protocol !== 'file:';
   } catch {
@@ -83,6 +85,12 @@ export const closeInstallSteps = () => installStore.set({ open: false });
  * computer): the app is started with the file, which opens as a new project.
  */
 export function startFileLaunch(open: (f: File) => Promise<unknown>): void {
+  // the desktop app hands over the files it was opened with (step 134)
+  desktop()?.onOpenFile((name, bytes) => {
+    void open(new File([bytes as BlobPart], name)).catch(() => {
+      /* the file couldn't be read: nothing opens */
+    });
+  });
   const lq = (window as unknown as { launchQueue?: { setConsumer(fn: (p: { files?: { getFile(): Promise<File> }[] }) => void): void } }).launchQueue;
   if (!lq) return;
   lq.setConsumer((params) => {

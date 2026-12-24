@@ -1,3 +1,4 @@
+import { isDesktop } from './desktop';
 import { offlineReadiness, type OfflineCounts } from '@clipora/core';
 import { createStore, useStore } from '../state/createStore';
 
@@ -22,7 +23,7 @@ export const offline = createStore<OfflineState>({
 });
 export const useOffline = <T,>(pick: (s: OfflineState) => T) => useStore(offline, pick);
 export const useOnline = () => useStore(offline, (s) => s.online);
-export const useOfflineReady = () => useStore(offline, (s) => offlineReadiness(s.counts, s.supported));
+export const useOfflineReady = () => useStore(offline, (s) => (isDesktop() ? 'ready' : offlineReadiness(s.counts, s.supported)));
 
 /** Whether a service worker can run here: a built Clipora, opened as its own page, over https or on this computer. */
 export function canWorkOffline(): boolean {

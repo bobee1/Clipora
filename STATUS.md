@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-24 (step 133, AI models on your own storage). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-24 (step 134, Windows desktop app). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -65,7 +65,9 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   lines onto two, moves text inside the frame and above phone app bars; Fit text to frame); 132 share to phone apps
   (Share video and Share on each exported file open the share sheet where the browser has one); 133 AI models on your
   own storage (Settings > AI models takes a storage address such as a Cloudflare R2 bucket, checks which models are
-  there, and every AI tool loads from it, falling back to Hugging Face; docs/MODELS.md has the setup steps).
+  there, and every AI tool loads from it, falling back to Hugging Face; docs/MODELS.md has the setup steps); 134
+  Windows desktop app (the same editor in its own window from files on the computer, works offline, opens .clipora
+  files; GitHub Actions builds the installer; docs/DESKTOP.md).
 - **Checks:** 653 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
@@ -208,7 +210,14 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   its model from that storage, or from Hugging Face when it isn't there; a deploy can set the same address for
   everyone with VITE_MODELS_URL; `npm run models -- --only ...,m2m` makes the folder to upload). The storage itself
   is AJ's to create: docs/MODELS.md has the Cloudflare R2 steps (R2 subscription through checkout, bucket, public
-  address, CORS, upload key, rclone upload). Next: AJ's pick for step 134.
+  address, CORS, upload key, rclone upload).
+- Step 134, Windows desktop app: done (desktop/ is an Electron app that serves the built editor to its own window as
+  app://clipora/ with the website's headers, so the AI tools use every core; it opens with no connection, opens
+  .clipora files from File Explorer and from a second launch into one window, saves through the Save dialog, records
+  camera, microphone and screen, keeps web links in the browser and gives the page no access beyond its version and
+  opened files; Settings says it's the desktop app. The installer, Clipora-Setup-<version>.exe with Start menu and
+  desktop shortcuts and the .clipora file type, is built on Windows by the GitHub Actions workflow "Desktop app for
+  Windows"; it isn't code-signed yet). Next: AJ's pick for step 135.
 
 ## Waits on AJ
 
@@ -223,9 +232,17 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - **The models storage (step 133):** AJ creates the R2 bucket (R2's subscription goes through Cloudflare's
   checkout, with a payment method, even on the free amounts) and uploads the models by docs/MODELS.md; then sets
   VITE_MODELS_URL in Pages or pastes the address in Settings > AI models.
+- **Desktop installer:** AJ runs Actions > Desktop app for Windows (or pushes a desktop-v tag) to get
+  Clipora-Setup-<version>.exe, and tries it on a Windows PC. Code signing (paid certificate) would remove the
+  SmartScreen warning; AJ's choice.
 - **A domain:** optional, AJ's to buy if wanted; the free `*.pages.dev` address works without one.
 
 ## Known limits
+
+- Desktop app (step 134): checked on Linux (the same Electron app, unpacked and packaged), not yet on a Windows PC;
+  the Windows installer can only be built on Windows (or with Wine), so GitHub Actions builds it. No code signing and
+  no self-updates yet; a new version is a new installer. Screen recording takes the whole screen; its computer sound
+  on Windows is untried.
 
 - Models on your own storage (step 133): the address set in Settings applies to that browser only; VITE_MODELS_URL
   in the Pages build applies to everyone. Cloudflare's r2.dev address is rate-limited and meant for development, so
@@ -285,5 +302,5 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 ## Later (after the MVP)
 
-- Desktop app (Electron, same code) and mobile app. The browser editor has a phone layout since step 128 and can be installed as an app since step 130.
+- Mac app (the desktop code builds one on a Mac) and mobile app. The Windows desktop app exists since step 134. The browser editor has a phone layout since step 128 and can be installed as an app since step 130.
 - Phase 3 cloud features: accounts, sync, shared library, server rendering.

@@ -1,0 +1,70 @@
+# Clipora for Windows (desktop app)
+
+The desktop app is the same editor as the website, in its own window, from files on the computer. It is built
+with Electron from the `desktop/` folder (since step 134).
+
+## What it does
+
+- Opens from the Start menu or a desktop shortcut, in its own window, with no browser around it.
+- Works with no connection: the editor and the engine the AI tools run on are part of the app. Each AI tool still
+  downloads its model the first time it is used (from Hugging Face, or from your own storage set in
+  Settings > AI models), and keeps it.
+- Opens `.clipora` project files from File Explorer (double-click), and keeps one window: opening a second file hands
+  it to the window already open.
+- Saves exports and project files through the usual Save dialog.
+- Records the camera, the microphone and the screen (the whole screen; on Windows it also asks for the computer's
+  sound, which hasn't been tried on a Windows PC yet).
+- Uses every processor core for the AI tools, as the website does.
+- Opens web links in your browser. The page inside gets no access to the computer beyond its version and the project
+  files it is opened with.
+
+## Getting the installer
+
+The installer is built on a Windows machine by GitHub Actions (the workflow `.github/workflows/desktop.yml`):
+
+- **By hand:** in the repository on GitHub, open **Actions > Desktop app for Windows > Run workflow**. When the run
+  finishes, its page has **Clipora-Setup-windows** under Artifacts: a zip holding
+  `Clipora-Setup-<version>.exe`. Artifacts are kept for 30 days.
+- **As a release:** pushing a tag such as `desktop-v0.2.0` builds it and attaches the installer to a release of that
+  name under **Releases**. Releases of a private repository are private too.
+
+GitHub Actions on a private repository uses the account's included minutes; a Windows run counts twice its length.
+
+## Installing
+
+1. Open `Clipora-Setup-<version>.exe`.
+2. The installer isn't code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Choose
+   **More info**, then **Run anyway**. (Signing needs a code-signing certificate, which is paid; it removes this
+   warning.)
+3. Pick where to install it. It installs for your own user, so it doesn't need an administrator. It adds a Start menu
+   entry and a desktop shortcut, and makes `.clipora` files open in Clipora.
+
+To remove it: Settings > Apps > Installed apps > Clipora > Uninstall. Projects stay in the app's data folder unless
+you delete them in Clipora first.
+
+## Building it yourself
+
+On Windows, with Node.js 22:
+
+```sh
+npm ci
+npm run build              # the editor, into apps/web/dist
+cd desktop
+npm ci
+npm run dist:win           # copies the editor into desktop/app and makes release/Clipora-Setup-<version>.exe
+```
+
+`npm start` in `desktop/` opens the app without making an installer. On Linux or macOS the Windows installer needs
+Wine; `npx electron-builder --dir` makes an unpacked app for that system instead.
+
+## Checks
+
+- `node --test serve.test.cjs` in `desktop/`: the app's file server answers only its own files.
+- `tests/e2e/desktop.mjs`: opens the app (Electron, or a packaged app with `DESKTOP_EXE`), and checks the window,
+  Settings, playing, export to a file, saving and opening `.clipora` files (at start and from a second launch), web
+  links kept out of the window, opening with no connection, and with `MODEL=1` a real AI model.
+
+## Not yet
+
+- Code signing, and updates that install themselves (a new version is a new installer for now).
+- A Mac app. The same code builds one, but it needs a Mac to build and Apple's signing to open without warnings.

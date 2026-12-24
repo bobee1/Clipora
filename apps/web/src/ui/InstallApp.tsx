@@ -1,3 +1,4 @@
+import { desktop, desktopName } from '../platform/desktop';
 import { useEffect } from 'react';
 import { closeInstallSteps, currentGuide, installApp, installOffered, useInstall } from '../platform/install';
 import { toast } from '../state/editor';
@@ -23,6 +24,22 @@ export async function runInstall(): Promise<void> {
 export function AppSection() {
   const s = useInstall();
   const g = currentGuide(s);
+  const d = desktop();
+  if (d)
+    return (
+      <section className="pref-section" aria-label="App">
+        <h4>App</h4>
+        <div className="pref-row">
+          <span className="pref-text">
+            <span className="pref-label">Clipora for {desktopName()}</span>
+            <span className="pref-hint" data-testid="install-state">
+              You're using the desktop app, version {d.version}. It opens from the Start menu or desktop, works offline, and
+              opens .clipora project files.
+            </span>
+          </span>
+        </div>
+      </section>
+    );
   return (
     <section className="pref-section" aria-label="App">
       <h4>App</h4>

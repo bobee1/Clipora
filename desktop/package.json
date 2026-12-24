@@ -1,0 +1,74 @@
+{
+  "name": "clipora-desktop",
+  "productName": "Clipora",
+  "version": "0.2.0",
+  "description": "Clipora video editor for the desktop",
+  "private": true,
+  "main": "main.cjs",
+  "author": "Clipora",
+  "license": "UNLICENSED",
+  "scripts": {
+    "web": "node copy-web.mjs",
+    "start": "npm run web && electron .",
+    "dist:win": "npm run web && electron-builder --win nsis --x64",
+    "dist:dir": "npm run web && electron-builder --dir"
+  },
+  "build": {
+    "appId": "app.clipora.editor",
+    "productName": "Clipora",
+    "copyright": "Clipora",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "serve.cjs",
+      "app/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "fileAssociations": [
+      {
+        "ext": "clipora",
+        "name": "Clipora project",
+        "description": "Clipora project",
+        "role": "Editor"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Clipora-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Clipora",
+      "uninstallDisplayName": "Clipora",
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.png",
+      "category": "AudioVideo"
+    }
+  },
+  "devDependencies": {
+    "electron": "38.8.6",
+    "electron-builder": "26.18.0"
+  }
+}

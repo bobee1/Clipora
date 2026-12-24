@@ -1,3 +1,4 @@
+import { isDesktop } from '../platform/desktop';
 import { useEffect } from 'react';
 import { toolsOfflineText } from '@clipora/core';
 import { forgetToolsOffline, refreshOffline, saveToolsOffline, useOffline, useOfflineReady, useOnline } from '../platform/offline';
@@ -36,6 +37,33 @@ export function OfflineSection() {
   useEffect(() => {
     void refreshOffline();
   }, []);
+  if (isDesktop())
+    return (
+      <section className="pref-section" aria-label="Offline" data-testid="offline-section">
+        <h4>Offline</h4>
+        <div className="pref-row">
+          <span className="pref-text">
+            <span className="pref-label">Connection</span>
+            <span className="pref-hint">Projects and media are on this computer, so editing doesn't need the internet</span>
+          </span>
+          <span className="pref-value" data-testid="offline-connection">
+            {online ? 'Online' : 'Offline'}
+          </span>
+        </div>
+        <div className="pref-row">
+          <span className="pref-text">
+            <span className="pref-label">Open without internet</span>
+            <span className="pref-hint">
+              The desktop app's files, with the face, body and background finders and the engine the AI models run on, are on
+              this computer. A tool's model, such as speech or a voice, downloads on its first use and is kept.
+            </span>
+          </span>
+          <span className="pref-value" data-testid="offline-ready">
+            Ready
+          </span>
+        </div>
+      </section>
+    );
   const allTools = !!counts && counts.toolsTotal > 0 && counts.toolsHave >= counts.toolsTotal;
   const save = async () => {
     const r = await saveToolsOffline();

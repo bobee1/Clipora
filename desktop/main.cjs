@@ -1,0 +1,178 @@
+// Clipora for the desktop (step 134): the same editor as the website, in its own window, from files on this
+// computer. It opens with no connection, opens .clipora project files from the file manager, and keeps one window
+// (a second launch hands its file to the first). The page gets no access to the computer beyond a small bridge
+// (preload.cjs); links to other sites open in the person's browser.
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, session, shell, desktopCapturer } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const { respond } = require('./serve.cjs');
+
+const ROOT = path.join(__dirname, 'app');
+const START = 'app://clipora/';
+const TEST = process.env.CLIPORA_DESKTOP_TEST === '1';
+
+// No background calls to Google's update and component servers: the app updates by a new installer.
+app.commandLine.appendSwitch('disable-component-update');
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } },
+]);
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', (_e, argv) => {
+    const w = BrowserWindow.getAllWindows()[0];
+    if (w) {
+      if (w.isMinimized()) w.restore();
+      w.focus();
+      for (const f of projectFiles(argv.slice(1))) sendFile(w, f);
+    }
+  });
+}
+
+/** The .clipora files named on a command line (the file manager passes the file that was opened). */
+function projectFiles(args) {
+  return args.filter((a) => typeof a === 'string' && /\.clipora$/i.test(a) && !a.startsWith('-')).map((a) => path.resolve(a));
+}
+
+const pending = [];
+function sendFile(win, file) {
+  fs.promises
+    .readFile(file)
+    .then((buf) => {
+      const msg = { name: path.basename(file), bytes: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) };
+      if (win.webContents.isLoading()) pending.push(msg);
+      else win.webContents.send('clipora:open-file', msg);
+    })
+    .catch((e) => dialog.showErrorBox('Clipora', `Couldn't open ${path.basename(file)}: ${e.message}`));
+}
+
+ipcMain.on('clipora:info', (e) => {
+  e.returnValue = { version: app.getVersion(), platform: process.platform };
+});
+
+const isOurs = (url) => url.startsWith(START);
+const isWeb = (url) => /^https:\/\//i.test(url);
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 360,
+    minHeight: 480,
+    backgroundColor: '#101014',
+    title: 'Clipora',
+    icon: path.join(__dirname, 'app', 'icon-512.png'),
+    show: !TEST || process.env.CLIPORA_DESKTOP_SHOW === '1',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      spellcheck: false,
+    },
+  });
+  if (!TEST) win.once('ready-to-show', () => win.show());
+
+  // Only Clipora's own pages open in the window; web links open in the browser.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (isWeb(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e, url) => {
+    if (isOurs(url)) return;
+    e.preventDefault();
+    if (isWeb(url)) void shell.openExternal(url);
+  });
+  win.webContents.on('did-finish-load', () => {
+    while (pending.length) win.webContents.send('clipora:open-file', pending.shift());
+  });
+  // Leaving with work not yet saved: the page asks, and the window asks the person.
+  win.webContents.on('will-prevent-unload', (e) => {
+    const r = dialog.showMessageBoxSync(win, {
+      type: 'question',
+      buttons: ['Leave', 'Stay'],
+      defaultId: 1,
+      cancelId: 1,
+      title: 'Clipora',
+      message: 'Leave Clipora?',
+      detail: 'Something is still being saved or exported.',
+    });
+    if (r === 0) e.preventDefault();
+  });
+  win.loadURL(START);
+  for (const f of projectFiles(process.argv.slice(1))) sendFile(win, f);
+  return win;
+}
+
+function setPermissions() {
+  const s = session.defaultSession;
+  // camera and microphone (recording, voiceover), the screen (screen recording), clipboard writes, full screen
+  const allowed = new Set(['media', 'display-capture', 'clipboard-sanitized-write', 'fullscreen', 'window-management']);
+  s.setPermissionRequestHandler((wc, permission, done) => done(isOurs(wc.getURL()) && allowed.has(permission)));
+  s.setPermissionCheckHandler((wc, permission) => !!wc && isOurs(wc.getURL()) && allowed.has(permission));
+  // Screen recording: offer the whole screen (the browser's own picker isn't available in Electron on Windows).
+  s.setDisplayMediaRequestHandler((_req, done) => {
+    desktopCapturer
+      .getSources({ types: ['screen'] })
+      .then((sources) => done(sources[0] ? { video: sources[0], audio: process.platform === 'win32' ? 'loopback' : undefined } : {}))
+      .catch(() => done({}));
+  });
+  // Saved files: the save dialog, or a set folder when checking the app.
+  s.on('will-download', (_e, item) => {
+    const dir = process.env.CLIPORA_DESKTOP_DOWNLOADS;
+    if (dir) item.setSavePath(path.join(dir, item.getFilename()));
+  });
+}
+
+function setMenu() {
+  const template = [
+    {
+      label: 'File',
+      submenu: [{ role: process.platform === 'darwin' ? 'close' : 'quit', label: process.platform === 'darwin' ? 'Close' : 'Exit' }],
+    },
+    {
+      label: 'View',
+      submenu: [
+        { role: 'togglefullscreen' },
+        { type: 'separator' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' },
+        { role: 'resetZoom' },
+        { type: 'separator' },
+        { label: 'Reload', click: (_m, w) => w?.webContents.reload() },
+      ],
+    },
+    {
+      label: 'Help',
+      submenu: [
+        {
+          label: 'About Clipora',
+          click: (_m, w) =>
+            dialog.showMessageBox(w, { type: 'info', title: 'Clipora', message: `Clipora ${app.getVersion()}`, detail: 'The Clipora video editor for the desktop.' }),
+        },
+        { label: 'Clipora on the web', click: () => shell.openExternal('https://clipora-6ti.pages.dev/') },
+      ],
+    },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+app.whenReady().then(() => {
+  protocol.handle('app', (req) => respond(ROOT, req));
+  setPermissions();
+  setMenu();
+  createWindow();
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
+// The Windows taskbar groups the app's windows under its own name and icon.
+if (process.platform === 'win32') app.setAppUserModelId('app.clipora.editor');
