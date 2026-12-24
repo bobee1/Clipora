@@ -332,6 +332,9 @@ Generated from git: every commit that built a step.
 | 135 | live check results | 2026-12-24 04:58 | 391dd0c |
 | 135 | v0.3.0 published; workflow makes the release tag first | 2026-12-24 05:59 | 0c9a2dd |
 | 136 | Mac desktop app | 2026-12-24 06:13 | fd88514 |
+| 136 | checked on real Windows and Mac machines | 2026-12-24 06:26 | 953d8e2 |
+| 136 | live check results | 2026-12-24 06:33 | 36b0483 |
+| 137 | full check of steps 130 to 136 | 2026-12-24 07:38 | 5f24ba6 |
 <!-- steps:end -->
 
 ## Commit log
@@ -589,4 +592,8 @@ Generated from git: every commit, oldest first.
 | 2026-12-24 05:08 | 0ed1fd8 | Desktop workflow: Publish a release when run by hand |
 | 2026-12-24 05:59 | 0c9a2dd | Step 135: v0.3.0 published; workflow makes the release tag first |
 | 2026-12-24 06:13 | fd88514 | Step 136: Mac desktop app |
+| 2026-12-24 06:13 | b453b7d | Register: step 136 |
+| 2026-12-24 06:26 | 953d8e2 | Step 136: checked on real Windows and Mac machines |
+| 2026-12-24 06:33 | 36b0483 | Step 136: live check results |
+| 2026-12-24 07:38 | 5f24ba6 | Step 137: full check of steps 130 to 136 |
 <!-- commits:end -->
