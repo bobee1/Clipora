@@ -348,6 +348,7 @@ Generated from git: every commit that built a step.
 | 137 | results | 2026-12-24 08:10 | 206efaf |
 | 138 | desktop start time | 2026-12-24 15:13 | 70140f1 |
 | 139 | publish the checked desktop files once with gh | 2026-12-24 19:03 | 032ec9f |
+| 140 | Android app | 2026-12-24 20:19 | 06296a7 |
 <!-- steps:end -->
 
 ## Commit log
@@ -620,4 +621,12 @@ Generated from git: every commit, oldest first.
 | 2026-12-24 19:03 | 032ec9f | Step 139: publish the checked desktop files once with gh |
 | 2026-12-24 19:03 | 74e646d | Register: step 139 |
 | 2026-12-24 19:19 | 11508f2 | Status and register: desktop 0.4.0 published for Windows and Mac |
+| 2026-12-24 19:19 | 13b27cb | Register: step 139 results |
+| 2026-12-24 20:19 | 06296a7 | Step 140: Android app |
+| 2026-12-24 20:25 | 71b2854 | Android check: report isolation details and the phone's log |
+| 2026-12-24 20:31 | 5714291 | Android check: plain Android image, isolation after a reload |
+| 2026-12-24 20:37 | 190d916 | Android check: one Back from the share sheet, file sizes by stat; isolation is a note |
+| 2026-12-24 20:46 | 5a3944f | Android check: report what happens on Save project file |
+| 2026-12-24 20:59 | d975fbf | Android: tell Downloads the type from the file's name, so a .clipora keeps its name |
+| 2026-12-24 21:16 | b6922e7 | Step 140 docs: Android guide, status, roadmap, register |
 <!-- commits:end -->
