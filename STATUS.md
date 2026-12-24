@@ -259,15 +259,15 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   including the start-time check (slowest 0.8 s) and one stuck test start retried; the Mac part couldn't run
   then: GitHub had no Mac machine free twice ("capacity constraints"), so the Mac's figures are from the run before
   the fix, whose only Mac change is the spelling setting. Next: AJ's pick for step 139.
-- Step 139, publishing desktop 0.4.0: in progress. AJ ran Desktop apps with Publish a release (run 51643181824).
+- Step 139, publishing desktop 0.4.0: done. AJ ran Desktop apps with Publish a release (run 51643181824).
   The first try built and checked the Windows app (all checks passed) and then failed while publishing: electron-builder
   rebuilt the installer and its two publishers both tried to create the release, so the second got GitHub's 422
   "already_exists". The first had already made release v0.4.0, so AJ's rerun of the failed job published the Windows
   files into it: latest.yml names Clipora-Setup-0.4.0.exe with a checksum that matches the file, the blockmap is there,
-  and v0.4.0 is the newest release, so installed 0.3.0 copies will update to it. The Mac part of that run was waiting
-  for a GitHub Mac machine at 19:05. Fix for next time: the publish step now makes the release once with gh and
-  uploads the very files that were built and checked (no rebuild, no race); a rerun replaces them. Next: the Mac disk
-  images join the release when GitHub's Mac machine runs; then AJ's pick for step 140.
+  and v0.4.0 is the newest release, so installed 0.3.0 copies will update to it. GitHub's Mac machine came free at 19:11:
+  the Mac app passed 33 of 33 checks (each start within 1.8 s) and both disk images joined the release
+  (Clipora-0.4.0-mac-arm64.dmg and -mac-x64.dmg). Fix for next time: the publish step now makes the release once with gh and
+  uploads the very files that were built and checked (no rebuild, no race); a rerun replaces them. Next: AJ's pick for step 140.
 
 ## Waits on AJ
 
