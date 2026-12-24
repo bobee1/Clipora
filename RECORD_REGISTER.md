@@ -307,6 +307,8 @@ Generated from git: every commit that built a step.
 | 131 | captions fit 9:16 video | 2026-12-23 10:36 | 21a4ee5 |
 | 131 | live check results | 2026-12-23 10:43 | 526359a |
 | 132 | share to phone apps | 2026-12-23 11:26 | 6a594fa |
+| 132 | live check results | 2026-12-23 11:37 | 0bf7411 |
+| 133 | AI models on your own storage | 2026-12-24 03:55 | 344cb5f |
 <!-- steps:end -->
 
 ## Commit log
@@ -549,4 +551,7 @@ Generated from git: every commit, oldest first.
 | 2026-12-23 10:36 | fb747b4 | Register: step 131 |
 | 2026-12-23 10:43 | 526359a | Step 131: live check results |
 | 2026-12-23 11:26 | 6a594fa | Step 132: share to phone apps |
+| 2026-12-23 11:26 | 13f80c3 | Register: step 132 |
+| 2026-12-23 11:37 | 0bf7411 | Step 132: live check results |
+| 2026-12-24 03:55 | 344cb5f | Step 133: AI models on your own storage |
 <!-- commits:end -->
