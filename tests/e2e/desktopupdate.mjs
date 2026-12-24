@@ -24,9 +24,22 @@ async function launch(fake) {
   const env = { ...process.env, CLIPORA_DESKTOP_TEST: '1', CLIPORA_UPDATE_FIRST_MS: '800', CLIPORA_UPDATE_FAKE_LOG: log };
   if (fake) env.CLIPORA_UPDATE_FAKE = fake;
   else delete env.CLIPORA_UPDATE_FAKE;
-  // a start can hang now and then on a busy test machine (it did once on GitHub's Windows machine): try once more
-  const start = () => _electron.launch({ executablePath: BIN, args: ['--no-sandbox', `--user-data-dir=${profile}`, ...(EXE ? [] : [DIR])], env, timeout: 90000 });
-  const app = await start().catch((e) => { console.log('note: the app did not start the first time, trying again: ' + String(e.message).split('\n')[0]); return start(); });
+  // The test tool's own start of the app can hang on GitHub's Windows machine, though the app itself starts in about
+  // a second there (desktopstart.mjs, step 138): give up after 30 s and try again, up to three times, and show the
+  // stages the app reached (its startup log) when a try fails.
+  const slog = path.join(os.tmpdir(), `clipora-startup-${process.pid}.jsonl`);
+  const start = () => _electron.launch({ executablePath: BIN, args: ['--no-sandbox', `--user-data-dir=${profile}`, ...(EXE ? [] : [DIR])], env: { ...env, CLIPORA_STARTUP_LOG: slog }, timeout: 30000 });
+  let app;
+  for (let i = 1; !app; i++) {
+    fs.rmSync(slog, { force: true });
+    try {
+      app = await start();
+    } catch (e) {
+      const seen = fs.existsSync(slog) ? fs.readFileSync(slog, 'utf8').trim().split('\n').map((l) => JSON.parse(l)).map((l) => `${l.stage} ${l.t} s`).join(', ') : 'nothing logged';
+      console.log(`note: start ${i} didn't connect within 30 s (the app reached: ${seen})`);
+      if (i >= 3) throw e;
+    }
+  }
   const w = await app.firstWindow();
   w.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   await w.waitForSelector('text=Create a new video', { timeout: 60000 });

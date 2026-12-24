@@ -52,13 +52,10 @@ jobs:
           npm run web
           npx electron-builder --win nsis --x64 --publish never
       - name: Time the Windows app's start
-        # step 138: how long each start takes, and where a slow one waits (not yet a pass-or-fail check)
-        continue-on-error: true
+        # step 138: every start must reach the editor within 20 seconds; the log shows each stage's time
         run: |
           export DESKTOP_EXE="$(cygpath -w "$PWD/desktop/release/win-unpacked/Clipora.exe")" STARTS=6
-          node tests/e2e/desktopstart.mjs || true
-          echo "--- with --disable-gpu"
-          EXTRA_ARGS="--disable-gpu" node tests/e2e/desktopstart.mjs || true
+          node tests/e2e/desktopstart.mjs
       - name: Check the Windows app
         run: |
           npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright-core@1.63.0
@@ -109,9 +106,8 @@ jobs:
           npm run web
           npx electron-builder --mac dmg --arm64 --x64 --publish never
       - name: Time the Mac app's start
-        continue-on-error: true
         run: |
-          DESKTOP_EXE="$PWD/desktop/release/mac-arm64/Clipora.app/Contents/MacOS/Clipora" STARTS=4 node tests/e2e/desktopstart.mjs || true
+          DESKTOP_EXE="$PWD/desktop/release/mac-arm64/Clipora.app/Contents/MacOS/Clipora" STARTS=4 node tests/e2e/desktopstart.mjs
       - name: Check the Mac app
         run: |
           npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright-core@1.63.0

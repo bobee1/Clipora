@@ -145,6 +145,8 @@ function createWindow() {
 
 function setPermissions() {
   const s = session.defaultSession;
+  // No spelling checks in text boxes (the website has none either), so nothing downloads a dictionary at start.
+  s.setSpellCheckerEnabled(false);
   // camera and microphone (recording, voiceover), the screen (screen recording), clipboard writes, full screen
   const allowed = new Set(['media', 'display-capture', 'clipboard-sanitized-write', 'fullscreen', 'window-management']);
   s.setPermissionRequestHandler((wc, permission, done) => done(isOurs(wc.getURL()) && allowed.has(permission)));
