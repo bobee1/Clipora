@@ -338,6 +338,8 @@ Generated from git: every commit that built a step.
 | 136 | checked on real Windows and Mac machines | 2026-12-24 06:26 | 953d8e2 |
 | 136 | live check results | 2026-12-24 06:33 | 36b0483 |
 | 137 | full check of steps 130 to 136 | 2026-12-24 07:38 | 5f24ba6 |
+| 137 | results | 2026-12-24 08:10 | 206efaf |
+| 138 | desktop start time | 2026-12-24 15:13 | 70140f1 |
 <!-- steps:end -->
 
 ## Commit log
@@ -599,4 +601,10 @@ Generated from git: every commit, oldest first.
 | 2026-12-24 06:26 | 953d8e2 | Step 136: checked on real Windows and Mac machines |
 | 2026-12-24 06:33 | 36b0483 | Step 136: live check results |
 | 2026-12-24 07:38 | 5f24ba6 | Step 137: full check of steps 130 to 136 |
+| 2026-12-24 07:38 | 356b508 | Register: step 137 |
+| 2026-12-24 07:45 | 755c9c9 | Desktop checks: try a start once more when the app hangs on start; together5 waits for the editor |
+| 2026-12-24 08:10 | 206efaf | Step 137: results |
+| 2026-12-24 14:03 | 2f678a9 | Desktop: startup log of each start stage; desktopstart.mjs times starts (step 138, finding the slow Windows start) |
+| 2026-12-24 14:32 | cec15e7 | Desktop: start time is a check; the checks' own start gives up after 30 s and tries again; no spell-check dictionary download at start |
+| 2026-12-24 15:13 | 70140f1 | Step 138: desktop start time |
 <!-- commits:end -->
