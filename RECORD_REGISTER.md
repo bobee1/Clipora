@@ -344,6 +344,7 @@ Generated from git: every commit that built a step.
 | 137 | full check of steps 130 to 136 | 2026-12-24 07:38 | 5f24ba6 |
 | 137 | results | 2026-12-24 08:10 | 206efaf |
 | 138 | desktop start time | 2026-12-24 15:13 | 70140f1 |
+| 139 | publish the checked desktop files once with gh | 2026-12-24 19:03 | 032ec9f |
 <!-- steps:end -->
 
 ## Commit log
@@ -611,4 +612,7 @@ Generated from git: every commit, oldest first.
 | 2026-12-24 14:03 | 2f678a9 | Desktop: startup log of each start stage; desktopstart.mjs times starts (step 138, finding the slow Windows start) |
 | 2026-12-24 14:32 | cec15e7 | Desktop: start time is a check; the checks' own start gives up after 30 s and tries again; no spell-check dictionary download at start |
 | 2026-12-24 15:13 | 70140f1 | Step 138: desktop start time |
+| 2026-12-24 15:13 | 4534aae | Register: step 138 |
+| 2026-12-24 15:14 | 36060aa | Record register: fill in step 135's older checks |
+| 2026-12-24 19:03 | 032ec9f | Step 139: publish the checked desktop files once with gh |
 <!-- commits:end -->
