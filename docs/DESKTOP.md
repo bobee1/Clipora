@@ -40,8 +40,10 @@ account's included minutes, and a Windows run counts twice its length.
 ## Publishing a new version
 
 1. Raise `version` in `desktop/package.json` (for example 0.3.0 to 0.3.1) and push it.
-2. Push the matching tag: `git tag v0.3.1 && git push origin v0.3.1`. The workflow checks the tag matches, builds
-   the installer on Windows and publishes the release.
+2. Publish it, either way:
+   - on GitHub: **Actions > Desktop app for Windows > Run workflow**, tick **Publish a release**, then **Run
+     workflow**. It builds the installer on Windows and publishes the release `v<version>`;
+   - or push the matching tag: `git tag v0.3.1 && git push origin v0.3.1` (the workflow checks the tag matches).
 3. Installed copies find it within a few hours, or straight away with Check for updates.
 
 The updater reads the repository's releases without signing in, so it works while the repository is public. If the

@@ -1,6 +1,7 @@
 # Builds the Clipora desktop app for Windows (steps 134 and 135): an installer, Clipora-Setup-<version>.exe.
 # Run by hand (Actions > Desktop app for Windows > Run workflow), it builds the installer and keeps it as the run's
-# artifact for 30 days. When a tag like v0.3.0 is pushed (the same version as desktop/package.json), it also
+# artifact for 30 days; with "Publish a release" ticked it also publishes the release, as below. When a tag like
+# v0.3.0 is pushed (the same version as desktop/package.json), it also
 # publishes a GitHub release of that version with the installer and latest.yml: installed copies of Clipora look
 # there and update themselves. Runs, artifacts and releases can be downloaded by whoever can see the repository.
 # The installer isn't code-signed, so Windows shows "Windows protected your PC" the first time; choose More info,
@@ -9,6 +10,11 @@ name: Desktop app for Windows
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish a release of this version (installed apps update to it; anyone who can see the repository can download it)'
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 
@@ -34,6 +40,7 @@ jobs:
         working-directory: desktop
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
         shell: bash
         run: |
           npm ci
@@ -41,6 +48,8 @@ jobs:
           npm run web
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME" || { echo "The tag $GITHUB_REF_NAME doesn't match desktop/package.json"; exit 1; }
+            npx electron-builder --win nsis --x64 --publish always
+          elif [[ "$PUBLISH" == "true" ]]; then
             npx electron-builder --win nsis --x64 --publish always
           else
             npx electron-builder --win nsis --x64 --publish never

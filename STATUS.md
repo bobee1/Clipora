@@ -223,8 +223,9 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   after opening and every 4 hours, downloads it quietly, then a bar offers Restart to update or Later, and Later
   installs it on the next close; Settings > App > Updates shows the state and has Check for updates; a failed
   automatic check is quiet, one asked for says why; pushing a tag v<version> builds and publishes the release with
-  latest.yml, which the app reads). Desktop version 0.3.0. The first release, v0.3.0, isn't published yet: it waits
-  on AJ's yes, since a release of a public repository can be downloaded by anyone. Next: AJ's pick for step 136.
+  latest.yml, which the app reads). Desktop version 0.3.0. The first release, v0.3.0, isn't published yet. AJ said to
+  publish it (2026-12-24 05:07), but pushing the release tag from here was refused, so AJ publishes it from GitHub:
+  Actions > Desktop app for Windows > Run workflow with Publish a release ticked. Next: AJ's pick for step 136.
 
 ## Waits on AJ
 
