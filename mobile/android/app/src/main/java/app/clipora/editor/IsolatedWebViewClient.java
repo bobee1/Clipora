@@ -11,8 +11,9 @@ import java.util.Map;
 
 /**
  * Serves the app's own files as Capacitor does, plus the two headers the website sends (apps/web/public/_headers):
- * they make the page "cross-origin isolated", which the AI tools need to run on every processor core. Only the app's
- * own address gets them.
+ * they make a page "cross-origin isolated", which the AI tools need to run on every processor core. Only the app's
+ * own address gets them. Android's WebView 113 (checked in step 140) gets the headers but doesn't isolate the page,
+ * so the AI tools run on one core there, as in browsers without isolation; a WebView that does isolate will use them.
  */
 public class IsolatedWebViewClient extends BridgeWebViewClient {
     private final Bridge bridge;

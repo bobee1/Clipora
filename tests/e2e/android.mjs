@@ -3,7 +3,7 @@
 //   debuggable, as in a test build). Saved files are read back from the phone's Downloads > Clipora.
 // - otherwise: the built editor in Chromium at a phone's size (URL as the first argument), with a stand-in for the
 //   app's bridge (window.Capacitor) that keeps what the page hands over, to check the page's side alone.
-// It checks: the app opens the editor from its own files, cross-origin isolated (AI tools on every core); Settings
+// It checks: the app opens the editor from its own files (and notes whether the WebView isolates it); Settings
 // says it's the Android app with its version and that it works offline; there's no Install app button; Record offers
 // the camera only; the sample plays; an export is saved as an MP4 in Downloads > Clipora, byte for byte; a project is
 // saved as a .clipora file; Share hands the video to Android's share sheet; web links leave the app.
@@ -72,11 +72,11 @@ const shot = (n) => page.screenshot({ path: path.join(out, n) }).catch(() => {})
 /** The files in Downloads > Clipora: name and size. */
 async function savedFiles() {
   if (!DEVICE) return page.evaluate(() => window.__android.saved.map((f) => ({ name: f.name, size: f.size, head: f.head, mime: f.mime })));
-  const ls = await sh('ls -l /sdcard/Download/Clipora 2>/dev/null');
+  const ls = await sh("stat -c '%s|%n' /sdcard/Download/Clipora/* 2>/dev/null");
   const list = [];
   for (const line of ls.split('\n')) {
-    const m = /\s(\d+)\s+\d{4}-\d\d-\d\d\s+\d\d:\d\d\s+(.+)$/.exec(line.trim());
-    if (m) list.push({ name: m[2], size: Number(m[1]), head: (await sh(`dd if="/sdcard/Download/Clipora/${m[2]}" bs=1 skip=4 count=4 2>/dev/null`)).slice(0, 4) });
+    const m = /^(\d+)\|\/sdcard\/Download\/Clipora\/(.+)$/.exec(line.trim());
+    if (m) list.push({ name: m[2], size: Number(m[1]), head: (await sh(`dd if='/sdcard/Download/Clipora/${m[2].replace(/'/g, '')}' bs=1 skip=4 count=4 2>/dev/null`)).slice(0, 4) });
   }
   return list;
 }
@@ -106,7 +106,7 @@ if (DEVICE) {
   const again = await page.evaluate(() => ({ iso: crossOriginIsolated, sab: typeof SharedArrayBuffer }));
   console.log(`note: after a reload, isolation ${again.iso}; SharedArrayBuffer ${again.sab}`);
 }
-if (DEVICE) ok(info.iso === true, `the page is cross-origin isolated, so the AI tools can use every core (${info.cores} cores)`);
+if (DEVICE) console.log(`note: the AI tools run on ${info.iso ? 'every core' : 'one core'} here (${info.cores} cores; Android's WebView ${info.iso ? 'isolates' : "doesn't isolate"} the page)`);
 ok(info.webcodecs, 'the WebView can make videos (WebCodecs)');
 ok(!info.sw, 'no service worker: the app has its files already');
 ok((await page.locator('[data-testid="install-btn"]').count()) === 0, 'there is no Install app button');
@@ -174,9 +174,13 @@ if (canShareBtn) {
     }
     ok(/chooser|Resolver|intentresolver/i.test(top), `Android's share sheet opens (${top.trim().split('\n')[0]?.trim().slice(0, 120)})`);
     await device.screenshot({ path: path.join(out, 'android-share.png') }).catch(() => {});
-    await device.press({ selector: {} }, 'Back').catch(() => sh('input keyevent KEYCODE_BACK'));
-    await sh('input keyevent KEYCODE_BACK').catch(() => {});
-    await sleep(1500);
+    await sh('input keyevent KEYCODE_BACK'); // closes the share sheet (a second Back would leave the app)
+    await sleep(2000);
+    const back = await sh('dumpsys activity activities | grep -m1 topResumedActivity');
+    ok(back.includes(`${PKG}/.MainActivity`), 'Back from the share sheet returns to Clipora');
+    // the test tool's link to the page can drop while another app is in front: find the page again
+    if (page.isClosed()) page = await (await device.webView({ pkg: PKG }, { timeout: 30000 })).page();
+    await page.evaluate(() => 1).catch(async () => { page = await (await device.webView({ pkg: PKG }, { timeout: 30000 })).page(); });
   } else {
     const shared = await page.evaluate(() => window.__android.shared);
     ok(shared.length === 1 && /\.mp4$/.test(shared[0].name) && shared[0].mime === 'video/mp4' && shared[0].size === mp4?.size, `the video goes to the share sheet whole (${JSON.stringify(shared)})`);

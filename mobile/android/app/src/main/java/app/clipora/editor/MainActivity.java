@@ -6,8 +6,8 @@ import com.getcapacitor.BridgeActivity;
 
 /**
  * Clipora for Android: the same editor as the website, served from the app's own files (offline). Capacitor runs it
- * in the system WebView; this activity adds Clipora's file plugin and the headers that let the AI tools use every
- * processor core.
+ * in the system WebView; this activity adds Clipora's file plugin and the website's isolation headers
+ * (IsolatedWebViewClient).
  */
 public class MainActivity extends BridgeActivity {
     @Override
