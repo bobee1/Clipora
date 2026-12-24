@@ -9,6 +9,19 @@ const { respond } = require('./serve.cjs');
 const { startUpdates } = require('./updates.cjs');
 
 const ROOT = path.join(__dirname, 'app');
+
+// CLIPORA_STARTUP_LOG=<file>: notes how long each stage of starting takes, in seconds since the process began, one
+// JSON line each (step 138). CLIPORA_STARTUP_QUIT=1 closes the app once the editor has loaded, for timing starts.
+const STARTUP_LOG = process.env.CLIPORA_STARTUP_LOG || '';
+function stage(name) {
+  if (!STARTUP_LOG) return;
+  try {
+    fs.appendFileSync(STARTUP_LOG, JSON.stringify({ stage: name, t: Math.round(process.uptime() * 1000) / 1000, pid: process.pid }) + '\n');
+  } catch {
+    /* a log that can't be written changes nothing */
+  }
+}
+stage('main');
 const START = 'app://clipora/';
 const TEST = process.env.CLIPORA_DESKTOP_TEST === '1';
 
@@ -19,7 +32,9 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } },
 ]);
 
-if (!app.requestSingleInstanceLock()) {
+const gotLock = app.requestSingleInstanceLock();
+stage(gotLock ? 'lock' : 'lock-taken');
+if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', (_e, argv) => {
@@ -90,6 +105,7 @@ function createWindow() {
     },
   });
   if (!TEST) win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => stage('ready-to-show'));
 
   // Only Clipora's own pages open in the window; web links open in the browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -100,6 +116,10 @@ function createWindow() {
     if (isOurs(url)) return;
     e.preventDefault();
     if (isWeb(url)) void shell.openExternal(url);
+  });
+  win.webContents.once('did-finish-load', () => {
+    stage('loaded');
+    if (process.env.CLIPORA_STARTUP_QUIT === '1') setTimeout(() => app.quit(), 300);
   });
   win.webContents.on('did-finish-load', () => {
     while (pending.length) win.webContents.send('clipora:open-file', pending.shift());
@@ -178,10 +198,12 @@ function setMenu() {
 }
 
 app.whenReady().then(() => {
+  stage('ready');
   protocol.handle('app', (req) => respond(ROOT, req));
   setPermissions();
   setMenu();
   const win = createWindow();
+  stage('window');
   startUpdates((st) => {
     for (const w of BrowserWindow.getAllWindows()) if (!w.webContents.isLoading()) w.webContents.send('clipora:update', st);
   });
