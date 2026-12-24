@@ -1,4 +1,5 @@
 import { desktop, isDesktop } from './desktop';
+import { isAndroid } from './android';
 import { installGuide, type InstallGuide } from '@clipora/core';
 import { createStore, useStore } from '../state/createStore';
 
@@ -31,7 +32,7 @@ export const installStore = createStore<InstallState>({ canPrompt: false, standa
 
 /** Inside another page (the private preview) Clipora can't be installed, so it offers nothing. */
 export const installOffered = (): boolean => {
-  if (isDesktop()) return false; // the desktop app is installed already
+  if (isDesktop() || isAndroid()) return false; // the desktop and Android apps are installed already
   try {
     return window.top === window && location.protocol !== 'file:';
   } catch {

@@ -1,6 +1,7 @@
 import { checkForUpdates, installUpdate, RELEASES_URL, updateLater, updateLine, useUpdates } from '../state/updates';
 import { desktop, desktopName } from '../platform/desktop';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { androidInfo, isAndroid, ANDROID_FOLDER, type AndroidInfo } from '../platform/android';
 import { closeInstallSteps, currentGuide, installApp, installOffered, useInstall } from '../platform/install';
 import { toast } from '../state/editor';
 import { IconClose, IconInstall } from './icons';
@@ -26,6 +27,7 @@ export function AppSection() {
   const s = useInstall();
   const g = currentGuide(s);
   const d = desktop();
+  if (isAndroid()) return <AndroidAppSection />;
   if (d)
     return (
       <section className="pref-section" aria-label="App">
@@ -66,6 +68,39 @@ export function AppSection() {
             <IconInstall size={14} /> Install
           </button>
         )}
+      </div>
+    </section>
+  );
+}
+
+/** Settings > App in the Android app (step 140): its version, and where new versions come from. */
+function AndroidAppSection() {
+  const [i, setI] = useState<AndroidInfo | null>(null);
+  useEffect(() => {
+    void androidInfo().then(setI);
+  }, []);
+  return (
+    <section className="pref-section" aria-label="App">
+      <h4>App</h4>
+      <div className="pref-row">
+        <span className="pref-text">
+          <span className="pref-label">Clipora for Android</span>
+          <span className="pref-hint" data-testid="install-state">
+            You're using the Android app{i?.version ? `, version ${i.version}` : ''}. It opens from your home screen, works offline, and saves to{' '}
+            {ANDROID_FOLDER}.
+          </span>
+        </span>
+      </div>
+      <div className="pref-row">
+        <span className="pref-text">
+          <span className="pref-label">Updates</span>
+          <span className="pref-hint" data-testid="update-line">
+            New versions of the Android app will be on Clipora's Releases page.
+          </span>
+        </span>
+        <button className="btn" onClick={() => window.open(RELEASES_URL, '_blank', 'noopener')}>
+          Open Releases
+        </button>
       </div>
     </section>
   );

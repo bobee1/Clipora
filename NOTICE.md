@@ -205,3 +205,15 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - Used for: the desktop app finding and installing new versions
 - Copyright Loopline Systems and electron-builder contributors
 - Licence: MIT License, https://github.com/electron-userland/electron-builder/blob/master/LICENSE
+
+## Android app (mobile/, since step 140)
+
+- Package: `@capacitor/android`, `@capacitor/core` and `@capacitor/cli` (Capacitor 8)
+- Used for: the Android app's shell, which runs the editor in Android's system WebView from the app's own files
+- Copyright Drifty Co. (Ionic) and Capacitor contributors
+- Licence: MIT License, https://github.com/ionic-team/capacitor/blob/main/LICENSE
+
+- Packages: AndroidX (`appcompat`, `core`, `core-splashscreen`, `activity`, `fragment`, `coordinatorlayout`, `webkit`) and Apache Cordova Android (`org.apache.cordova:framework`), which Capacitor builds with
+- Used for: the Android app's window, start screen, file sharing and WebView settings
+- Copyright The Android Open Source Project; The Apache Software Foundation
+- Licence: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0

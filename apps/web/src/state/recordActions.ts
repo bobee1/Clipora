@@ -1,3 +1,4 @@
+import { isAndroid } from '../platform/android';
 import { bubbleRect, containRect, coverRect, recordingName, recordSize, type BubbleCorner, type RecordSource } from '@clipora/core';
 import { startLiveEncoder, type LiveEncoder } from '../export/encode';
 import { SAMPLE_RATE } from '../media/library';
@@ -250,8 +251,9 @@ export async function startRecording(): Promise<void> {
       toast(msg, 5000);
     }
   };
-  const wantScreen = s0.source !== 'camera';
-  const wantCam = s0.source !== 'screen';
+  const src = isAndroid() ? 'camera' : s0.source; // the Android app can't record the screen
+  const wantScreen = src !== 'camera';
+  const wantCam = src !== 'screen';
   let screenStream: MediaStream | null = null;
   if (wantScreen) {
     if (!md.getDisplayMedia) return fail('This browser can’t record the screen. Try Camera instead.');

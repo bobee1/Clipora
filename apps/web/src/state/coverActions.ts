@@ -6,7 +6,7 @@ import { importFiles } from './actions';
 import { renderCover } from '../export/cover';
 import { exportSize } from '../export/encode';
 import { editor } from './editor';
-import { saveFile } from '../platform/downloads';
+import { saveFile, savedWhere } from '../platform/downloads';
 
 export const coverUi = createStore<{ open: boolean }>({ open: false });
 export const useCoverUi = <T,>(sel: (s: { open: boolean }) => T) => useStore(coverUi, sel);
@@ -39,7 +39,7 @@ export async function saveCoverPicture(): Promise<void> {
   try {
     const blob = await renderCover(p, w, h);
     const r = await saveFile(`${p.name || 'Clipora'} cover.jpg`, blob);
-    if (r === 'saved' || r === 'downloaded') toast('Saved the cover picture.');
+    if (r === 'saved' || r === 'downloaded') toast(`Saved the cover picture${savedWhere()}.`);
   } catch (e) {
     toast('Could not save the cover: ' + (e as Error).message, 5000);
   }

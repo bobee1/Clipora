@@ -38,7 +38,7 @@ import {
   type EncodeResult,
   type VideoCodecId,
 } from '../export/encode';
-import { saveFile } from '../platform/downloads';
+import { saveFile, savedWhere } from '../platform/downloads';
 import { canShareFiles, shareableFile, shareFiles } from '../platform/share';
 import { currentLayout } from '../state/screen';
 import { CAPTION_FORMATS, captionBlob, captionFileName, type CaptionFormat } from '../state/captionExport';
@@ -361,7 +361,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     const r = await saveFile(f.filename, f.blob);
     setSaveNote(
       r === 'saved' || r === 'downloaded'
-        ? `Saved ${f.filename}.`
+        ? `Saved ${f.filename}${savedWhere()}.`
         : r === 'declined'
           ? 'Saving was cancelled.'
           : r === 'busy'
@@ -376,7 +376,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
       if (!(await saveOne(f))) return;
       n++;
     }
-    if (n > 1) setSaveNote(`Saved ${n} files.`);
+    if (n > 1) setSaveNote(`Saved ${n} files${savedWhere()}.`);
   };
 
   // Step 132: the share sheet, for sending the files to other apps.

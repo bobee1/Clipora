@@ -93,4 +93,5 @@ export * from './screenlayout';
 export * from './install';
 export * from './textfit';
 export * from './share';
+export * from './android';
 export * from './modelsource';

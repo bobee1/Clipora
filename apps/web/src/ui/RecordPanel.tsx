@@ -31,14 +31,17 @@ import {
   usePrompter,
 } from '../state/promptActions';
 import { cancelRecording, liveCanvas, recorder, setRecordSettings, startRecording, stopRecording, useRecorder } from '../state/recordActions';
+import { isAndroid } from '../platform/android';
 import { PlainSlider } from './controls';
 import { Switch } from './MotionPanel';
 
-const SOURCES: { id: RecordSource; label: string; hint: string }[] = [
+const ALL_SOURCES: { id: RecordSource; label: string; hint: string }[] = [
   { id: 'screen', label: 'Screen', hint: 'A screen, a window or a browser tab' },
   { id: 'camera', label: 'Camera', hint: 'Your camera, full frame' },
   { id: 'both', label: 'Screen and camera', hint: 'Your screen with your camera in a round bubble' },
 ];
+// Android's WebView can't record the screen, so the Android app records the camera only (step 140)
+const SOURCES = ALL_SOURCES.filter((s) => !isAndroid() || s.id === 'camera');
 const CORNERS: { id: BubbleCorner; label: string }[] = [
   { id: 'br', label: 'Bottom right' },
   { id: 'bl', label: 'Bottom left' },
@@ -49,6 +52,7 @@ const CORNERS: { id: BubbleCorner; label: string }[] = [
 /** The Record section of the Media panel. */
 export function RecordPanel() {
   const source = useRecorder((s) => s.source);
+  const shown = isAndroid() ? 'camera' : source;
   const mic = useRecorder((s) => s.mic);
   const corner = useRecorder((s) => s.corner);
   const phase = useRecorder((s) => s.phase);
@@ -61,8 +65,8 @@ export function RecordPanel() {
           <button
             key={s.id}
             role="radio"
-            aria-checked={source === s.id}
-            className={'rec-source' + (source === s.id ? ' on' : '')}
+            aria-checked={shown === s.id}
+            className={'rec-source' + (shown === s.id ? ' on' : '')}
             title={s.hint}
             onClick={() => setRecordSettings({ source: s.id })}
           >
@@ -71,10 +75,10 @@ export function RecordPanel() {
         ))}
       </div>
       <p className="muted" style={{ fontSize: 12, margin: '6px 0 8px' }}>
-        {SOURCES.find((s) => s.id === source)!.hint}.
+        {(SOURCES.find((s) => s.id === shown) ?? SOURCES[0]!).hint}.
       </p>
       <div className="field switch-field"><span>Microphone</span><Switch on={mic} label="Microphone" onClick={() => setRecordSettings({ mic: !mic })} /></div>
-      {source === 'both' && (
+      {shown === 'both' && (
         <label className="field">
           <span>Camera bubble</span>
           <select aria-label="Camera bubble corner" value={corner} onChange={(e) => setRecordSettings({ corner: e.target.value as BubbleCorner })}>

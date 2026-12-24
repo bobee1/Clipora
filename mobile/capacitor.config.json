@@ -1,0 +1,18 @@
+{
+  "appId": "app.clipora.editor",
+  "appName": "Clipora",
+  "webDir": "www",
+  "android": {
+    "minWebViewVersion": 110,
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "loggingBehavior": "none",
+  "backgroundColor": "#101014",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DARK"
+    }
+  }
+}

@@ -22,7 +22,7 @@ import * as db from '../storage/db';
 import { app, openProject, saveNow } from './actions';
 import { editor, toast } from './editor';
 import { addFontRecords } from './fontActions';
-import { saveFile } from '../platform/downloads';
+import { saveFile, savedWhere } from '../platform/downloads';
 
 /** Builds the .clipora file for a saved project. */
 export async function packProject(projectId: string, onProgress?: (f: number) => void): Promise<{ name: string; blob: Blob }> {
@@ -81,7 +81,7 @@ export async function saveProjectFile(projectId = editor.get().project.id): Prom
     const { name, blob } = await packProject(projectId, (f) => app.set({ busy: `Packing the project file (${Math.round(f * 100)}%)` }));
     app.set({ busy: null });
     const r = await saveFile(name, blob);
-    if (r === 'saved' || r === 'downloaded') toast(`Saved ${name} (${sizeText(blob.size)}). Open it in Clipora on any computer.`, 5000);
+    if (r === 'saved' || r === 'downloaded') toast(`Saved ${name} (${sizeText(blob.size)})${savedWhere()}. Open it in Clipora on any computer or phone.`, 5000);
     else if (r === 'declined') toast('Saving was cancelled.');
     else toast('This page couldn’t save the file just now. Try again in a moment.', 5000);
   } catch (e) {

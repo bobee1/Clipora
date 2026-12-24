@@ -3,7 +3,7 @@
  * set in the Captions tab. Names files the way video sites expect, with the language before the ending (video.en.srt).
  */
 import { captionCues, captionSets, captionsSrt, captionsText, captionsVtt, type CaptionPick, type Project } from '@clipora/core';
-import { saveFile } from '../platform/downloads';
+import { saveFile, savedWhere } from '../platform/downloads';
 import { editor, toast } from './editor';
 
 export type CaptionFormat = 'srt' | 'vtt' | 'txt';
@@ -45,7 +45,7 @@ export async function downloadCaptions(group: string, format: CaptionFormat, bot
   }
   const filename = captionFileName(p, safeFileBase(p.name), pick, format);
   const r = await saveFile(filename, captionBlob(p, pick, format));
-  if (r === 'saved' || r === 'downloaded') toast(`Saved ${n} ${n === 1 ? 'caption' : 'captions'} as ${filename}`);
+  if (r === 'saved' || r === 'downloaded') toast(`Saved ${n} ${n === 1 ? 'caption' : 'captions'} as ${filename}${savedWhere()}`);
   else if (r === 'busy') toast('Too many saves at once. Try again in a moment.');
   else if (r === 'unavailable') toast("Saving files isn't available here right now.");
   return filename;
