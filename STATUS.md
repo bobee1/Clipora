@@ -244,7 +244,10 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   licences page lacked the desktop apps' notices added in step 135, so it was rebuilt from NOTICE.md. New
   together5.mjs checks the features of 130 to 136 together on a phone: the new-16:9 shortcut, captions fitted when
   the project goes 9:16, 3D zoom's real depth model from the person's own storage (stood in), Share video from the
-  export, and Settings fitting the phone. RESULTS_137). Next: AJ's pick for step 138. Next: AJ's pick for step 136.
+  export, and Settings fitting the phone. After the fix on the live site: legal 26 of 26 and together5 15 of 15 (the real
+  depth model ran from stand-in storage in 7.1 s). Desktop checks on GitHub's machines (run 51538899090): 30 of 30
+  on Windows and 30 of 30 on a Mac; on Windows the app took over 90 seconds to start 3 times out of 7 and started
+  on the next try, so the checks now try a start twice; not seen on the Mac or on a real PC yet). Next: AJ's pick for step 138. Next: AJ's pick for step 136.
 
 ## Waits on AJ
 
@@ -267,6 +270,8 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 ## Known limits
 
+- Desktop app start on Windows (step 137): on GitHub's Windows test machine the app sometimes took over 90 seconds to
+  start (3 of 7 starts); the cause isn't known, and a real PC hasn't been tried yet.
 - Mac app (step 136): ad-hoc signed only, so macOS warns the first time and Mac copies don't update themselves;
   Apple signing and notarising need a paid Apple Developer account (AJ's choice).
 - Desktop updates (step 135): the update steps were checked with GitHub stood in; the real download and install run
