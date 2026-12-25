@@ -253,25 +253,66 @@ function audioFeeder(aenc: AudioEncoder | null, audio: AudioBuffer | null) {
   };
 }
 
-/** Renders frames one by one and encodes them to a video file (MP4 unless asked for WebM) with WebCodecs. */
+/** How long the video encoder may go without giving anything back before Clipora stops waiting for it. */
+const STALL_MS = 20000;
+
+/** Codecs whose encoder stalled in this session: with no codec asked for, they are skipped from then on. */
+const stalledCodecs = new Set<VideoCodecId>();
+
+/** The video encoder took frames and then gave nothing back (seen in iOS's web view with H.264, step 142). */
+export class EncoderStalled extends Error {
+  constructor(label: string) {
+    super(`The ${label} encoder stopped responding. Try another codec.`);
+  }
+}
+
+/**
+ * Renders frames one by one and encodes them to a video file (MP4 unless asked for WebM) with WebCodecs. With no
+ * codec asked for, it takes the first that works here (H.264, then VP9, then AV1), and moves on to the next if an
+ * encoder that says it can stops responding.
+ */
 export async function encodeVideo(job: EncodeJob): Promise<EncodeResult> {
+  const { width, height, fps } = job;
+  const br = job.bitrate ?? recommendedBitrate(width, height, fps);
+  const ids: VideoCodecId[] = job.codec ? [job.codec] : ['h264', 'vp9', 'av1'];
+  let stalled: Error | null = null;
+  for (const id of ids) {
+    if (!job.codec && stalledCodecs.has(id)) continue;
+    const vc = await pickVideoCodec(id, width, height, fps, br);
+    if (!vc) continue;
+    try {
+      return await encodeWith(vc, job);
+    } catch (e) {
+      if (e instanceof EncoderStalled) stalledCodecs.add(id);
+      if (!(e instanceof EncoderStalled) || job.codec) throw e;
+      console.warn(`${e.message} Trying the next codec.`);
+      stalled = e;
+    }
+  }
+  if (stalled) throw stalled;
+  throw new Error(
+    job.codec
+      ? `This browser can't make ${VIDEO_CODECS.find((c) => c.id === job.codec)!.label} video at ${width}×${height}. Pick another codec or size.`
+      : 'This browser cannot encode video. Use a recent Chrome or Edge.',
+  );
+}
+
+async function encodeWith(vc: VideoChoice, job: EncodeJob): Promise<EncodeResult> {
   const { width, height, fps, frameCount } = job;
   const container = job.container ?? 'mp4';
-  const br = job.bitrate ?? recommendedBitrate(width, height, fps);
-  const vc = job.codec ? await pickVideoCodec(job.codec, width, height, fps, br) : await pickVideo(width, height, fps, job.bitrate);
-  if (!vc)
-    throw new Error(
-      job.codec
-        ? `This browser can't make ${VIDEO_CODECS.find((c) => c.id === job.codec)!.label} video at ${width}×${height}. Pick another codec or size.`
-        : 'This browser cannot encode video. Use a recent Chrome or Edge.',
-    );
   const ac = job.audio ? await pickAudio(container) : null;
   // A MOV without AAC takes the sound as plain samples, which QuickTime and editors read everywhere.
   const pcm = container === 'mov' && job.audio && !ac ? job.audio : null;
   const { muxer, buffer } = await makeMuxer(container, { mux: vc.mux, width, height, fps }, ac, pcm);
   let failure: Error | null = null;
+  let heard = performance.now();
+  let pieces = 0;
   const venc = new VideoEncoder({
-    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    output: (chunk, meta) => {
+      heard = performance.now();
+      pieces++;
+      muxer.addVideoChunk(chunk, meta);
+    },
     error: (e) => (failure = e as Error),
   });
   venc.configure(vc.config);
@@ -305,14 +346,28 @@ export async function encodeVideo(job: EncodeJob): Promise<EncodeResult> {
       venc.encode(frame, { keyFrame: i % keyEvery === 0 });
       frame.close();
       feed.until((i + 1) / fps);
-      while (venc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 2));
+      while (venc.encodeQueueSize > 6) {
+        await new Promise((r) => setTimeout(r, 2));
+        if (failure) throw failure;
+        if (performance.now() - heard > STALL_MS) throw new EncoderStalled(vc.label);
+      }
       if (i % 3 === 0) {
         job.onProgress?.((i + 1) / frameCount);
         await new Promise((r) => setTimeout(r, 0));
       }
     }
     feed.until(feed.total / SAMPLE_RATE);
-    await venc.flush();
+    heard = performance.now();
+    let timer = 0;
+    const flushed = await Promise.race([
+      venc.flush().then(() => true),
+      // a flush that hears nothing back for as long as a stall allows has stalled too
+      new Promise<boolean>((r) => {
+        const look = () => (performance.now() - heard > STALL_MS ? r(false) : (timer = setTimeout(look, 500) as unknown as number));
+        look();
+      }),
+    ]).finally(() => clearTimeout(timer));
+    if (!flushed || (pieces === 0 && frameCount > 0)) throw new EncoderStalled(vc.label);
     if (aenc) await aenc.flush();
     if (failure) throw failure;
     close();

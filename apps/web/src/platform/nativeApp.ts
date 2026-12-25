@@ -52,11 +52,15 @@ let known: NativeInfo | null = null;
 export function nativeInfo(): Promise<NativeInfo | null> {
   const b = bridge();
   if (!b) return Promise.resolve(null);
-  info ??= b.cap.nativePromise<NativeInfo>('ClipFiles', 'info').then(
+  // an early ask can come before the app's plugin answers: a failure isn't kept, so the next ask tries again
+  const p = (info ??= b.cap.nativePromise<NativeInfo>('ClipFiles', 'info').then(
     (i) => (known = i),
-    () => null,
-  );
-  return info;
+    () => {
+      info = null;
+      return null;
+    },
+  ));
+  return p;
 }
 
 /** What the phone apps call the device: "iPhone", "iPad" or "phone". */

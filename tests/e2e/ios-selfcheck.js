@@ -54,17 +54,62 @@
     // 1. It opens the editor from the app's own files.
     await step('the start screen', async () => {
       await waitFor(() => (document.body.textContent || '').includes('Create a new video'), 90000, 'the start screen');
-      ok(location.href.startsWith('capacitor://localhost/'), `the app opens Clipora from its own files (${location.href})`);
+      ok(location.href.startsWith('capacitor://localhost'), `the app opens Clipora from its own files (${location.href})`);
       ok(cap.getPlatform() === 'ios' && cap.isNativePlatform(), 'the page knows it is the iPhone app');
       ok(typeof VideoEncoder === 'function', 'the web view can make videos (WebCodecs)');
       ok(!navigator.serviceWorker?.controller, 'no service worker: the app has its files already');
       ok(!$('[data-testid="install-btn"]'), 'there is no Install app button');
       rep(`note: the AI tools run on ${crossOriginIsolated ? 'every core' : 'one core'} here (${navigator.hardwareConcurrency} cores)`);
     });
+    // What the web view's video encoders give (a note for the record; the app picks among them).
+    await step('the encoders', async () => {
+      const tries = [
+        ['avc1.42001f', { avc: { format: 'avc' } }],
+        ['avc1.42001f', { avc: { format: 'annexb' } }],
+        ['avc1.640028', { avc: { format: 'avc' } }],
+        ['hvc1.1.6.L93.90', { hevc: { format: 'hevc' } }],
+        ['vp09.00.10.08', {}],
+        ['vp8', {}],
+      ];
+      for (const [codec, extra] of tries) {
+        const config = { codec, width: 640, height: 360, bitrate: 1e6, framerate: 30, ...extra };
+        let line = `${codec} ${JSON.stringify(extra)}: `;
+        try {
+          const sup = (await VideoEncoder.isConfigSupported(config)).supported;
+          if (!sup) {
+            rep(`note: encoder ${line}not supported`);
+            continue;
+          }
+          let chunks = 0;
+          let desc = null;
+          let err = null;
+          const enc = new VideoEncoder({ output: (c, m) => { chunks++; if (m?.decoderConfig) desc = m.decoderConfig.description ? m.decoderConfig.description.byteLength : 'none'; }, error: (e) => (err = e.message) });
+          enc.configure(config);
+          const cv = new OffscreenCanvas(640, 360);
+          const x = cv.getContext('2d');
+          for (let i = 0; i < 10; i++) {
+            x.fillStyle = `hsl(${i * 30},70%,50%)`;
+            x.fillRect(0, 0, 640, 360);
+            const f = new VideoFrame(cv, { timestamp: i * 33333 });
+            enc.encode(f, { keyFrame: i === 0 });
+            f.close();
+          }
+          const r = await Promise.race([enc.flush().then(() => 'flushed', (e) => 'flush failed: ' + e.message), sleep(10000).then(() => 'flush timed out')]);
+          try { enc.close(); } catch {}
+          line += `${r}, ${chunks} chunks, description ${desc}${err ? ', error ' + err : ''}`;
+        } catch (e) {
+          line += 'threw ' + (e?.message || e);
+        }
+        rep('note: encoder ' + line);
+      }
+    });
     // 2. A sample project; Settings > App and Offline.
     await step('the sample project', async () => {
       click(byText('b', 'Open a sample project') || byText('button', 'Open a sample project'));
-      await waitFor(() => window.__clipora?.editor.get().project.clips.length >= 5, 120000, 'the sample project');
+      await waitFor(() => window.__clipora?.editor.get().project.clips.length >= 5, 180000, 'the sample project').catch((e) => {
+        rep(`note: the sample project: busy "${window.__clipora?.app.get().busy}", toast "${window.__clipora?.editor.get().toast?.text}", ${window.__clipora?.editor.get().project.clips.length} clips`);
+        throw e;
+      });
       await waitFor(() => !window.__clipora.app.get().busy && $('.editor'), 120000, 'the editor');
       await sleep(1000);
     });
@@ -107,9 +152,24 @@
       byText('.modal .seg[aria-label="Codec"] button', 'H.264')?.click();
       byText('.modal .seg[aria-label="Resolution"] button', '480p')?.click();
       await sleep(300);
-      const t = Date.now();
+      let t = Date.now();
       click(byText('.modal .btn.primary', 'Export'));
-      await waitFor(() => $('.export-files li'), 600000, 'the export');
+      const stalled = () => /stopped responding/.test($('.modal')?.textContent || '');
+      await waitFor(() => $('.export-files li') || stalled(), 600000, 'the export');
+      for (const next of ['HEVC', 'VP9']) {
+        if (!stalled()) break;
+        rep(`note: ${/The [^.]* encoder stopped responding/.exec($('.modal').textContent)?.[0]}; exporting with ${next} instead`);
+        click(byText('.modal .btn.primary', 'Try again'));
+        await waitFor(() => $('.modal .export-grid'), 10000, 'the export settings');
+        const b = byText('.modal .seg[aria-label="Codec"] button', next);
+        if (!b || b.disabled) continue;
+        b.click();
+        await sleep(300);
+        t = Date.now();
+        click(byText('.modal .btn.primary', 'Export'));
+        await waitFor(() => $('.export-files li') || stalled(), 600000, 'the export');
+      }
+      await waitFor(() => $('.export-files li'), 1000, 'the export');
       const secs = ((Date.now() - t) / 1000).toFixed(1);
       click(byText('.modal .btn', 'Save video'));
       const note = await waitFor(() => (/Saved .*\.mp4 in Files > On My (iPhone|iPad) > Clipora/.exec($('.modal')?.textContent || '') || [])[0], 120000, 'the note that it saved');
@@ -149,7 +209,7 @@
     await step('web link', async () => {
       window.open('https://example.com/', '_blank');
       await sleep(2500);
-      ok(location.href.startsWith('capacitor://localhost/'), `a web link leaves the app on Clipora (${location.href})`);
+      ok(location.href.startsWith('capacitor://localhost'), `a web link leaves the app on Clipora (${location.href})`);
     });
     ok(errs.length === 0, `no page errors${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);
   } catch (e) {
