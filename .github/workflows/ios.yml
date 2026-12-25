@@ -20,7 +20,8 @@ permissions:
 
 jobs:
   ios:
-    runs-on: macos-latest
+    # an Intel Mac: GitHub's Apple-chip Macs were too busy to take the job on 2026-12-25 (cancelled three times)
+    runs-on: macos-15-intel
     timeout-minutes: 75
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
