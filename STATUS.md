@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-24 (step 140, Android app). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-25 (step 141, Android release key). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -280,7 +280,15 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   Downloads renamed a .clipora to .clipora.zip until the app named its type from the file's name. The APK
   (Clipora-0.5.0-android-test.apk, 46.6 MB) is that run's artifact until 2027-01-23. It's a test build signed with
   a fresh key each time, so a newer one installs only after removing the old one. See docs/ANDROID.md.
-  Next: AJ's pick for step 141.
+- Step 141, Android release key: done on Clipora's side; the key itself waits on AJ. The Android app workflow now
+  also makes a release build signed with the key in the repository's secrets (ANDROID_KEYSTORE_BASE64 and
+  ANDROID_KEYSTORE_PASSWORD), kept as the Clipora-android artifact, beside the test build (now Clipora-android-test).
+  Until the secrets exist it signs with a key made for that run's check only and keeps nothing. On the emulator
+  (run 51720245795) 24 of 24 pass: the 18 app checks on the test build, then the release build installs and opens, isn't
+  debuggable, a newer build with the same key installs over it (version code 500 to 501) and opens, and a build with
+  another key is refused (signatures don't match). Settings > App now says whether it's a test or a release build and
+  how updating works. docs/ANDROID.md has AJ's steps to make the key on Windows (keytool) and add the two secrets.
+  Next: AJ makes the key and runs the workflow; then AJ's pick for step 142.
 
 ## Waits on AJ
 
@@ -299,9 +307,9 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   Clipora-Setup-0.2.0.exe, 122 MB zipped, kept until 2027-01-23). The repository is public, so anyone on GitHub can
   download it. AJ tries it on a Windows PC. Code signing (paid certificate) would remove the
   SmartScreen warning; AJ's choice.
-- **Android release key:** the Android app is a test build signed with a fresh key per build. A fixed release key,
-  kept as a GitHub secret, would let new versions install over old ones (and is needed for the Play Store, which
-  also needs AJ's Google Play developer account, a one-time fee). Adding a secret to the repository is AJ's yes.
+- **Android release key (step 141):** AJ makes the key with keytool and adds the secrets ANDROID_KEYSTORE_BASE64 and
+  ANDROID_KEYSTORE_PASSWORD (steps in docs/ANDROID.md), then keeps the key file and password safe for good. The
+  Play Store would also need AJ's Google Play developer account (a one-time fee).
 - **A domain:** optional, AJ's to buy if wanted; the free `*.pages.dev` address works without one.
 
 ## Known limits
