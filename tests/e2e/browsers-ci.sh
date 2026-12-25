@@ -13,7 +13,8 @@ for b in "${files[@]}"; do
   i=$((i + 1))
   (( (i - 1) % SHARDS == SHARD - 1 )) || continue
   echo "::group::$b"
-  out="$(perl -e "alarm 900; exec @ARGV" node "tests/e2e/$b.mjs" "$URL" 2>&1)"; code=$?
+  f="tests/e2e/$b.mjs"; [[ "$b" == */* ]] && f="$b"
+  out="$(perl -e "alarm 900; exec @ARGV" node "$f" "$URL" 2>&1)"; code=$?
   echo "$out"
   echo "::endgroup::"
   p=$(grep -c '^PASS' <<<"$out" || true); f=$(grep -c '^FAIL' <<<"$out" || true)
