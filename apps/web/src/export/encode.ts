@@ -13,6 +13,8 @@ export interface VideoChoice {
   config: VideoEncoderConfig;
   mux: 'avc' | 'hevc' | 'vp9' | 'av1';
   label: string;
+  /** H.264 in its raw (Annex B) form, which an MP4 holds only after rewriting (see encodeVideo). */
+  annexb?: boolean;
 }
 export interface AudioChoice {
   config: AudioEncoderConfig;
@@ -154,8 +156,12 @@ async function makeMuxer(
   audio: AudioChoice | null,
   /** MOV only: sound written as plain 16-bit samples, for a browser that can't make AAC. */
   pcm?: AudioBuffer | null,
+  /** The video is raw H.264 (Annex B). */
+  annexb = false,
 ): Promise<{ muxer: AnyMuxer; buffer: () => ArrayBuffer }> {
-  if (container === 'mov') return movMuxer(video, audio, pcm ?? null);
+  if (container === 'mov') return bunnyMuxer('mov', video, audio, pcm ?? null);
+  // raw H.264 is rewritten into the MP4's own form by Mediabunny, which mp4-muxer doesn't do
+  if (container === 'mp4' && annexb) return bunnyMuxer('mp4', video, audio, null);
   if (container === 'webm') {
     const { ArrayBufferTarget: WebmTarget, Muxer: WebmMuxer } = await import('webm-muxer');
     const target = new WebmTarget();
@@ -180,17 +186,20 @@ async function makeMuxer(
 }
 
 /**
- * A QuickTime (.mov) file, written with Mediabunny: the encoded video and AAC sound as they come, or the sound as
- * plain 16-bit samples added at the end. Mediabunny's calls are async, so packets are queued in order.
+ * A QuickTime (.mov) file, or an MP4 of raw H.264, written with Mediabunny: the encoded video and AAC sound as they
+ * come, or the sound as plain 16-bit samples added at the end. Mediabunny's calls are async, so packets are queued
+ * in order.
  */
-async function movMuxer(
+async function bunnyMuxer(
+  kind: 'mov' | 'mp4',
   video: { mux: VideoChoice['mux']; width: number; height: number; fps: number } | null,
   audio: AudioChoice | null,
   pcm: AudioBuffer | null,
 ): Promise<{ muxer: AnyMuxer; buffer: () => ArrayBuffer }> {
   const mb = await import('mediabunny');
   const target = new mb.BufferTarget();
-  const output = new mb.Output({ format: new mb.MovOutputFormat({ fastStart: 'in-memory' }), target });
+  const format = kind === 'mov' ? new mb.MovOutputFormat({ fastStart: 'in-memory' }) : new mb.Mp4OutputFormat({ fastStart: 'in-memory' });
+  const output = new mb.Output({ format, target });
   const vsrc = video ? new mb.EncodedVideoPacketSource(video.mux) : null;
   if (vsrc) output.addVideoTrack(vsrc, { frameRate: video!.fps });
   const asrc = audio ? new mb.EncodedAudioPacketSource(audio.mux) : null;
@@ -257,7 +266,7 @@ function audioFeeder(aenc: AudioEncoder | null, audio: AudioBuffer | null) {
 const STALL_MS = 20000;
 
 /** Codecs whose encoder stalled in this session: with no codec asked for, they are skipped from then on. */
-const stalledCodecs = new Set<VideoCodecId>();
+const stalledCodecs = new Set<string>();
 
 /** The video encoder took frames and then gave nothing back (seen in iOS's web view with H.264, step 142). */
 export class EncoderStalled extends Error {
@@ -277,17 +286,28 @@ export async function encodeVideo(job: EncodeJob): Promise<EncodeResult> {
   const ids: VideoCodecId[] = job.codec ? [job.codec] : ['h264', 'vp9', 'av1'];
   let stalled: Error | null = null;
   for (const id of ids) {
-    if (!job.codec && stalledCodecs.has(id)) continue;
-    const vc = await pickVideoCodec(id, width, height, fps, br);
-    if (!vc) continue;
-    try {
-      return await encodeWith(vc, job);
-    } catch (e) {
-      if (e instanceof EncoderStalled) stalledCodecs.add(id);
-      if (!(e instanceof EncoderStalled) || job.codec) throw e;
-      console.warn(`${e.message} Trying the next codec.`);
-      stalled = e;
+    const first = await pickVideoCodec(id, width, height, fps, br);
+    if (!first) continue;
+    // H.264 can also come raw (Annex B): iOS's web view gives that when it stalls on the usual form (step 142)
+    const forms = id === 'h264' ? [first, await annexbForm(first)] : [first];
+    for (let k = 0; k < forms.length; k++) {
+      const vc = forms[k];
+      if (!vc) continue;
+      const key = id + (vc.annexb ? '-annexb' : '');
+      if (stalledCodecs.has(key)) {
+        stalled ??= new EncoderStalled(vc.label); // stalled before in this session
+        continue;
+      }
+      try {
+        return await encodeWith(vc, job);
+      } catch (e) {
+        if (!(e instanceof EncoderStalled)) throw e;
+        stalledCodecs.add(key);
+        console.warn(`${e.message} Trying ${forms.slice(k + 1).some(Boolean) ? 'its raw form' : 'the next codec'}.`);
+        stalled = e;
+      }
     }
+    if (job.codec && stalled) throw stalled;
   }
   if (stalled) throw stalled;
   throw new Error(
@@ -297,13 +317,23 @@ export async function encodeVideo(job: EncodeJob): Promise<EncodeResult> {
   );
 }
 
+/** The same H.264 choice in its raw form, if the browser makes that. */
+async function annexbForm(vc: VideoChoice): Promise<VideoChoice | null> {
+  const config = { ...vc.config, avc: { format: 'annexb' } } as VideoEncoderConfig;
+  try {
+    return (await VideoEncoder.isConfigSupported(config)).supported ? { ...vc, config, annexb: true } : null;
+  } catch {
+    return null;
+  }
+}
+
 async function encodeWith(vc: VideoChoice, job: EncodeJob): Promise<EncodeResult> {
   const { width, height, fps, frameCount } = job;
   const container = job.container ?? 'mp4';
   const ac = job.audio ? await pickAudio(container) : null;
   // A MOV without AAC takes the sound as plain samples, which QuickTime and editors read everywhere.
   const pcm = container === 'mov' && job.audio && !ac ? job.audio : null;
-  const { muxer, buffer } = await makeMuxer(container, { mux: vc.mux, width, height, fps }, ac, pcm);
+  const { muxer, buffer } = await makeMuxer(container, { mux: vc.mux, width, height, fps }, ac, pcm, !!vc.annexb);
   let failure: Error | null = null;
   let heard = performance.now();
   let pieces = 0;

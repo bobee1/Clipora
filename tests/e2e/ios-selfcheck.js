@@ -156,9 +156,9 @@
       click(byText('.modal .btn.primary', 'Export'));
       const stalled = () => /stopped responding/.test($('.modal')?.textContent || '');
       await waitFor(() => $('.export-files li') || stalled(), 600000, 'the export');
-      for (const next of ['HEVC', 'VP9']) {
+      for (const next of ['VP9', 'HEVC']) {
         if (!stalled()) break;
-        rep(`note: ${/The [^.]* encoder stopped responding/.exec($('.modal').textContent)?.[0]}; exporting with ${next} instead`);
+        rep(`note: ${/The .*? encoder stopped responding/.exec($('.modal').textContent)?.[0]}; exporting with ${next} instead`);
         click(byText('.modal .btn.primary', 'Try again'));
         await waitFor(() => $('.modal .export-grid'), 10000, 'the export settings');
         const b = byText('.modal .seg[aria-label="Codec"] button', next);
