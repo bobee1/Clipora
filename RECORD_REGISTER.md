@@ -357,6 +357,7 @@ Generated from git: every commit that built a step.
 | 139 | publish the checked desktop files once with gh | 2026-12-24 19:03 | 032ec9f |
 | 140 | Android app | 2026-12-24 20:19 | 06296a7 |
 | 141 | Android release key | 2026-12-25 03:38 | 3294310 |
+| 142 | iPhone app | 2026-12-25 08:28 | b3f8f14 |
 <!-- steps:end -->
 
 ## Commit log
@@ -642,4 +643,13 @@ Generated from git: every commit, oldest first.
 | 2026-12-25 03:43 | 468a4f0 | Android signing check: find apksigner in any build-tools folder |
 | 2026-12-25 03:53 | d5ca7e6 | Android signing check: check the release build isn't debuggable; allow the downgrade so only the key decides |
 | 2026-12-25 04:03 | 7e96cad | Step 141 docs: making the release key and adding it to GitHub; status, roadmap, register |
+| 2026-12-25 04:03 | ca67902 | Register: step 141 |
+| 2026-12-25 08:28 | b3f8f14 | Step 142: iPhone app |
+| 2026-12-25 08:40 | 241793b | iPhone app: the plugin's method list drops the optionals |
+| 2026-12-25 09:20 | 812846d | Video encoding: stop waiting on an encoder that goes silent, and move on to the next codec |
+| 2026-12-25 10:05 | 00f59d5 | Video encoding: raw H.264 when the usual form stalls, rewritten into the MP4 |
+| 2026-12-25 10:43 | 97d7dc2 | Video encoding: a quick try of each form before a whole export |
+| 2026-12-25 11:14 | 07f18f2 | iPhone app check: run on GitHub's Intel Mac, as its Apple-chip Macs were too busy |
+| 2026-12-25 11:19 | 2bafe4f | iPhone app check: leave the unit tests to the other workflows (the Intel Mac misses a timing) |
+| 2026-12-25 11:43 | 00a56a2 | Step 142 docs: iPhone guide, status, roadmap, register, notices |
 <!-- commits:end -->
