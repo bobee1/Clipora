@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-25 (step 141, Android release key). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-25 (step 142, iPhone app). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -288,7 +288,23 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   debuggable, a newer build with the same key installs over it (version code 500 to 501) and opens, and a build with
   another key is refused (signatures don't match). Settings > App now says whether it's a test or a release build and
   how updating works. docs/ANDROID.md has AJ's steps to make the key on Windows (keytool) and add the two secrets.
-  Next: AJ makes the key and runs the workflow; then AJ's pick for step 142.
+  Next: AJ makes the key and runs the workflow (AJ chose to do it later, 2026-12-25).
+- Step 142, iPhone app: done. `mobile/ios` is Clipora for iPhone and iPad (Capacitor 8 through Swift Package
+  Manager, iOS 16.4 or newer): the same editor in the app's web view from its own files, offline, phone layout,
+  Clipora's icon and start screen. ClipFiles.swift saves exports and project files in the Files app (On My iPhone >
+  Clipora), opens the share sheet, and the camera and microphone have their notes. The page's phone-app code is now
+  shared with Android (platform/nativeApp.ts). GitHub Actions (iPhone app, ios.yml) builds it, checks it on an iPhone
+  simulator and builds it unsigned for real iPhones. Run 51776817823 (iPhone 17 Pro simulator, on GitHub's Intel Mac,
+  as its Apple-chip Macs cancelled three runs for lack of capacity): 19 of 19 pass (opens from its own files,
+  Settings with version 0.5.0 and test build, offline, camera-only Record, sample made in 117 s and plays, export
+  saved to Files as Project 1.mp4 1595 KB, share sheet opens, Project 1.clipora saved, links leave the app, no page
+  errors, the check's own files stay out of Files). Found on the way and fixed for every version: the simulator's
+  H.264 High profile encoder took frames and gave nothing back, so the sample project and exports waited for ever.
+  Video encoding now tries each codec string and form (H.264's usual form, then raw Annex B rewritten into the MP4
+  by Mediabunny) with a quick 3-frame try first, stops waiting after 20 s without output, and remembers a stalled
+  form for the session; with a codec asked for that stalls, it says so and to try another (encoderstall.mjs, 8
+  checks). A real iPhone needs the app signed with AJ's Apple Developer account. See docs/IOS.md.
+  Next: step 143, testing the website in Firefox and Safari (AJ's ask, 2026-12-25 10:40).
 
 ## Waits on AJ
 
@@ -310,10 +326,15 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - **Android release key (step 141):** AJ makes the key with keytool and adds the secrets ANDROID_KEYSTORE_BASE64 and
   ANDROID_KEYSTORE_PASSWORD (steps in docs/ANDROID.md), then keeps the key file and password safe for good. The
   Play Store would also need AJ's Google Play developer account (a one-time fee).
+- **Apple Developer account (step 142):** a real iPhone or iPad runs only apps signed by Apple, so the iPhone app
+  goes onto phones (TestFlight, then the App Store) once AJ has an Apple Developer Program membership (a yearly
+  fee) and adds its signing certificate and profile as secrets. AJ's choice.
 - **A domain:** optional, AJ's to buy if wanted; the free `*.pages.dev` address works without one.
 
 ## Known limits
 
+- iPhone app (step 142): checked on an iPhone simulator only. The AI tools run on one core there, exports were
+  slow on GitHub's Intel Mac (140 s for a 480p video), and tapping a .clipora file in the Files app doesn't open it yet.
 - Android app (step 140): checked on an Android 14 emulator only, not yet on a phone. The AI tools run on one core
   there (Android's WebView doesn't isolate the page), and tapping a .clipora file in the Files app doesn't open it yet.
 - Desktop app start (step 138): measured on GitHub's machines only. The first open after installing on a real PC

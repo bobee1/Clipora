@@ -206,10 +206,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - Copyright Loopline Systems and electron-builder contributors
 - Licence: MIT License, https://github.com/electron-userland/electron-builder/blob/master/LICENSE
 
-## Android app (mobile/, since step 140)
+## Android and iPhone apps (mobile/, since steps 140 and 142)
 
-- Package: `@capacitor/android`, `@capacitor/core` and `@capacitor/cli` (Capacitor 8)
-- Used for: the Android app's shell, which runs the editor in Android's system WebView from the app's own files
+- Package: `@capacitor/android`, `@capacitor/ios`, `@capacitor/core` and `@capacitor/cli` (Capacitor 8), and `capacitor-swift-pm` (the iPhone app's Capacitor, since step 142)
+- Used for: the Android and iPhone apps' shell, which runs the editor in the system's web view from the app's own files
 - Copyright Drifty Co. (Ionic) and Capacitor contributors
 - Licence: MIT License, https://github.com/ionic-team/capacitor/blob/main/LICENSE
 
