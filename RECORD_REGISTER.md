@@ -358,6 +358,7 @@ Generated from git: every commit that built a step.
 | 140 | Android app | 2026-12-24 20:19 | 06296a7 |
 | 141 | Android release key | 2026-12-25 03:38 | 3294310 |
 | 142 | iPhone app | 2026-12-25 08:28 | b3f8f14 |
+| 143 | Firefox and Safari, written up in STATUS.md, docs/BROWSERS.md and the roadmap | 2026-12-25 16:33 | ac37b40 |
 <!-- steps:end -->
 
 ## Commit log
@@ -678,4 +679,5 @@ Generated from git: every commit, oldest first.
 | 2026-12-25 15:29 | 8c06e8a | encoderMatrix reads an RGB frame too (Firefox's decoder gives RGB): green above 40 means BT.601 sums |
 | 2026-12-25 15:46 | 091ad67 | Firefox's videos say BT.601 in the stream too, which its own player goes by |
 | 2026-12-25 15:52 | 03aedf9 | textbeat reads the export's colour from the middle of the letters; curves says what it saw |
+| 2026-12-25 16:33 | ac37b40 | Step 143: Firefox and Safari, written up in STATUS.md, docs/BROWSERS.md and the roadmap |
 <!-- commits:end -->
