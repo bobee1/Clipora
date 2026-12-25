@@ -26,6 +26,7 @@ for (const realtime of [false]) {
   await page.evaluate(() => { const e = window.__clipora.editor; const p = structuredClone(e.get().project); const c = p.clips[0]; c.duration = 3.5; c.transform.x = { value: 0, keys: [{ t: 0, v: 0.4, ease: 'linear' }, { t: 3.5, v: -0.4, ease: 'linear' }] }; e.set({ project: p, selection: [] }); });
   await page.waitForTimeout(500);
   const tl = await page.evaluate(async () => { const out = []; for (const t of [0.02, 0.05, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0]) { const p = await window.__clipora.stillPixels(t, [[0.5, 0.5], [0.5, 0.5]], 320, 180); out.push(p[0].join(',')); } return out; });
+  console.log('matrix: ' + JSON.stringify(await page.evaluate(async () => [await window.__clipora.encoderMatrix('avc1.640028'), await window.__clipora.encoderMatrix('avc1.42e01f')])));
   await page.click('button:has-text("Export")');
   await page.click('.modal .seg button:has-text("480p")');
   await page.click('.modal .btn.primary:has-text("Export")');

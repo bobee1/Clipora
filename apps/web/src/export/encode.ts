@@ -227,13 +227,15 @@ async function bunnyMuxer(
 
 /** The YUV sums each H.264 codec string's encoder really uses here, found once by encoding and decoding one colour. */
 const measured = new Map<string, Promise<'bt601' | 'bt709' | null>>();
+/** What the last such test saw, for the checks. */
+export const matrixProbe: { codec?: string; y?: number; format?: string | null; full?: boolean; why?: string } = {};
 
 /**
  * Which YUV sums this browser's encoder uses for a codec string: a 64x64 frame of rgb(200, 40, 40) is encoded and
  * decoded, and its brightness (Y) tells BT.601 (about 92, or 88 at full range) from BT.709 (about 80, or 74). Null
  * where that can't be told (the decoder gives RGB, or something fails).
  */
-function encoderMatrix(codec: string): Promise<'bt601' | 'bt709' | null> {
+export function encoderMatrix(codec: string): Promise<'bt601' | 'bt709' | null> {
   let p = measured.get(codec);
   if (!p) {
     p = (async () => {
@@ -252,21 +254,24 @@ function encoderMatrix(codec: string): Promise<'bt601' | 'bt709' | null> {
         f.close();
         await Promise.race([enc.flush(), new Promise((r) => setTimeout(r, 5000))]);
         enc.close();
-        if (!chunk || !dc) return null;
+        if (!chunk || !dc) return ((matrixProbe.why = 'no chunk'), null);
         const dec = new VideoDecoder({ output: (v) => (frame ? v.close() : (frame = v)), error: () => {} });
         dec.configure(dc);
         dec.decode(chunk);
         await Promise.race([dec.flush(), new Promise((r) => setTimeout(r, 5000))]);
         dec.close();
         const fr = frame as VideoFrame | null;
-        if (!fr || !fr.format || !/^(I4|NV12)/.test(fr.format)) return null;
+        Object.assign(matrixProbe, { codec, format: fr?.format ?? null });
+        if (!fr || !fr.format || !/^(I4|NV12)/.test(fr.format)) return ((matrixProbe.why = 'not YUV'), null);
         const buf = new Uint8Array(fr.allocationSize());
         const layout = await fr.copyTo(buf);
         const y = buf[layout[0]!.offset + 32 * layout[0]!.stride + 32]!;
         const full = !!(dc.colorSpace?.fullRange ?? fr.colorSpace?.fullRange);
         const [y601, y709] = full ? [88, 74] : [92, 80];
+        Object.assign(matrixProbe, { y, full, why: '' });
         return Math.abs(y - y601) < 5 ? 'bt601' : Math.abs(y - y709) < 5 ? 'bt709' : null;
-      } catch {
+      } catch (e) {
+        matrixProbe.why = String(e);
         return null;
       } finally {
         (frame as VideoFrame | null)?.close();
@@ -281,7 +286,7 @@ function encoderMatrix(codec: string): Promise<'bt601' | 'bt709' | null> {
  * The colour matrix the file names, made to match the one the encoder used. Firefox's H.264 encoder uses BT.601's sums
  * but says BT.709, so players showed its reds and blues with too much green; the file now says BT.601.
  */
-async function fixMatrixMeta(m?: EncodedVideoChunkMetadata): Promise<EncodedVideoChunkMetadata | undefined> {
+export async function fixMatrixMeta(m?: EncodedVideoChunkMetadata): Promise<EncodedVideoChunkMetadata | undefined> {
   const dc = m?.decoderConfig;
   if (!m || !dc) return m;
   const says = dc.colorSpace?.matrix ?? 'bt709';

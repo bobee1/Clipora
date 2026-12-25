@@ -30,7 +30,7 @@ import { ttsJob, ttsPrefs } from './state/ttsActions';
 import { allMedia, getMedia } from './media/library';
 import { extractFromMedia } from './state/extractActions';
 import { player } from './engine/player';
-import { encodeMp4, exportProject, exportSize, lastExportReading, mixProjectAudio, renderStill } from './export/encode';
+import { encodeMp4, encoderMatrix, matrixProbe, exportProject, exportSize, lastExportReading, mixProjectAudio, renderStill } from './export/encode';
 import { coverBitmap, renderCover } from './export/cover';
 import { seekExact } from './export/encode';
 import { STICKERS } from './stickers/library';
@@ -323,6 +323,8 @@ startUpdates();
     return meanRgb(await createImageBitmap(await renderCover(p, w, h, 'image/png')), w, h);
   },
   /** Exports a small video as Export does, and returns the average colour of its first and second frames and of frame 0 of the timeline. */
+  /** Which YUV sums this browser's encoder uses for a codec string, and what the test saw (step 143). */
+  encoderMatrix: async (codec: string) => ({ matrix: await encoderMatrix(codec), probe: { ...matrixProbe } }),
   exportFirstFrames: async () => {
     const p = editor.get().project;
     const [w, h] = exportSize(p, 180);
