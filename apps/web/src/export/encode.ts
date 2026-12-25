@@ -582,7 +582,7 @@ export async function encodeAudioFile(buf: AudioBuffer, format: 'mp3' | 'flac' |
   await aenc.flush();
   aenc.close();
   if (failure) throw failure;
-  muxer.finalize();
+  await muxer.finalize();
   return new Blob([buffer()], { type: format === 'aac' ? 'audio/mp4' : 'audio/webm' });
 }
 
@@ -923,7 +923,7 @@ export async function startLiveEncoder(width: number, height: number, fps: numbe
         if (failure) throw failure;
         if (!frames) throw new Error('Nothing was recorded.');
         close();
-        muxer.finalize();
+        await muxer.finalize();
         return new Blob([buffer()], { type: 'video/mp4' });
       } catch (e) {
         close();
