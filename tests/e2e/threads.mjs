@@ -6,7 +6,7 @@
 import fs from 'fs';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const { chromium } = require('./engine.cjs');
 const ISO = process.argv[2] || 'http://localhost:8869/';
 const PLAIN = process.argv[3] || '';
 const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) process.exitCode = 1; };

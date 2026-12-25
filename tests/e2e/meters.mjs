@@ -5,7 +5,7 @@
 // leaves them still. The button under the preview hides and shows them, and that is kept after a reload.
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const { chromium } = require('./engine.cjs');
 const URL = process.argv[2] || 'http://localhost:8767/';
 
 function wav(secs, fn, sr = 44100) {

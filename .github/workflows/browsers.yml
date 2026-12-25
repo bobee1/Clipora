@@ -1,0 +1,45 @@
+name: Other browsers
+
+# Step 143: runs Clipora's end-to-end checks against the live site in Firefox and in WebKit (Safari's engine), in
+# shares that run side by side. Run it from Actions > Other browsers > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      browsers:
+        description: 'Browsers (firefox, webkit or both)'
+        default: 'both'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      BROWSER: ${{ matrix.browser }}
+      SHARD: ${{ matrix.shard }}
+      SHARDS: 8
+    steps:
+      - uses: actions/checkout@v4
+        if: inputs.browsers == 'both' || inputs.browsers == matrix.browser
+      - uses: actions/setup-node@v4
+        if: inputs.browsers == 'both' || inputs.browsers == matrix.browser
+        with:
+          node-version: 22
+      - name: Install the test tool and ${{ matrix.browser }}
+        if: inputs.browsers == 'both' || inputs.browsers == matrix.browser
+        run: |
+          npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps "$BROWSER"
+      - name: Run the checks in ${{ matrix.browser }} (share ${{ matrix.shard }} of 8)
+        if: inputs.browsers == 'both' || inputs.browsers == matrix.browser
+        env:
+          PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
+          OUT_DIR: ${{ runner.temp }}/e2e/
+        run: bash tests/e2e/browsers-ci.sh

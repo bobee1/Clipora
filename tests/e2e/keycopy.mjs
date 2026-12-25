@@ -5,7 +5,7 @@
 // shortcuts list work.
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const { chromium } = require('./engine.cjs');
 const URL = process.argv[2] || 'http://localhost:8767/';
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });

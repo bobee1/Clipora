@@ -2,7 +2,7 @@
 import { createRequire } from 'module';
 import fs from 'fs';
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const { chromium } = require('./engine.cjs');
 const URL = process.argv[2] || 'http://localhost:8767/';
 const out = process.env.OUT_DIR || './e2e-out/';
 const doExport = process.env.SKIP_EXPORT !== '1';
