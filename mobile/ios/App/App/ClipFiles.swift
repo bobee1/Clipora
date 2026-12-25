@@ -25,7 +25,7 @@ public class ClipFilesPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ClipFilesPlugin"
     public let jsName = "ClipFiles"
     public let pluginMethods: [CAPPluginMethod] = {
-        var m = [
+        var m: [CAPPluginMethod?] = [
             CAPPluginMethod(name: "begin", returnType: CAPPluginReturnPromise),
             CAPPluginMethod(name: "append", returnType: CAPPluginReturnPromise),
             CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise),
@@ -40,7 +40,7 @@ public class ClipFilesPlugin: CAPPlugin, CAPBridgedPlugin {
             CAPPluginMethod(name: "dismissPresented", returnType: CAPPluginReturnPromise)
         ]
         #endif
-        return m
+        return m.compactMap { $0 }
     }()
 
     private let fm = FileManager.default
