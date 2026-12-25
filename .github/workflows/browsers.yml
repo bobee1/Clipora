@@ -1,13 +1,14 @@
 name: Other browsers
 
 # Step 143: runs Clipora's end-to-end checks against the live site in Firefox and in WebKit (Safari's engine), in
-# shares that run side by side. Run it from Actions > Other browsers > Run workflow.
+# shares that run side by side, and a walk through the editor in Safari itself on a Mac. Run it from
+# Actions > Other browsers > Run workflow.
 on:
   workflow_dispatch:
     inputs:
       browsers:
-        description: 'Browsers (firefox, webkit or both)'
-        default: 'both'
+        description: 'Browsers: all, firefox, webkit or safari'
+        default: 'all'
 
 permissions:
   contents: read
@@ -27,19 +28,37 @@ jobs:
       SHARDS: 8
     steps:
       - uses: actions/checkout@v4
-        if: inputs.browsers == 'both' || inputs.browsers == matrix.browser
+        if: inputs.browsers == 'all' || inputs.browsers == matrix.browser
       - uses: actions/setup-node@v4
-        if: inputs.browsers == 'both' || inputs.browsers == matrix.browser
+        if: inputs.browsers == 'all' || inputs.browsers == matrix.browser
         with:
           node-version: 22
       - name: Install the test tool and ${{ matrix.browser }}
-        if: inputs.browsers == 'both' || inputs.browsers == matrix.browser
+        if: inputs.browsers == 'all' || inputs.browsers == matrix.browser
         run: |
           npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps "$BROWSER"
       - name: Run the checks in ${{ matrix.browser }} (share ${{ matrix.shard }} of 8)
-        if: inputs.browsers == 'both' || inputs.browsers == matrix.browser
+        if: inputs.browsers == 'all' || inputs.browsers == matrix.browser
         env:
           PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
           OUT_DIR: ${{ runner.temp }}/e2e/
         run: bash tests/e2e/browsers-ci.sh
+
+  safari:
+    if: inputs.browsers == 'all' || inputs.browsers == 'safari'
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Let safaridriver drive Safari
+        run: |
+          sudo safaridriver --enable
+          /usr/bin/defaults read /Applications/Safari.app/Contents/Info CFBundleShortVersionString
+      - name: Walk through the editor in Safari
+        run: |
+          npm i --no-save --prefix "$RUNNER_TEMP/sel" selenium-webdriver@4.55.0
+          SELENIUM_PATH="$RUNNER_TEMP/sel/node_modules/selenium-webdriver" node tests/e2e/safari.mjs https://clipora-6ti.pages.dev/
