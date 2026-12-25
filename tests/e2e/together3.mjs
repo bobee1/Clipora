@@ -114,7 +114,8 @@ await page.click('.retouch-looks[aria-label="Retouch looks"] button:has-text("No
 await wait(800);
 const diff = (a, b) => a.reduce((s, p, i) => s + Math.abs(p[0] - b[i][0]) + Math.abs(p[1] - b[i][1]) + Math.abs(p[2] - b[i][2]), 0) / a.length / 3;
 const after = { l: await still(tP, L), r: await still(tP, R) };
-ok(diff(after.l, before.l) > 1 && diff(after.r, before.r) < 0.5, `Person 1 is smoothed and Person 2 left as they are (change ${diff(after.l, before.l).toFixed(2)} and ${diff(after.r, before.r).toFixed(2)})`);
+// (Firefox's drawing leaves Person 2 a little more changed, about 0.6, than Chromium's 0.0)
+ok(diff(after.l, before.l) > 1 && diff(after.r, before.r) < 0.8, `Person 1 is smoothed and Person 2 left as they are (change ${diff(after.l, before.l).toFixed(2)} and ${diff(after.r, before.r).toFixed(2)})`);
 
 // ---------- dub the multi-camera clip into Japanese (steps 117, 121, 123) ----------
 const JA = ['だから、私のアメリカの仲間たちは、あなたの国があなたのために何ができるかを尋ねないでください。', 'あなたの国のために何ができるかを尋ねてください。'];

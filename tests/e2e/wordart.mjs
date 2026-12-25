@@ -142,12 +142,13 @@ await sec.locator('label.check-row:has-text("3D side") input').uncheck();
 await page.waitForTimeout(200);
 ok((await clip(text.id)).text.extrude === null, 'the 3D side can be turned off');
 const flat = changes(plain, await look(TT));
-ok(comic.x1 > flat.x1 + 4 && comic.y1 > flat.y1 + 4 && Math.abs(comic.x0 - flat.x0) < 4, `the 3D side reaches down and right (${comic.x1 - flat.x1}, ${comic.y1 - flat.y1} px past the flat letters)`);
+// (Chromium shows 6 px of side, Firefox 4: its softer letter edges fall under the test's brightness line sooner)
+ok(comic.x1 >= flat.x1 + 4 && comic.y1 >= flat.y1 + 4 && Math.abs(comic.x0 - flat.x0) < 4, `the 3D side reaches down and right (${comic.x1 - flat.x1}, ${comic.y1 - flat.y1} px past the flat letters)`);
 await select(text.id);
 await undo();
 await setNum('3D direction', 225);
 const up = changes(plain, await look(TT));
-ok(up.x0 < flat.x0 - 4 && up.y0 < flat.y0 - 4, `turned to 225 degrees it reaches up and left (${flat.x0 - up.x0}, ${flat.y0 - up.y0} px)`);
+ok(up.x0 <= flat.x0 - 4 && up.y0 <= flat.y0 - 4, `turned to 225 degrees it reaches up and left (${flat.x0 - up.x0}, ${flat.y0 - up.y0} px)`);
 await select(text.id);
 await setNum('3D depth', 20);
 const deep = changes(plain, await look(TT));

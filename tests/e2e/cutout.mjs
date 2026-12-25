@@ -92,7 +92,8 @@ const T = photo.start + 1;
 await seek(T);
 const before = {};
 for (const [k, pt] of Object.entries(pts)) before[k] = await rgbAt(onPic(pt));
-ok(luma(before.wall) > 40 && luma(before.flag) > 40, `before, the wall and flag behind her show (${fmt(before.wall)}, ${fmt(before.flag)})`);
+// (Firefox shows the photo's dark red flag a shade darker than Chromium does)
+ok(luma(before.wall) > 40 && luma(before.flag) > 34, `before, the wall and flag behind her show (${fmt(before.wall)}, ${fmt(before.flag)})`);
 await page.screenshot({ path: out + 'c0-before.png', clip: await page.locator('.player-frame').boundingBox() });
 
 // ---- turn it on ----

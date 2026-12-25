@@ -104,7 +104,8 @@ const dragTo = async (id, a, r) => {
 await dragTo('gain', 240, 0.6);
 let w = (await clip(img.id)).wheels;
 ok(w?.gain && Math.abs(Math.hypot(w.gain.x, w.gain.y) - 0.6) < 0.05 && Math.abs(Math.atan2(w.gain.y, w.gain.x) * 180 / Math.PI + 120) < 4, `dragging the Gain point toward blue stores it (${w?.gain?.x.toFixed(2)}, ${w?.gain?.y.toFixed(2)})`);
-ok((await puck('gain').getAttribute('aria-valuetext')) === 'toward blue, 60%', `the point says where it leans ("${await puck('gain').getAttribute('aria-valuetext')}")`);
+// (a pointer at whole pixels, as Firefox's and WebKit's test tools give, can land a percent either side)
+ok(/^toward blue, (59|60|61)%$/.test(await puck('gain').getAttribute('aria-valuetext')), `the point says where it leans ("${await puck('gain').getAttribute('aria-valuetext')}")`);
 await seek(TT);
 let now = await sample();
 const tint = (c) => c[2] - c[0];
