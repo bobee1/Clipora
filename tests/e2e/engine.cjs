@@ -8,7 +8,8 @@ if (!['chromium', 'firefox', 'webkit'].includes(name)) throw new Error(`BROWSER 
 
 function launchOptions(o = {}) {
   const args = o.args || [];
-  const out = { headless: o.headless, timeout: o.timeout };
+  // HEADED=1 opens a real window (on a stand-in screen in CI), where Firefox draws WebGL in software
+  const out = { headless: process.env.HEADED === '1' ? false : o.headless, timeout: o.timeout };
   if (name === 'firefox') {
     out.firefoxUserPrefs = {
       'media.autoplay.default': 0,

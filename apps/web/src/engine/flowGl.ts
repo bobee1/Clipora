@@ -1,3 +1,4 @@
+import { webgl2Canvas } from './glCanvas';
 /**
  * GPU passes that use measured motion: in-between frames for smooth slow motion, and motion blur.
  * Flow fields come from the block matcher in core, measured on small grey pictures, and are spread across the
@@ -93,9 +94,9 @@ function compile(gl: WebGL2RenderingContext, fs: string): WebGLProgram {
 function setup(): Gl | null {
   if (state !== undefined) return state;
   try {
-    const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(2, 2) : document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { premultipliedAlpha: false, preserveDrawingBuffer: true }) as WebGL2RenderingContext | null;
-    if (!gl) return (state = null);
+    const made = webgl2Canvas({ premultipliedAlpha: false, preserveDrawingBuffer: true });
+    if (!made) return (state = null);
+    const { canvas, gl } = made;
     const tween = compile(gl, TWEEN);
     const blur = compile(gl, BLUR);
     const buf = gl.createBuffer();

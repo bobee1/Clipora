@@ -1,3 +1,4 @@
+import { webgl2Canvas, type GLCanvas } from './glCanvas';
 /**
  * The colour grading pass for filters and Adjust, on WebGL2. One small GL canvas is shared: each graded picture is
  * drawn into it and copied straight out by the caller. Without WebGL2, a CSS filter gives a rough stand-in.
@@ -255,7 +256,6 @@ void main() {
   outColor = vec4(c * a, a + src.a * shade);
 }`;
 
-type GLCanvas = OffscreenCanvas | HTMLCanvasElement;
 interface GLState {
   canvas: GLCanvas;
   gl: WebGL2RenderingContext;
@@ -284,9 +284,9 @@ const FIELDS = [...ADJUST_KEYS, 'shadowTint', 'highlightTint'] as const;
 
 function init(): GLState | null {
   try {
-    const canvas: GLCanvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(2, 2) : document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }) as WebGL2RenderingContext | null;
-    if (!gl) return null;
+    const made = webgl2Canvas({ premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
+    if (!made) return null;
+    const { canvas, gl } = made;
     const prog = gl.createProgram()!;
     gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT));
     gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG));

@@ -1,3 +1,4 @@
+import { webgl2Canvas, type GLCanvas } from './glCanvas';
 /**
  * The retouch pass, on WebGL2: reshapes faces and bodies by moving where each pixel is read from, then works on the
  * skin, eyes and teeth. Faces come in as points (see FACE_POINTS) in the picture's own shares; without faces the
@@ -395,7 +396,6 @@ void main() {
   outColor = vec4(c * src.a, src.a);
 }`;
 
-type GLCanvas = OffscreenCanvas | HTMLCanvasElement;
 interface GLState {
   canvas: GLCanvas;
   gl: WebGL2RenderingContext;
@@ -434,9 +434,9 @@ const AMOUNTS = {
 
 function init(): GLState | null {
   try {
-    const canvas: GLCanvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(2, 2) : document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }) as WebGL2RenderingContext | null;
-    if (!gl) return null;
+    const made = webgl2Canvas({ premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
+    if (!made) return null;
+    const { canvas, gl } = made;
     const prog = gl.createProgram()!;
     gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT));
     gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG));

@@ -1,9 +1,9 @@
+import { webgl2Canvas, type GLCanvas } from './glCanvas';
 /**
  * The stylize pass, on WebGL2: draws a picture as a cartoon, comic, painting, sketch, pop art or neon. One shader
  * with a branch per style (see STYLES in the core package); the sizes it works at grow with the picture, so a style
  * looks the same in the preview and in a 4K export. One small GL canvas is shared and must be used at once.
  */
-type GLCanvas = OffscreenCanvas | HTMLCanvasElement;
 
 const VERT = `#version 300 es
 in vec2 a_pos;
@@ -196,9 +196,9 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLSh
 
 function init(): GLState | null {
   try {
-    const canvas: GLCanvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(2, 2) : document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }) as WebGL2RenderingContext | null;
-    if (!gl) return null;
+    const made = webgl2Canvas({ premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
+    if (!made) return null;
+    const { canvas, gl } = made;
     const prog = gl.createProgram()!;
     gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT));
     gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG));

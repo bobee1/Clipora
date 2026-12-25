@@ -1,3 +1,4 @@
+import { webgl2Canvas, type GLCanvas } from './glCanvas';
 /**
  * Video effects: one WebGL2 program that runs a full-frame pass over a finished frame. The effect is picked by its
  * index in the core EFFECTS list, so the order of the cases below must follow that list.
@@ -293,7 +294,6 @@ export const SHADER_EFFECTS = [
 ];
 if (SHADER_EFFECTS.join() !== EFFECTS.map((e) => e.id).join()) console.error('Effect shader cases are out of step with the effect list');
 
-type GLCanvas = OffscreenCanvas | HTMLCanvasElement;
 interface State {
   canvas: GLCanvas;
   gl: WebGL2RenderingContext;
@@ -312,9 +312,9 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLSh
 
 function init(): State | null {
   try {
-    const canvas: GLCanvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(2, 2) : document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }) as WebGL2RenderingContext | null;
-    if (!gl) return null;
+    const made = webgl2Canvas({ premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
+    if (!made) return null;
+    const { canvas, gl } = made;
     const prog = gl.createProgram()!;
     gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT));
     gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG));
