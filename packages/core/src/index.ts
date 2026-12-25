@@ -95,4 +95,5 @@ export * from './textfit';
 export * from './share';
 export * from './android';
 export * from './avcc';
+export * from './sps';
 export * from './modelsource';

@@ -1,5 +1,5 @@
 import { FRAME_ALPHA } from '../engine/canvas2d';
-import { projectDuration, recommendedBitrate, repairAvcC, sceneClips, sceneVisibleAt, sourceTime, type Clip, type Project } from '@clipora/core';
+import { projectDuration, recommendedBitrate, repairAvcC, setAvcCColour, setSampleColour, sceneClips, sceneVisibleAt, sourceTime, type Clip, type Project } from '@clipora/core';
 import { GifWriter } from './gif';
 import { renderFrame, type FrameSource, type Picture } from '../engine/compositor';
 import { zoom3dReady } from '../engine/zoom3d';
@@ -199,6 +199,8 @@ async function bunnyMuxer(
   const psrc = !asrc && pcm ? new mb.AudioBufferSource({ codec: 'pcm-s16' }) : null;
   if (psrc) output.addAudioTrack(psrc);
   let chain: Promise<unknown> = output.start();
+  let bt601: boolean | null = null;
+  let full = false;
   const queue = (fn: () => Promise<unknown>) => {
     chain = chain.then(fn);
     // A failure is reported when the file is finished.
@@ -207,9 +209,23 @@ async function bunnyMuxer(
   return {
     muxer: {
       addVideoChunk(c, m) {
-        const p = mb.EncodedPacket.fromEncodedChunk(c);
+        let p = mb.EncodedPacket.fromEncodedChunk(c);
         const meta = video?.mux === 'avc' ? fixAvcMeta(m) : m;
-        queue(async () => vsrc!.add(p, video?.mux === 'avc' ? await fixMatrixMeta(meta) : meta));
+        queue(async () => {
+          if (video?.mux !== 'avc') return vsrc!.add(p, meta);
+          // Where the encoder used BT.601's sums but says BT.709 (Firefox), the file says BT.601: in the colour box,
+          // and in every SPS (the set-up block's and those in key frames), which Firefox's own player goes by.
+          if (meta?.decoderConfig && bt601 === null) {
+            bt601 = await saysBt709ButIsBt601(meta.decoderConfig);
+            full = !!meta.decoderConfig.colorSpace?.fullRange;
+          }
+          if (!bt601) return vsrc!.add(p, meta);
+          if (p.type === 'key') {
+            const data = setSampleColour(p.data, { ...BT601_COLOUR, fullRange: full });
+            if (data) p = new mb.EncodedPacket(data, p.type, p.timestamp, p.duration, p.sequenceNumber);
+          }
+          return vsrc!.add(p, bt601Meta(meta));
+        });
       },
       addAudioChunk(c, m) {
         const p = mb.EncodedPacket.fromEncodedChunk(c);
@@ -292,17 +308,26 @@ export function encoderMatrix(codec: string): Promise<'bt601' | 'bt709' | null> 
   return p;
 }
 
-/**
- * The colour matrix the file names, made to match the one the encoder used. Firefox's H.264 encoder uses BT.601's sums
- * but says BT.709, so players showed its reds and blues with too much green; the file now says BT.601.
- */
-export async function fixMatrixMeta(m?: EncodedVideoChunkMetadata): Promise<EncodedVideoChunkMetadata | undefined> {
+/** BT.709's primaries and transfer with BT.601's matrix: what Firefox's H.264 encoder makes. */
+const BT601_COLOUR = { primaries: 1, transfer: 1, matrix: 6, fullRange: false };
+
+/** Whether an encoder's output says BT.709 (or nothing) while its encoder used BT.601's sums (see encoderMatrix). */
+export async function saysBt709ButIsBt601(dc: VideoDecoderConfig): Promise<boolean> {
+  return (dc.colorSpace?.matrix ?? 'bt709') === 'bt709' && (await encoderMatrix(dc.codec)) === 'bt601';
+}
+
+/** The chunk's set-up saying BT.601: in its colour settings and in the SPS of its avcC block. */
+function bt601Meta(m?: EncodedVideoChunkMetadata): EncodedVideoChunkMetadata | undefined {
   const dc = m?.decoderConfig;
   if (!m || !dc) return m;
-  const says = dc.colorSpace?.matrix ?? 'bt709';
-  if (says !== 'bt709' || (await encoderMatrix(dc.codec)) !== 'bt601') return m;
+  const d = dc.description;
+  const bytes = d ? (d instanceof ArrayBuffer ? new Uint8Array(d) : new Uint8Array(d.buffer, d.byteOffset, d.byteLength)) : null;
   const cs = dc.colorSpace ?? {};
-  return { ...m, decoderConfig: { ...dc, colorSpace: { primaries: cs.primaries ?? 'bt709', transfer: cs.transfer ?? 'bt709', fullRange: cs.fullRange ?? false, matrix: 'smpte170m' } } };
+  const desc = bytes ? setAvcCColour(bytes, { ...BT601_COLOUR, fullRange: !!cs.fullRange }) : null;
+  return {
+    ...m,
+    decoderConfig: { ...dc, ...(desc ? { description: desc } : {}), colorSpace: { primaries: cs.primaries ?? 'bt709', transfer: cs.transfer ?? 'bt709', fullRange: cs.fullRange ?? false, matrix: 'smpte170m' } },
+  };
 }
 
 /** The encoder's H.264 set-up block, repaired where Firefox doubles bytes in it (see repairAvcC). */
