@@ -2,7 +2,7 @@ import { clearKeyMarks, toggleKeyMark, useKeySelection } from '../state/keyClipb
 import { useProcessJob, useStabilizeJob } from '../state/motionActions';
 import { pausesOf, useSilences } from '../state/silenceActions';
 import { memo, useMemo, useRef, useState } from 'react';
-import { ANIMATED_PROPS, animById, beatTimes, curveById, sourceTime, voiceById, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, addVolumeKey, lineToVolume, offsetVolume, removeKey, setKey, volumeLabel, volumeLinePath, volumeToLine, VOL_DB_FLOOR, VOL_DB_TOP, fadeFromHandle, fadeLabel, type Animated, type Clip, type Track } from '@clipora/core';
+import { ANIMATED_PROPS, animById, beatTimes, curveById, sourceTime, voiceById, clipById, filterById, inOutSeconds, clipKeyTimes, getAnimated, hasKeys, moveKey, setAnimated, shortDuration, valueAt, addVolumeKey, lineToVolume, volumeSnapDb, offsetVolume, removeKey, setKey, volumeLabel, volumeLinePath, volumeToLine, VOL_DB_FLOOR, VOL_DB_TOP, fadeFromHandle, fadeLabel, type Animated, type Clip, type Track } from '@clipora/core';
 import { getMedia, soundMediaId, soundShift } from '../media/library';
 import { beginGesture, edit, editor, endGesture, gestureUpdate, getPlayhead, useEditor } from '../state/editor';
 import { player } from '../engine/player';
@@ -292,10 +292,11 @@ function VolumeLine({ clip, zoom, locked, height, selected }: { clip: Clip; zoom
         beginGesture();
       }
       const f = frac(ev.clientY);
+      const snap = volumeSnapDb(wrap.current!.getBoundingClientRect().height);
       let next: Animated;
-      if (keyT !== null) next = setKey(a0, keyT, lineToVolume(f));
+      if (keyT !== null) next = setKey(a0, keyT, lineToVolume(f, snap));
       else if (hasKeys(a0)) next = offsetVolume(a0, (Math.max(0, Math.min(1, f)) - Math.max(0, Math.min(1, f0))) * (VOL_DB_TOP - VOL_DB_FLOOR));
-      else next = { value: lineToVolume(f) };
+      else next = { value: lineToVolume(f, snap) };
       gestureUpdate((d) => {
         const c = clipById(d, clip.id);
         if (!c) return false;

@@ -29,15 +29,15 @@ const GRID = [];
 for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) GRID.push([(x + 0.5) / GW, (y + 0.5) / GH]);
 /** The lit part of the frame (the text on black): how much there is, where its middle is, and its mean colour. */
 const look = (px) => {
-  let n = 0, sy = 0;
+  let n = 0, sy = 0, x0 = 1, x1 = 0;
   const lit = [];
-  px.forEach((p, i) => { if (p[0] + p[1] + p[2] > 240) { n++; sy += Math.floor(i / GW) / GH; lit.push(p); } });
+  px.forEach((p, i) => { if (p[0] + p[1] + p[2] > 240) { n++; sy += Math.floor(i / GW) / GH; lit.push(p); const x = (i % GW) / GW; x0 = Math.min(x0, x); x1 = Math.max(x1, x); } });
   // the colour is the mean of the brighter half of the lit points: the middle of the letters, not their soft edges,
   // whose share differs from browser to browser
   lit.sort((a, b) => b[0] + b[1] + b[2] - (a[0] + a[1] + a[2]));
   const core = lit.slice(0, Math.max(1, Math.ceil(lit.length / 2)));
   const rgb = [0, 1, 2].map((k) => (n ? core.reduce((s, p) => s + p[k], 0) / core.length : 0));
-  return { n, y: n ? sy / n : 0, rgb };
+  return { n, y: n ? sy / n : 0, rgb, w: n ? x1 - x0 : 0 };
 };
 const still = async (t) => look(await page.evaluate(([t, g, w, h]) => window.__clipora.stillPixels(t, g, w * 4, h * 4), [t, GRID, GW, GH]));
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -76,7 +76,8 @@ await wait(300);
 let c = await C(id);
 ok(c.beatHits?.zoom === 60 && c.beatHits.hits.length === 9, `Apply puts a pop on each of the 9 beats at a steady 120 (${c.beatHits?.hits.join(', ')})`);
 const pop = await still(1.05);
-ok(pop.n > plain.n * 1.15 && (await still(1.45)).n === plain.n, `on the beat the words pop bigger (${plain.n} to ${pop.n} points) and settle between beats`);
+// bigger: more of the frame lit, or (where the browser's softer letter edges blur the count) a wider line of words
+ok((pop.n > plain.n * 1.15 || pop.w > plain.w * 1.08) && (await still(1.45)).n === plain.n, `on the beat the words pop bigger (${plain.n} to ${pop.n} points, ${plain.w.toFixed(2)} to ${pop.w.toFixed(2)} wide) and settle between beats`);
 
 // ---- bounce alone ----
 await slide('Beat bounce', 100);

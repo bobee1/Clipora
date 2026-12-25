@@ -83,17 +83,19 @@ const loud = await rms(au.id, 0.5, 3.5);
 ok(loud > 0.2, `the tone plays (${loud.toFixed(3)})`);
 
 // 1. Drag down to -6 dB.
-const yFor = (v) => box.y + (1 - lineOf(v)) * box.height;
-const x = box.x + 120;
-await page.mouse.move(x, lineY);
+// whole pixels, as a mouse gives (Firefox's and WebKit's test tools round them), and the volume such a pixel stands for
+const yFor = (v) => Math.round(box.y + (1 - lineOf(v)) * box.height);
+const volAt = (y) => Math.round(10 ** (((1 - (y - box.y) / box.height) * (TOP + 40) - 40) / 20) * 100) / 100;
+const x = Math.round(box.x + 120);
+await page.mouse.move(x, Math.round(lineY));
 await page.mouse.down();
-await page.mouse.move(x, (lineY + yFor(0.5)) / 2, { steps: 4 });
+await page.mouse.move(x, Math.round((lineY + yFor(0.5)) / 2), { steps: 4 });
 await page.mouse.move(x, yFor(0.5), { steps: 4 });
 const tip = await C.locator('[data-testid=vol-tip]').innerText().catch(() => '');
 await page.mouse.up();
 await wait(300);
 let c = await clip(au.id);
-ok(Math.abs(c.volume.value - 0.5) <= 0.03, `dragging the line down sets the volume (${c.volume.value})`);
+ok(Math.abs(c.volume.value - 0.5) <= 0.06 && Math.abs(c.volume.value - volAt(yFor(0.5))) <= 0.015, `dragging the line down sets the volume (${c.volume.value}, ${volAt(yFor(0.5))} for that pixel)`);
 ok(/dB · \d+%/.test(tip) && /-[56]\.\d dB/.test(tip), `a tip names the level while dragging (${tip})`);
 const half = await rms(au.id, 0.5, 3.5);
 ok(Math.abs(half / loud - c.volume.value) < 0.03, `the sound follows (${(half / loud).toFixed(3)} of the level)`);
@@ -104,7 +106,7 @@ ok((await clip(au.id)).volume.value === 1, 'one undo puts it back');
 await page.mouse.move(x, lineY);
 await page.mouse.down();
 await page.mouse.move(x, yFor(0.6), { steps: 3 });
-await page.mouse.move(x, yFor(1.05), { steps: 3 });
+await page.mouse.move(x, yFor(1.05), { steps: 3 }); // the pixel nearest +0.4 dB
 await page.mouse.up();
 await wait(200);
 ok((await clip(au.id)).volume.value === 1, 'near 0 dB it lands on exactly 100%');
@@ -150,7 +152,7 @@ await page.mouse.move(db.x + db.width / 2, yFor(0.25), { steps: 5 });
 await page.mouse.up();
 await wait(300);
 c = await clip(au.id);
-ok(Math.abs(c.volume.keys[1].v - 0.25) <= 0.02 && c.volume.keys[0].v === 1 && Math.abs(c.volume.keys[1].t - k3) < 1e-9, `a dot drags up and down on its own (${c.volume.keys.map((k) => k.v)})`);
+ok(Math.abs(c.volume.keys[1].v - 0.25) <= 0.04 && Math.abs(c.volume.keys[1].v - volAt(yFor(0.25))) <= 0.015 && c.volume.keys[0].v === 1 && Math.abs(c.volume.keys[1].t - k3) < 1e-9, `a dot drags up and down on its own (${c.volume.keys.map((k) => k.v)})`);
 const early = await rms(au.id, 0.2, 0.8), late = await rms(au.id, 3.2, 3.8);
 ok(late < early * 0.35, `the sound gets quieter after it (${early.toFixed(3)} to ${late.toFixed(3)})`);
 await page.screenshot({ path: out + 'vl1-keys.png', clip: await C.boundingBox() });

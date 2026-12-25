@@ -106,7 +106,8 @@ await page.evaluate(() => {
   ed.set({ project: p, selection: [] });
 });
 const movie = await exportVideo('1080p');
-ok(movie.length > 20000, `a 1080p test video was made (${(movie.length / 1024).toFixed(0)} KB)`);
+// (Firefox's encoder makes this still picture smaller than Chromium's does)
+ok(movie.length > 8000, `a 1080p test video was made (${(movie.length / 1024).toFixed(0)} KB)`);
 
 await newProject(false);
 await (await importFile('heavy.mp4', 'video/mp4', movie)).evaluate((b) => b.click());

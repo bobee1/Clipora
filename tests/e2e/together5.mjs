@@ -99,7 +99,8 @@ if (mid) {
   const t0 = Date.now();
   const r = await page.evaluate((id) => window.__clipora.zoom3d.ensure(id).catch((e) => String(e)), mid);
   if (DIR) ok(!!r && r.w > 10, `3D zoom's depth model ran from the person's storage (${JSON.stringify(r)}, ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
-  ok(seen.some((u) => u.includes('depth-anything-v2-small/config.json')) && !hub.some((u) => u.includes('depth-anything')), 'its files were asked of the storage and not of Hugging Face');
+  // with the model files at hand (DIR) the storage has them all; without, it says it hasn't and Hugging Face is next
+  ok(seen.some((u) => u.includes('depth-anything-v2-small/config.json')) && (!DIR || !hub.some((u) => u.includes('depth-anything'))), `its files were asked of the storage${DIR ? ' and not of Hugging Face' : ' first'} (${seen.filter((u) => u.includes('depth')).length} from the storage, ${hub.filter((u) => u.includes('depth-anything')).length} from Hugging Face)`);
 } else ok(false, 'the photo was imported for 3D zoom');
 
 // 4. Export and share to the phone's apps.

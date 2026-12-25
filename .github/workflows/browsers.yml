@@ -46,7 +46,7 @@ jobs:
       - name: Install the test tool, Firefox and the tools the checks use
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg python3-pil fonts-crosextra-carlito xvfb libgl1-mesa-dri > /dev/null
+          sudo apt-get install -y -qq ffmpeg python3-pil fonts-crosextra-carlito xvfb libgl1-mesa-dri pulseaudio > /dev/null
           npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps firefox
       - name: Run the checks in Firefox (share ${{ matrix.shard }} of 8)
@@ -54,8 +54,13 @@ jobs:
           PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
           OUT_DIR: ${{ runner.temp }}/e2e/
           HEADED: '1'
-        # a real Firefox window on a stand-in screen: headless Firefox on a machine with no graphics card has no WebGL
-        run: xvfb-run -a -s "-screen 0 1920x1080x24" bash tests/e2e/browsers-ci.sh
+        # a real Firefox window on a stand-in screen (headless Firefox on a machine with no graphics card has no
+        # WebGL), and a stand-in sound card (with none, Firefox's sound clock never moves and nothing is heard)
+        run: |
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=quiet > /dev/null
+          pactl set-default-sink quiet
+          xvfb-run -a -s "-screen 0 1920x1080x24" bash tests/e2e/browsers-ci.sh
 
   webkit:
     if: inputs.browsers == 'all' || inputs.browsers == 'webkit'

@@ -14,7 +14,7 @@ page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.te
 const P = () => page.evaluate(() => window.__clipora.editor.get().project);
 const sel = () => page.evaluate(() => window.__clipora.editor.get().selection);
 const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) process.exitCode = 1; };
-const seek = async (t) => { await page.evaluate((t) => window.__clipora.seek(t), t); await page.waitForTimeout(150); };
+const seek = async (t) => { await page.evaluate((t) => window.__clipora.seek(t), t); await page.waitForTimeout(150); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); };
 const clip = async (id) => (await P()).clips.find(c => c.id === id);
 const center = (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 async function dragBy(from, dx, dy, opts = {}) {

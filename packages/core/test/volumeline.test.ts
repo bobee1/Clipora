@@ -63,3 +63,19 @@ describe('fade handles', () => {
     expect(fadeLabel('out', 0)).toBe('No fade out');
   });
 });
+
+describe('volumeSnapDb', () => {
+  it('snaps at least VOL_SNAP_DB, more on a short line, so a whole pixel always lands on 100%', async () => {
+    const { volumeSnapDb, VOL_SNAP_DB, VOL_DB_TOP, VOL_DB_FLOOR, lineToVolume } = await import('../src/volumeline');
+    expect(volumeSnapDb(1000)).toBe(VOL_SNAP_DB);
+    const h = 40;
+    const snap = volumeSnapDb(h);
+    expect(snap).toBeGreaterThan((VOL_DB_TOP - VOL_DB_FLOOR) / h / 2);
+    // every whole-pixel position near 0 dB: at least one of them is 100%
+    const zeroAt = (0 - VOL_DB_FLOOR) / (VOL_DB_TOP - VOL_DB_FLOOR);
+    for (const off of [0, 0.25, 0.5, 0.75]) {
+      const hits = [-1, 0, 1].map((k) => lineToVolume(zeroAt + (k + off) / h, snap));
+      expect(hits).toContain(1);
+    }
+  });
+});

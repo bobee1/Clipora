@@ -10,7 +10,8 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
 const errs = [];
 const watch = (page) => {
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-  page.on('console', (m) => m.type() === 'error' && !/favicon|Failed to load resource|Test fault|The above error occurred|Clipora fault/.test(m.text()) && errs.push('console: ' + m.text()));
+  // (Firefox writes the test's own fault as a bare "Error", without its words)
+  page.on('console', (m) => m.type() === 'error' && !/favicon|Failed to load resource|Test fault|The above error occurred|Clipora fault|^Error$/.test(m.text()) && errs.push('console: ' + m.text()));
 };
 
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });

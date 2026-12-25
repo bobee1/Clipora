@@ -25,10 +25,18 @@ export function volumeToLine(v: number): number {
 }
 
 /** The volume for a height on the line, rounded to a whole percent, snapping to 100% near 0 dB. */
-export function lineToVolume(f: number): number {
+/**
+ * How near 0 dB a drag snaps to 100% on a line this many pixels tall: VOL_SNAP_DB, or more on a short line, where one
+ * pixel spans more than that, so some pixel always lands on 100%.
+ */
+export function volumeSnapDb(heightPx: number): number {
+  return Math.max(VOL_SNAP_DB, (0.75 * (VOL_DB_TOP - VOL_DB_FLOOR)) / Math.max(1, heightPx));
+}
+
+export function lineToVolume(f: number, snapDb = VOL_SNAP_DB): number {
   if (!(f > 0.005)) return 0;
   const db = VOL_DB_FLOOR + Math.min(1, f) * (VOL_DB_TOP - VOL_DB_FLOOR);
-  if (Math.abs(db) <= VOL_SNAP_DB) return 1;
+  if (Math.abs(db) <= snapDb) return 1;
   return Math.min(VOL_MAX, Math.max(0.01, Math.round(fromDb(db) * 100) / 100));
 }
 
