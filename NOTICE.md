@@ -180,12 +180,12 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## mp4-muxer and webm-muxer
+## webm-muxer
 
-- Packages: `mp4-muxer` and `webm-muxer`
-- Used for: writing exported MP4 and WebM files (MOV files are written by Mediabunny)
-- Copyright (c) 2023 Vanilagy (mp4-muxer) and Copyright (c) 2022 Vanilagy (webm-muxer)
-- Licence: MIT License, https://github.com/Vanilagy/mp4-muxer/blob/main/LICENSE and https://github.com/Vanilagy/webm-muxer/blob/main/LICENSE
+- Package: `webm-muxer`
+- Used for: writing exported WebM files (MP4 and MOV files are written by Mediabunny)
+- Copyright (c) 2022 Vanilagy
+- Licence: MIT License, https://github.com/Vanilagy/webm-muxer/blob/main/LICENSE
 
 ## Fonts
 

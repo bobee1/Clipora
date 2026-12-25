@@ -7,12 +7,13 @@ URL="${SITE_URL:-https://clipora-6ti.pages.dev/}"
 SKIP='^(android|desktop|desktopstart|desktopupdate|hostready)$' # the apps' own checks, which need the apps
 files=()
 for f in tests/e2e/*.mjs; do b="$(basename "$f" .mjs)"; [[ "$b" =~ $SKIP ]] || files+=("$b"); done
+if [[ -n "${ONLY:-}" ]]; then files=($ONLY); fi
 i=0; failed=0
 for b in "${files[@]}"; do
   i=$((i + 1))
   (( (i - 1) % SHARDS == SHARD - 1 )) || continue
   echo "::group::$b"
-  out="$(timeout 900 node "tests/e2e/$b.mjs" "$URL" 2>&1)"; code=$?
+  out="$(perl -e "alarm 900; exec @ARGV" node "tests/e2e/$b.mjs" "$URL" 2>&1)"; code=$?
   echo "$out"
   echo "::endgroup::"
   p=$(grep -c '^PASS' <<<"$out" || true); f=$(grep -c '^FAIL' <<<"$out" || true)

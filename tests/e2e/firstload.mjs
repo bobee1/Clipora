@@ -65,7 +65,7 @@ if (vids) {
 // Export still works with the writers loaded on demand.
 const exp = await page.evaluate(() => window.__clipora.exportFirstFrames().then((r) => ({ r }), (e) => ({ e: String(e) })));
 ok(!!exp.r, 'an export runs with the file writers loaded on demand' + (exp.e ? ': ' + exp.e : ''));
-ok(has(/^mp4-muxer-/), 'the MP4 writer loads for the export');
+ok(has(/^mediabunny-/), 'the MP4 writer loads for the export');
 
 ok(errs.length === 0, 'no page errors: ' + errs.join(' | '));
 await browser.close();

@@ -15,6 +15,9 @@ function launchOptions(o = {}) {
       'media.autoplay.blocking_policy': 0,
       'media.autoplay.block-webaudio': false,
       'dom.webgpu.enabled': true,
+      // the test machine has no graphics card; Firefox draws WebGL in software only when told to
+      'webgl.force-enabled': true,
+      'webgl.disabled': false,
       ...(args.some((a) => /use-fake-(device|ui)-for-media-stream/.test(a))
         ? { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true }
         : {}),

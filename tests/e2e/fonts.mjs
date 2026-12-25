@@ -47,7 +47,7 @@ const newProject = async (first) => {
   await wait(400);
 };
 const toast = () => page.evaluate(() => document.querySelector('.toast')?.textContent ?? '');
-const SYS = '/usr/share/fonts/truetype/crosextra/';
+const SYS = process.env.FONT_DIR || '/usr/share/fonts/truetype/crosextra/';
 const read = (p) => fs.readFileSync(p);
 const addFont = async (name, buffer, mimeType = 'font/ttf') => {
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-testid=font-add]')]);

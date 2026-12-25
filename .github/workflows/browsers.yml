@@ -1,49 +1,82 @@
 name: Other browsers
 
-# Step 143: runs Clipora's end-to-end checks against the live site in Firefox and in WebKit (Safari's engine), in
-# shares that run side by side, and a walk through the editor in Safari itself on a Mac. Run it from
-# Actions > Other browsers > Run workflow.
+# Step 143: runs Clipora's end-to-end checks against the live site in Firefox (on Linux) and in WebKit, Safari's
+# engine (on a Mac, where it plays H.264 as Safari does), in shares that run side by side, and a walk through the
+# editor in Safari itself on a Mac. Run it from Actions > Other browsers > Run workflow.
 on:
   workflow_dispatch:
     inputs:
       browsers:
         description: 'Browsers: all, firefox, webkit or safari'
         default: 'all'
+      only:
+        description: 'Only these check files, by name with spaces between (blank for all)'
+        default: ''
 
 permissions:
   contents: read
 
 jobs:
-  check:
+  firefox:
+    if: inputs.browsers == 'all' || inputs.browsers == 'firefox'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        browser: [firefox, webkit]
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
-      BROWSER: ${{ matrix.browser }}
+      BROWSER: firefox
       SHARD: ${{ matrix.shard }}
       SHARDS: 8
+      ONLY: ${{ inputs.only }}
     steps:
       - uses: actions/checkout@v4
-        if: inputs.browsers == 'all' || inputs.browsers == matrix.browser
       - uses: actions/setup-node@v4
-        if: inputs.browsers == 'all' || inputs.browsers == matrix.browser
         with:
           node-version: 22
-      - name: Install the test tool and ${{ matrix.browser }}
-        if: inputs.browsers == 'all' || inputs.browsers == matrix.browser
+      - name: Install the test tool, Firefox and the tools the checks use
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-pil fonts-crosextra-carlito > /dev/null
           npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
-          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps "$BROWSER"
-      - name: Run the checks in ${{ matrix.browser }} (share ${{ matrix.shard }} of 8)
-        if: inputs.browsers == 'all' || inputs.browsers == matrix.browser
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps firefox
+      - name: Run the checks in Firefox (share ${{ matrix.shard }} of 8)
         env:
           PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
           OUT_DIR: ${{ runner.temp }}/e2e/
         run: bash tests/e2e/browsers-ci.sh
+
+  webkit:
+    if: inputs.browsers == 'all' || inputs.browsers == 'webkit'
+    runs-on: macos-15-intel
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    env:
+      BROWSER: webkit
+      SHARD: ${{ matrix.shard }}
+      SHARDS: 6
+      ONLY: ${{ inputs.only }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the test tool, WebKit and the tools the checks use
+        run: |
+          brew install --quiet ffmpeg
+          brew install --quiet --cask font-carlito
+          python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow
+          npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install webkit
+      - name: Run the checks in WebKit (share ${{ matrix.shard }} of 6)
+        env:
+          PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
+          OUT_DIR: ${{ runner.temp }}/e2e/
+        run: FONT_DIR="$HOME/Library/Fonts/" bash tests/e2e/browsers-ci.sh
 
   safari:
     if: inputs.browsers == 'all' || inputs.browsers == 'safari'

@@ -45,7 +45,7 @@ clipora/
 | State + undo | Central store, immutable updates, snapshot history (200 steps), autosave. |
 | Preview | `requestAnimationFrame` clock, pooled `<video>`/`<audio>` elements kept in sync, WebAudio gain graph per clip (volume above 100%, keyframed volume, mute/solo). |
 | Compositor | Canvas 2D for layout, transforms, masks and blend modes; WebGL2 pass per layer for colour, filters, chroma key and effects. The same code renders preview and export frames. |
-| Export | Frame-accurate seek → compose → `VideoEncoder`; `OfflineAudioContext` mix → `AudioEncoder`; muxed with mp4-muxer / webm-muxer, MOV with Mediabunny; MP3 (LAME) and FLAC (libFLAC) through Mediabunny's encoders. |
+| Export | Frame-accurate seek → compose → `VideoEncoder`; `OfflineAudioContext` mix → `AudioEncoder`; muxed with Mediabunny (MP4, MOV) / webm-muxer, MOV with Mediabunny; MP3 (LAME) and FLAC (libFLAC) through Mediabunny's encoders. |
 | Storage | IndexedDB: projects, media blobs, thumbnails, waveforms. Phase 3 syncs to the cloud. |
 
 ---

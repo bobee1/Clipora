@@ -160,33 +160,24 @@ async function makeMuxer(
   annexb = false,
 ): Promise<{ muxer: AnyMuxer; buffer: () => ArrayBuffer }> {
   if (container === 'mov') return bunnyMuxer('mov', video, audio, pcm ?? null);
-  // raw H.264 is rewritten into the MP4's own form by Mediabunny, which mp4-muxer doesn't do
-  if (container === 'mp4' && annexb) return bunnyMuxer('mp4', video, audio, null);
-  if (container === 'webm') {
-    const { ArrayBufferTarget: WebmTarget, Muxer: WebmMuxer } = await import('webm-muxer');
-    const target = new WebmTarget();
-    const muxer = new WebmMuxer({
-      target,
-      video: video ? { codec: video.mux === 'av1' ? 'V_AV1' : 'V_VP9', width: video.width, height: video.height, frameRate: video.fps } : undefined,
-      audio: audio ? { codec: 'A_OPUS', numberOfChannels: 2, sampleRate: SAMPLE_RATE } : undefined,
-      firstTimestampBehavior: 'offset',
-    });
-    return { muxer: muxer as unknown as AnyMuxer, buffer: () => target.buffer };
-  }
-  const { ArrayBufferTarget, Muxer } = await import('mp4-muxer');
-  const target = new ArrayBufferTarget();
-  const muxer = new Muxer({
+  // MP4 is written with Mediabunny too: it takes raw H.264 and rewrites it into the MP4's own form, and it takes
+  // frames that come out of the encoder out of display order (Firefox's H.264 encoder uses B-frames), which
+  // mp4-muxer refuses with "Timestamps must be monotonically increasing".
+  if (container === 'mp4') return bunnyMuxer('mp4', video, audio, null);
+  void annexb;
+  const { ArrayBufferTarget: WebmTarget, Muxer: WebmMuxer } = await import('webm-muxer');
+  const target = new WebmTarget();
+  const muxer = new WebmMuxer({
     target,
-    video: video ? { codec: video.mux, width: video.width, height: video.height, frameRate: video.fps } : undefined,
-    audio: audio ? { codec: audio.mux, numberOfChannels: 2, sampleRate: SAMPLE_RATE } : undefined,
-    fastStart: 'in-memory',
+    video: video ? { codec: video.mux === 'av1' ? 'V_AV1' : 'V_VP9', width: video.width, height: video.height, frameRate: video.fps } : undefined,
+    audio: audio ? { codec: 'A_OPUS', numberOfChannels: 2, sampleRate: SAMPLE_RATE } : undefined,
     firstTimestampBehavior: 'offset',
   });
-  return { muxer, buffer: () => target.buffer };
+  return { muxer: muxer as unknown as AnyMuxer, buffer: () => target.buffer };
 }
 
 /**
- * A QuickTime (.mov) file, or an MP4 of raw H.264, written with Mediabunny: the encoded video and AAC sound as they
+ * A QuickTime (.mov) or MP4 file, written with Mediabunny: the encoded video and AAC sound as they
  * come, or the sound as plain 16-bit samples added at the end. Mediabunny's calls are async, so packets are queued
  * in order.
  */

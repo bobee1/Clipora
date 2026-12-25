@@ -30,7 +30,6 @@
     "@mediapipe/pose": "^0.5.1675469404",
     "@mediapipe/selfie_segmentation": "^0.1.1675465747",
     "mediabunny": "^1.66.8",
-    "mp4-muxer": "^5.2.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "webm-muxer": "^5.1.4"

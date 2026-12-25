@@ -50,7 +50,7 @@ const txt = p.clips.filter((c) => c.kind === 'text').at(-1);
 await page.evaluate((id) => window.__clipora.editor.set({ selection: [id], inspectorTab: 'text' }), txt.id);
 await page.waitForTimeout(300);
 const [ffc] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-testid=font-add]')]);
-await ffc.setFiles({ name: 'Carlito-Bold.ttf', mimeType: 'font/ttf', buffer: fs.readFileSync('/usr/share/fonts/truetype/crosextra/Carlito-Bold.ttf') });
+await ffc.setFiles({ name: 'Carlito-Bold.ttf', mimeType: 'font/ttf', buffer: fs.readFileSync((process.env.FONT_DIR || '/usr/share/fonts/truetype/crosextra/') + 'Carlito-Bold.ttf') });
 await page.waitForTimeout(900);
 await page.evaluate(() => {
   const ed = window.__clipora.editor;
