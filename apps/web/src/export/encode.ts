@@ -1,4 +1,4 @@
-import { projectDuration, recommendedBitrate, sceneClips, sceneVisibleAt, sourceTime, type Clip, type Project } from '@clipora/core';
+import { projectDuration, recommendedBitrate, repairAvcC, sceneClips, sceneVisibleAt, sourceTime, type Clip, type Project } from '@clipora/core';
 import { GifWriter } from './gif';
 import { renderFrame, type FrameSource, type Picture } from '../engine/compositor';
 import { zoom3dReady } from '../engine/zoom3d';
@@ -207,7 +207,8 @@ async function bunnyMuxer(
     muxer: {
       addVideoChunk(c, m) {
         const p = mb.EncodedPacket.fromEncodedChunk(c);
-        queue(() => vsrc!.add(p, m));
+        const meta = video?.mux === 'avc' ? fixAvcMeta(m) : m;
+        queue(() => vsrc!.add(p, meta));
       },
       addAudioChunk(c, m) {
         const p = mb.EncodedPacket.fromEncodedChunk(c);
@@ -221,6 +222,15 @@ async function bunnyMuxer(
     },
     buffer: () => target.buffer!,
   };
+}
+
+/** The encoder's H.264 set-up block, repaired where Firefox doubles bytes in it (see repairAvcC). */
+function fixAvcMeta(m?: EncodedVideoChunkMetadata): EncodedVideoChunkMetadata | undefined {
+  const d = m?.decoderConfig?.description;
+  if (!m || !d) return m;
+  const bytes = d instanceof ArrayBuffer ? new Uint8Array(d) : new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
+  const fixed = repairAvcC(bytes);
+  return fixed ? { ...m, decoderConfig: { ...m.decoderConfig!, description: fixed } } : m;
 }
 
 /** Feeds a sound buffer to an audio encoder up to a time, in 0.1 s pieces. */

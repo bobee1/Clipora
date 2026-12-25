@@ -35,6 +35,16 @@ const engine = pw[name];
 /** Grants what this engine knows of the permissions asked for, and leaves out the rest (Firefox has no
  * 'microphone' or 'clipboard-read' permission to grant; its settings above stand in for them). */
 function lenient(ctx) {
+  if (process.env.SHOW_CONSOLE === '1' && !ctx.__shown) {
+    ctx.__shown = true;
+    // prints what the page says, to find why a check fails in this engine
+    const watch = (pg) => {
+      pg.on('console', (m) => m.type() !== 'debug' && console.log(`page ${m.type()}: ${m.text().slice(0, 400)}`));
+      pg.on('pageerror', (e) => console.log(`page error: ${String(e.stack || e).slice(0, 600)}`));
+    };
+    ctx.pages().forEach(watch);
+    ctx.on('page', watch);
+  }
   const grant = ctx.grantPermissions.bind(ctx);
   ctx.grantPermissions = async (perms, opts) => {
     for (const p of perms) await grant([p], opts).catch(() => {});
