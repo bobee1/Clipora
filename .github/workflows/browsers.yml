@@ -12,6 +12,9 @@ on:
       only:
         description: 'Only these check files, by name with spaces between (blank for all)'
         default: ''
+      slowmo:
+        description: 'Wait this many milliseconds before each step the checks take (blank for none)'
+        default: ''
 
 permissions:
   contents: read
@@ -30,6 +33,7 @@ jobs:
       SHARD: ${{ matrix.shard }}
       SHARDS: 8
       ONLY: ${{ inputs.only }}
+      SLOWMO: ${{ inputs.slowmo }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,6 +66,7 @@ jobs:
       SHARD: ${{ matrix.shard }}
       SHARDS: 6
       ONLY: ${{ inputs.only }}
+      SLOWMO: ${{ inputs.slowmo }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
