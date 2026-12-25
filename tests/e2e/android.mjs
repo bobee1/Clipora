@@ -50,7 +50,7 @@ if (DEVICE) {
       nativePromise: async (plugin, method, o = {}) => {
         window.__android.calls.push(`${plugin}.${method}`);
         if (plugin !== 'ClipFiles') throw new Error('no plugin');
-        if (method === 'info') return { version: v, android: '14', webview: '131.0' };
+        if (method === 'info') return { version: v, android: '14', webview: '131.0', build: 'test' };
         if (method === 'begin') { const id = `0000000${++n}-0000-0000-0000-000000000000`.slice(-36); files.set(id, { name: o.name, parts: [] }); return { id }; }
         const f = files.get(o.id);
         if (!f) throw new Error('That file is gone.');
@@ -122,6 +122,8 @@ await page.locator('[aria-label="Settings"]').first().click();
 await page.locator('[data-testid="install-state"]').waitFor({ timeout: 15000 });
 const appText = (await page.locator('[data-testid="install-state"]').textContent()) || '';
 ok(new RegExp(`Android app, version ${version.replace(/\./g, '\\.')}`).test(appText) && /Downloads > Clipora/.test(appText), `Settings > App says it's the Android app with its version (${appText.trim()})`);
+const upd = (await page.locator('[data-testid="update-line"]').textContent().catch(() => '')) || '';
+ok(/test build/.test(upd) && /save the ones you want as project files/.test(upd), `Settings > App says it's a test build and how updating works (${upd.trim().slice(0, 60)}...)`);
 ok((await page.locator('[data-testid="offline-ready"]').textContent()).trim() === 'Ready', 'Settings > Offline says it opens without internet');
 await shot('android-settings.png');
 await page.keyboard.press('Escape');
@@ -182,6 +184,7 @@ if (canShareBtn) {
     if (page.isClosed()) page = await (await device.webView({ pkg: PKG }, { timeout: 30000 })).page();
     await page.evaluate(() => 1).catch(async () => { page = await (await device.webView({ pkg: PKG }, { timeout: 30000 })).page(); });
   } else {
+    await page.waitForFunction(() => window.__android.shared.length > 0, null, { timeout: 30000 }).catch(() => {});
     const shared = await page.evaluate(() => window.__android.shared);
     ok(shared.length === 1 && /\.mp4$/.test(shared[0].name) && shared[0].mime === 'video/mp4' && shared[0].size === mp4?.size, `the video goes to the share sheet whole (${JSON.stringify(shared)})`);
   }

@@ -4,8 +4,14 @@ apply plugin: 'com.android.application'
 def clipora = { ->
     def v = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
     def p = v.tokenize('.').collect { it as int }
-    [version: v, code: p[0] * 10000 + p[1] * 100 + p[2]]
+    // cliporaCodeBump: only for the check that a newer build installs over an older one (android.yml)
+    def bump = (project.findProperty('cliporaCodeBump') ?: '0') as int
+    [version: v, code: p[0] * 10000 + p[1] * 100 + p[2] + bump]
 }()
+
+// The release key (step 141): a keystore file and its password from the environment, which GitHub Actions fills from
+// the repository's secrets. Without them a release build is left unsigned; test builds use Android's debug key.
+def releaseKey = System.getenv('CLIPORA_ANDROID_KEYSTORE')
 
 android {
     namespace = "app.clipora.editor"
@@ -24,8 +30,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (releaseKey) {
+            release {
+                storeFile file(releaseKey)
+                storePassword System.getenv('CLIPORA_ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('CLIPORA_ANDROID_KEY_ALIAS') ?: 'clipora'
+                keyPassword System.getenv('CLIPORA_ANDROID_KEY_PASSWORD') ?: System.getenv('CLIPORA_ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (releaseKey) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

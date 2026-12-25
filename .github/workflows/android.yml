@@ -1,8 +1,10 @@
 name: Android app
 
 # Builds Clipora for Android (mobile/) and checks the app on an Android emulator. Run it from Actions > Android app >
-# Run workflow; it also runs when the Android app's files change. The APK is kept as the run's artifact for 30 days.
-# This is a test build (not signed with a release key yet), so a newer one installs after removing the old one.
+# Run workflow; it also runs when the Android app's files change. The apps are kept as the run's artifacts for 30 days.
+# With the repository secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD (step 141, docs/ANDROID.md),
+# the release build is signed with that key, so each new version installs over the last; without them it is signed
+# with a key made for the check only and not kept, and only the test build is kept.
 on:
   workflow_dispatch:
   push:
@@ -47,6 +49,37 @@ jobs:
           mkdir -p ../release
           cp app/build/outputs/apk/debug/app-debug.apk "../release/Clipora-$V-android-test.apk"
           ls -l ../release
+      - name: Build the signed Android app
+        working-directory: mobile/android
+        env:
+          KEY_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/clipora-release.keystore"
+          if [ -n "$KEY_B64" ] && [ -n "$KEY_PASS" ]; then
+            # the key as saved (Windows' certutil adds BEGIN and END lines, which are dropped)
+            printf '%s' "$KEY_B64" | grep -v -- '-----' | tr -d '\r\n ' | base64 -d > "$KS"
+            echo "KEY_KIND=release" >> "$GITHUB_ENV"
+            echo "Signing with the release key from the repository's secrets."
+          else
+            KEY_PASS="$(openssl rand -hex 24)"
+            echo "::add-mask::$KEY_PASS"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias clipora -keyalg RSA -keysize 2048 -validity 2 \
+              -dname "CN=Clipora check only" -storepass "$KEY_PASS" -keypass "$KEY_PASS" >/dev/null
+            echo "KEY_KIND=check" >> "$GITHUB_ENV"
+            echo "No release key in the repository's secrets yet: signing with a key made for this check only (not kept)."
+          fi
+          export CLIPORA_ANDROID_KEYSTORE="$KS" CLIPORA_ANDROID_KEYSTORE_PASSWORD="$KEY_PASS"
+          V="$(node -p "require('../package.json').version")"
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "../release/Clipora-$V-android.apk"
+          ./gradlew --no-daemon -PcliporaCodeBump=1 assembleRelease
+          mkdir -p ../check && cp app/build/outputs/apk/release/app-release.apk "../check/Clipora-$V-android-next.apk"
+          rm -f "$KS"
+          SIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$SIGNER" verify --print-certs "../release/Clipora-$V-android.apk" | grep -E 'Signer #1 certificate (DN|SHA-256)'
+          echo "RELEASE_APK=$PWD/../release/Clipora-$V-android.apk" >> "$GITHUB_ENV"
+          echo "RELEASE_NEXT_APK=$PWD/../check/Clipora-$V-android-next.apk" >> "$GITHUB_ENV"
       - name: Let the emulator use the processor's virtualisation
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -71,8 +104,15 @@ jobs:
           script: bash tests/e2e/android-ci.sh mobile/release/Clipora-*-android-test.apk
       - uses: actions/upload-artifact@v4
         with:
+          name: Clipora-android-test
+          path: mobile/release/*-android-test.apk
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: env.KEY_KIND == 'release'
+        with:
           name: Clipora-android
-          path: mobile/release/*.apk
+          path: mobile/release/Clipora-*-android.apk
           retention-days: 30
           if-no-files-found: error
       - uses: actions/upload-artifact@v4

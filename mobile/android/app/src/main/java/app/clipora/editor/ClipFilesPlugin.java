@@ -189,6 +189,9 @@ public class ClipFilesPlugin extends Plugin {
             r.put("version", "");
         }
         r.put("android", Build.VERSION.RELEASE);
+        // a test build (debuggable, Android's debug key) or a release build (Clipora's release key)
+        boolean test = (getContext().getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        r.put("build", test ? "test" : "release");
         PackageInfo wv = WebView.getCurrentWebViewPackage();
         r.put("webview", wv != null ? wv.versionName : "");
         call.resolve(r);

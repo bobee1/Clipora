@@ -95,7 +95,9 @@ function AndroidAppSection() {
         <span className="pref-text">
           <span className="pref-label">Updates</span>
           <span className="pref-hint" data-testid="update-line">
-            New versions of the Android app will be on Clipora's Releases page.
+            {i?.build === 'release'
+              ? "New versions are on Clipora's Releases page. Install the newer app over this one; your projects stay."
+              : "This is a test build. A newer version installs only after removing this one, which removes its projects, so save the ones you want as project files first."}
           </span>
         </span>
         <button className="btn" onClick={() => window.open(RELEASES_URL, '_blank', 'noopener')}>

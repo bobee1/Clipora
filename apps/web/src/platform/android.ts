@@ -30,6 +30,8 @@ export interface AndroidInfo {
   android: string;
   /** The system WebView's version, which runs the editor. */
   webview: string;
+  /** 'release' (signed with Clipora's release key: newer versions install over it) or 'test' (step 141). */
+  build?: 'release' | 'test';
 }
 
 let info: Promise<AndroidInfo | null> | null = null;
