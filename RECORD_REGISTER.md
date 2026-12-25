@@ -352,6 +352,7 @@ Generated from git: every commit that built a step.
 | 138 | desktop start time | 2026-12-24 15:13 | 70140f1 |
 | 139 | publish the checked desktop files once with gh | 2026-12-24 19:03 | 032ec9f |
 | 140 | Android app | 2026-12-24 20:19 | 06296a7 |
+| 141 | Android release key | 2026-12-25 03:38 | 3294310 |
 <!-- steps:end -->
 
 ## Commit log
@@ -632,4 +633,9 @@ Generated from git: every commit, oldest first.
 | 2026-12-24 20:46 | 5a3944f | Android check: report what happens on Save project file |
 | 2026-12-24 20:59 | d975fbf | Android: tell Downloads the type from the file's name, so a .clipora keeps its name |
 | 2026-12-24 21:16 | b6922e7 | Step 140 docs: Android guide, status, roadmap, register |
+| 2026-12-24 21:16 | abe9313 | Register: step 140 |
+| 2026-12-25 03:38 | 3294310 | Step 141: Android release key |
+| 2026-12-25 03:43 | 468a4f0 | Android signing check: find apksigner in any build-tools folder |
+| 2026-12-25 03:53 | d5ca7e6 | Android signing check: check the release build isn't debuggable; allow the downgrade so only the key decides |
+| 2026-12-25 04:03 | 7e96cad | Step 141 docs: making the release key and adding it to GitHub; status, roadmap, register |
 <!-- commits:end -->
