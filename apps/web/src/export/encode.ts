@@ -209,7 +209,7 @@ async function bunnyMuxer(
       addVideoChunk(c, m) {
         const p = mb.EncodedPacket.fromEncodedChunk(c);
         const meta = video?.mux === 'avc' ? fixAvcMeta(m) : m;
-        queue(() => vsrc!.add(p, meta));
+        queue(async () => vsrc!.add(p, video?.mux === 'avc' ? await fixMatrixMeta(meta) : meta));
       },
       addAudioChunk(c, m) {
         const p = mb.EncodedPacket.fromEncodedChunk(c);
@@ -223,6 +223,71 @@ async function bunnyMuxer(
     },
     buffer: () => target.buffer!,
   };
+}
+
+/** The YUV sums each H.264 codec string's encoder really uses here, found once by encoding and decoding one colour. */
+const measured = new Map<string, Promise<'bt601' | 'bt709' | null>>();
+
+/**
+ * Which YUV sums this browser's encoder uses for a codec string: a 64x64 frame of rgb(200, 40, 40) is encoded and
+ * decoded, and its brightness (Y) tells BT.601 (about 92, or 88 at full range) from BT.709 (about 80, or 74). Null
+ * where that can't be told (the decoder gives RGB, or something fails).
+ */
+function encoderMatrix(codec: string): Promise<'bt601' | 'bt709' | null> {
+  let p = measured.get(codec);
+  if (!p) {
+    p = (async () => {
+      let frame: VideoFrame | null = null;
+      try {
+        const cv = new OffscreenCanvas(64, 64);
+        const g = cv.getContext('2d')!;
+        g.fillStyle = 'rgb(200,40,40)';
+        g.fillRect(0, 0, 64, 64);
+        let chunk: EncodedVideoChunk | null = null;
+        let dc: VideoDecoderConfig | undefined;
+        const enc = new VideoEncoder({ output: (c, m) => { chunk ??= c; dc ??= m?.decoderConfig; }, error: () => {} });
+        enc.configure({ codec, width: 64, height: 64, bitrate: 1e6, framerate: 30, avc: { format: 'avc' } } as VideoEncoderConfig);
+        const f = new VideoFrame(cv, { timestamp: 0 });
+        enc.encode(f, { keyFrame: true });
+        f.close();
+        await Promise.race([enc.flush(), new Promise((r) => setTimeout(r, 5000))]);
+        enc.close();
+        if (!chunk || !dc) return null;
+        const dec = new VideoDecoder({ output: (v) => (frame ? v.close() : (frame = v)), error: () => {} });
+        dec.configure(dc);
+        dec.decode(chunk);
+        await Promise.race([dec.flush(), new Promise((r) => setTimeout(r, 5000))]);
+        dec.close();
+        const fr = frame as VideoFrame | null;
+        if (!fr || !fr.format || !/^(I4|NV12)/.test(fr.format)) return null;
+        const buf = new Uint8Array(fr.allocationSize());
+        const layout = await fr.copyTo(buf);
+        const y = buf[layout[0]!.offset + 32 * layout[0]!.stride + 32]!;
+        const full = !!(dc.colorSpace?.fullRange ?? fr.colorSpace?.fullRange);
+        const [y601, y709] = full ? [88, 74] : [92, 80];
+        return Math.abs(y - y601) < 5 ? 'bt601' : Math.abs(y - y709) < 5 ? 'bt709' : null;
+      } catch {
+        return null;
+      } finally {
+        (frame as VideoFrame | null)?.close();
+      }
+    })();
+    measured.set(codec, p);
+  }
+  return p;
+}
+
+/**
+ * The colour matrix the file names, made to match the one the encoder used. Firefox's H.264 encoder uses BT.601's sums
+ * but says BT.709, so players showed its reds and blues with too much green; the file now says BT.601.
+ */
+async function fixMatrixMeta(m?: EncodedVideoChunkMetadata): Promise<EncodedVideoChunkMetadata | undefined> {
+  const dc = m?.decoderConfig;
+  if (!m || !dc) return m;
+  const says = dc.colorSpace?.matrix ?? 'bt709';
+  if (says !== 'bt709' || (await encoderMatrix(dc.codec)) !== 'bt601') return m;
+  const cs = dc.colorSpace ?? {};
+  return { ...m, decoderConfig: { ...dc, colorSpace: { primaries: cs.primaries ?? 'bt709', transfer: cs.transfer ?? 'bt709', fullRange: cs.fullRange ?? false, matrix: 'smpte170m' } } };
 }
 
 /** The encoder's H.264 set-up block, repaired where Firefox doubles bytes in it (see repairAvcC). */
