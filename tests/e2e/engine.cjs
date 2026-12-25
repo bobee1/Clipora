@@ -79,7 +79,13 @@ function quietReloads(pg) {
 }
 function wrapBrowser(b) {
   const newContext = b.newContext.bind(b);
-  b.newContext = async (o) => lenient(await newContext(o));
+  // permissions this engine doesn't know make newContext fail, so they are granted one by one instead
+  b.newContext = async (o = {}) => {
+    const { permissions, ...rest } = o;
+    const ctx = lenient(await newContext(rest));
+    if (permissions?.length) await ctx.grantPermissions(permissions);
+    return ctx;
+  };
   const newPage = b.newPage.bind(b);
   b.newPage = async (o) => { const pg = await newPage(o); lenient(pg.context()); return quietReloads(pg); };
   return b;

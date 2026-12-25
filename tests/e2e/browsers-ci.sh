@@ -5,8 +5,11 @@
 set -uo pipefail
 URL="${SITE_URL:-https://clipora-6ti.pages.dev/}"
 SKIP='^(android|desktop|desktopstart|desktopupdate|hostready|safari)$' # the apps' own checks, which need the apps
+# and checks that drive Chromium's own controls (touch and screen emulation, the install prompt) through its
+# DevTools connection, which Firefox and WebKit don't have
+SKIP_CHROMIUM_ONLY='^(phone|together4|installapp)$'
 files=()
-for f in tests/e2e/*.mjs; do b="$(basename "$f" .mjs)"; [[ "$b" =~ $SKIP ]] || files+=("$b"); done
+for f in tests/e2e/*.mjs; do b="$(basename "$f" .mjs)"; [[ "$b" =~ $SKIP || "$b" =~ $SKIP_CHROMIUM_ONLY ]] || files+=("$b"); done
 if [[ -n "${ONLY:-}" ]]; then files=($ONLY); fi
 i=0; failed=0
 for b in "${files[@]}"; do

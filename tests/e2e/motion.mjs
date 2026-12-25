@@ -351,7 +351,7 @@ ok((await clip(bv.id)).processed && !(await clip(bv.id)).reversed, 'a smoothed c
 if (doExport) {
   await exportMp4();
   const ex = await redInExport(Array.from({ length: 10 }, (_, i) => 1.0 + (i + 0.5) / 30));
-  ok(new Set(ex.map((r) => Math.round(r.x * 400))).size >= 9, `the 720p export moves on every frame too (${new Set(ex.map((r) => Math.round(r.x * 400))).size} places in 10 frames)`);
+  ok(new Set(ex.map((r) => Math.round(r.x * 400))).size >= 9, `the 720p export moves on every frame too (${new Set(ex.map((r) => Math.round(r.x * 400))).size} places in 10 frames: ${ex.map((r) => r.x.toFixed(3)).join(' ')})`);
   await page.click('.modal button[aria-label="Close"]');
 }
 

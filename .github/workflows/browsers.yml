@@ -47,6 +47,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg python3-pil fonts-crosextra-carlito xvfb libgl1-mesa-dri pulseaudio > /dev/null
+          npm ci --ignore-scripts --no-audit --no-fund > /dev/null # the fonts some checks load from node_modules
           npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps firefox
       - name: Run the checks in Firefox (share ${{ matrix.shard }} of 8)
@@ -93,6 +94,7 @@ jobs:
           "$RUNNER_TEMP/bin/ffmpeg" -version | head -1
           brew install --quiet --cask font-carlito
           python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow
+          npm ci --ignore-scripts --no-audit --no-fund > /dev/null # the fonts some checks load from node_modules
           npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install webkit
       - name: Run the checks in WebKit (share ${{ matrix.shard }} of 6)
@@ -126,6 +128,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg python3-pil fonts-crosextra-carlito xvfb pulseaudio gstreamer1.0-libav gstreamer1.0-plugins-ugly gstreamer1.0-plugins-bad gstreamer1.0-plugins-good > /dev/null
+          npm ci --ignore-scripts --no-audit --no-fund > /dev/null # the fonts some checks load from node_modules
           npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps webkit
       - name: Run the checks in WebKit on Linux (share ${{ matrix.shard }} of 8)

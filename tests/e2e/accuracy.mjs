@@ -205,8 +205,9 @@ await page2.waitForSelector('.ratio-pick', { timeout: 30000 });
 await page2.locator('.ratio-pick').first().click();
 await page2.waitForFunction(() => window.__clipora.app.get().screen === 'editor', null, { timeout: 20000 });
 await page2.waitForTimeout(800);
-const hi = await page2.evaluate(() => document.querySelector('.player-frame canvas').width);
-ok(hi > 960 && hi <= 1920, `on a high-density screen the preview draws at the screen's pixels (${hi} wide)`);
+const [hi, dpr] = await page2.evaluate(() => [document.querySelector('.player-frame canvas').width, window.devicePixelRatio]);
+// (Firefox's test tool, in a window on a stand-in screen, may leave the screen at one pixel per point)
+ok(dpr < 2 ? hi <= 960 : hi > 960 && hi <= 1920, `on a high-density screen the preview draws at the screen's pixels (${hi} wide at ${dpr} pixels per point)`);
 await ctx2.close();
 
 ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
