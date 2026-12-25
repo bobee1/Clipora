@@ -4,7 +4,7 @@
 # its name; the job fails if any check fails, after all its files have run.
 set -uo pipefail
 URL="${SITE_URL:-https://clipora-6ti.pages.dev/}"
-SKIP='^(android|desktop|desktopstart|desktopupdate|hostready)$' # the apps' own checks, which need the apps
+SKIP='^(android|desktop|desktopstart|desktopupdate|hostready|safari)$' # the apps' own checks, which need the apps
 files=()
 for f in tests/e2e/*.mjs; do b="$(basename "$f" .mjs)"; [[ "$b" =~ $SKIP ]] || files+=("$b"); done
 if [[ -n "${ONLY:-}" ]]; then files=($ONLY); fi
