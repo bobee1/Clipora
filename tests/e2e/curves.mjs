@@ -53,7 +53,7 @@ await page.waitForTimeout(200);
 // ---------- the curve button ----------
 ok((await btn.getAttribute('aria-label')) === 'Curve: Linear', 'on a keyframe the inspector shows its curve, Linear');
 await seek(text.start + 0.5);
-ok((await page.locator('.kf-curve-btn').count()) === 0, 'between keyframes there is no curve to pick');
+ok((await page.locator('.kf-curve-btn').count()) === 0, `between keyframes there is no curve to pick (${await page.locator('.kf-curve-btn').count()} shown at ${(await page.evaluate(() => window.__clipora.getPlayhead())).toFixed(3)} s)`);
 await seek(text.start + 0.5);
 const linear05 = await posX();
 ok(near(linear05 / W, -0.15, 0.003), `a linear move is a quarter of the way at a quarter of the time (${(linear05 / W).toFixed(3)})`);

@@ -159,7 +159,8 @@ const fr = await page.evaluate(async () => {
   return { a: await r(b, 0.7), b: await r(b, 1.2), w: await r(b, 0.3) };
 }).catch((e) => ({ error: String(e) }));
 await page.click('.modal button[aria-label="Close"]');
-const litMean = (g) => { const l = g.filter((p) => p[0] + p[1] + p[2] > 240); return [0, 1, 2].map((k) => l.reduce((s, p) => s + p[k], 0) / Math.max(1, l.length)); };
+// the brighter half of the lit points, as in look(): the middle of the letters, not their soft edges
+const litMean = (g) => { const l = g.filter((p) => p[0] + p[1] + p[2] > 240).sort((a, b) => b[0] + b[1] + b[2] - (a[0] + a[1] + a[2])); const h = l.slice(0, Math.max(1, Math.ceil(l.length / 2))); return [0, 1, 2].map((k) => h.reduce((s, p) => s + p[k], 0) / Math.max(1, h.length)); };
 if (fr.error) ok(false, 'the export could be read back: ' + fr.error);
 else {
   const cs = (await C(id)).beatHits.colors;
