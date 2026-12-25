@@ -63,7 +63,7 @@ async function exportWith(page, codec) {
   const { page, warns } = await open(false);
   const s = await sample(page);
   ok(s.videos === 3 && s.raw > 0, `as on iOS, the sample project is made with raw H.264 (${s.videos} videos of ${s.n} clips in ${s.secs} s; ${s.raw} raw pieces, ${s.silent} held back)`);
-  ok(warns.some((w) => /H\.264 encoder stopped responding\..*Trying its raw form/.test(w)), `Clipora noticed and tried raw H.264 (${warns.find((w) => /stopped responding/.test(w)) || 'no note'})`);
+  ok(warns.some((w) => /H\.264 encoder \(avc1[^)]*\) gave nothing back in a quick try/.test(w)), `Clipora noticed in a quick try and moved on (${warns.find((w) => /quick try/.test(w)) || 'no note'})`);
   const before = await page.evaluate(() => window.__raw);
   const e = await exportWith(page, 'H.264');
   const after = await page.evaluate(() => window.__raw);
@@ -76,7 +76,7 @@ async function exportWith(page, codec) {
   const { page, warns } = await open(true);
   const s = await sample(page);
   ok(s.videos === 3 && s.raw === 0, `with H.264 silent in every form, the sample project is made with the next codec (${s.videos} videos in ${s.secs} s)`);
-  ok(warns.some((w) => /Trying the next codec/.test(w)), 'Clipora noticed and moved on to the next codec');
+  ok(warns.filter((w) => /quick try/.test(w) && / raw /.test(w)).length > 0, 'Clipora tried raw H.264 too before the next codec');
   const e = await exportWith(page, 'H.264');
   ok(e === 'stalled', `an H.264 export says the encoder stopped and to try another codec (${e})`);
   await page.locator('.modal .btn.primary', { hasText: 'Try again' }).click().catch(() => {});

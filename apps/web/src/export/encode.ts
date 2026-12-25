@@ -286,16 +286,17 @@ export async function encodeVideo(job: EncodeJob): Promise<EncodeResult> {
   const ids: VideoCodecId[] = job.codec ? [job.codec] : ['h264', 'vp9', 'av1'];
   let stalled: Error | null = null;
   for (const id of ids) {
-    const first = await pickVideoCodec(id, width, height, fps, br);
-    if (!first) continue;
-    // H.264 can also come raw (Annex B): iOS's web view gives that when it stalls on the usual form (step 142)
-    const forms = id === 'h264' ? [first, await annexbForm(first)] : [first];
-    for (let k = 0; k < forms.length; k++) {
-      const vc = forms[k];
-      if (!vc) continue;
-      const key = id + (vc.annexb ? '-annexb' : '');
+    for (const vc of await videoForms(id, width, height, fps, br)) {
+      const key = formKey(vc);
       if (stalledCodecs.has(key)) {
         stalled ??= new EncoderStalled(vc.label); // stalled before in this session
+        continue;
+      }
+      // a quick try first, so a form that would stall costs a moment and not a whole export (step 142)
+      if (!(await answers(vc))) {
+        stalledCodecs.add(key);
+        console.warn(`The ${vc.label} encoder (${key}) gave nothing back in a quick try. Trying the next form.`);
+        stalled ??= new EncoderStalled(vc.label);
         continue;
       }
       try {
@@ -303,7 +304,7 @@ export async function encodeVideo(job: EncodeJob): Promise<EncodeResult> {
       } catch (e) {
         if (!(e instanceof EncoderStalled)) throw e;
         stalledCodecs.add(key);
-        console.warn(`${e.message} Trying ${forms.slice(k + 1).some(Boolean) ? 'its raw form' : 'the next codec'}.`);
+        console.warn(`${e.message} Trying the next form.`);
         stalled = e;
       }
     }
@@ -317,14 +318,80 @@ export async function encodeVideo(job: EncodeJob): Promise<EncodeResult> {
   );
 }
 
-/** The same H.264 choice in its raw form, if the browser makes that. */
-async function annexbForm(vc: VideoChoice): Promise<VideoChoice | null> {
-  const config = { ...vc.config, avc: { format: 'annexb' } } as VideoEncoderConfig;
-  try {
-    return (await VideoEncoder.isConfigSupported(config)).supported ? { ...vc, config, annexb: true } : null;
-  } catch {
-    return null;
+const formKey = (vc: VideoChoice): string => `${vc.config.codec}${vc.annexb ? ' raw' : ''} ${vc.config.width}x${vc.config.height}`;
+
+/**
+ * Every way this browser says it can encode this codec at this size, best first: each codec string in the usual
+ * form, then for H.264 each in its raw form (Annex B), which iOS's web view makes when it stalls on the usual one.
+ */
+async function videoForms(id: VideoCodecId, width: number, height: number, fps: number, bitrate: number): Promise<VideoChoice[]> {
+  if (typeof VideoEncoder === 'undefined') return [];
+  const label = VIDEO_CODECS.find((c) => c.id === id)!.label;
+  const mux: VideoChoice['mux'] = id === 'h264' ? 'avc' : id;
+  const out: VideoChoice[] = [];
+  const raw: VideoChoice[] = [];
+  for (const codec of codecStrings(id, width * height > 1920 * 1088)) {
+    const config: VideoEncoderConfig = { codec, width, height, bitrate, framerate: fps, latencyMode: 'quality' };
+    if (id === 'hevc') (config as VideoEncoderConfig & { hevc?: { format: 'hevc' } }).hevc = { format: 'hevc' };
+    const forms: [VideoEncoderConfig, boolean][] =
+      id === 'h264'
+        ? [
+            [{ ...config, avc: { format: 'avc' } } as VideoEncoderConfig, false],
+            [{ ...config, avc: { format: 'annexb' } } as VideoEncoderConfig, true],
+          ]
+        : [[config, false]];
+    for (const [c, annexb] of forms) {
+      try {
+        if ((await VideoEncoder.isConfigSupported(c)).supported) (annexb ? raw : out).push({ config: c, mux, label, annexb: annexb || undefined });
+      } catch {
+        /* not this one */
+      }
+    }
   }
+  return [...out, ...raw];
+}
+
+/** Results of the quick try, per form, for this session. */
+const tried = new Map<string, boolean>();
+
+/** Whether this form's encoder gives anything back for a few frames within a few seconds. */
+async function answers(vc: VideoChoice): Promise<boolean> {
+  const key = formKey(vc);
+  const known = tried.get(key);
+  if (known !== undefined) return known;
+  let got = 0;
+  let enc: VideoEncoder | null = null;
+  let ok = false;
+  try {
+    enc = new VideoEncoder({ output: () => got++, error: () => {} });
+    enc.configure(vc.config);
+    const w = vc.config.width;
+    const h = vc.config.height;
+    const canvas = new OffscreenCanvas(w, h);
+    const x = canvas.getContext('2d', { alpha: false })!;
+    for (let i = 0; i < 3; i++) {
+      x.fillStyle = `hsl(${i * 90}, 60%, 45%)`;
+      x.fillRect(0, 0, w, h);
+      const f = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / (vc.config.framerate || 30)) });
+      enc.encode(f, { keyFrame: i === 0 });
+      f.close();
+    }
+    let timer = 0;
+    ok = await Promise.race([
+      enc.flush().then(() => got > 0, () => false),
+      new Promise<boolean>((r) => (timer = setTimeout(() => r(false), 5000) as unknown as number)),
+    ]).finally(() => clearTimeout(timer));
+  } catch {
+    ok = false;
+  } finally {
+    try {
+      if (enc && enc.state !== 'closed') enc.close();
+    } catch {
+      /* ignore */
+    }
+  }
+  tried.set(key, ok);
+  return ok;
 }
 
 async function encodeWith(vc: VideoChoice, job: EncodeJob): Promise<EncodeResult> {

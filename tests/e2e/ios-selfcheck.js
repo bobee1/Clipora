@@ -13,6 +13,16 @@
   const errs = [];
   window.addEventListener('error', (e) => errs.push(String(e.message)));
   window.addEventListener('unhandledrejection', (e) => errs.push(String(e.reason?.message || e.reason)));
+  // what the page itself says, for notes when a step fails
+  const said = [];
+  for (const k of ['warn', 'error']) {
+    const orig = console[k].bind(console);
+    console[k] = (...a) => {
+      said.push(`${k}: ${a.map((x) => (x instanceof Error ? x.message : typeof x === 'string' ? x : JSON.stringify(x))).join(' ').slice(0, 300)}`);
+      orig(...a);
+    };
+  }
+  const toasts = new Set();
   const waitFor = async (fn, ms = 30000, what = 'it') => {
     const t = Date.now();
     for (;;) {
@@ -106,8 +116,13 @@
     // 2. A sample project; Settings > App and Offline.
     await step('the sample project', async () => {
       click(byText('b', 'Open a sample project') || byText('button', 'Open a sample project'));
-      await waitFor(() => window.__clipora?.editor.get().project.clips.length >= 5, 180000, 'the sample project').catch((e) => {
-        rep(`note: the sample project: busy "${window.__clipora?.app.get().busy}", toast "${window.__clipora?.editor.get().toast?.text}", ${window.__clipora?.editor.get().project.clips.length} clips`);
+      const t0 = Date.now();
+      await waitFor(() => {
+        const t = window.__clipora?.editor.get().toast?.text;
+        if (t) toasts.add(t);
+        return window.__clipora?.editor.get().project.clips.length >= 5;
+      }, 180000, 'the sample project').then(() => rep(`note: the sample project took ${((Date.now() - t0) / 1000).toFixed(0)} s`)).catch((e) => {
+        rep(`note: the sample project: busy "${window.__clipora?.app.get().busy}", ${window.__clipora?.editor.get().project.clips.length} clips (${window.__clipora?.editor.get().project.clips.map((c) => c.kind).join(', ')}); it said: ${[...toasts].join(' | ') || 'nothing'}; ${said.slice(-6).join(' | ') || 'no warnings'}`);
         throw e;
       });
       await waitFor(() => !window.__clipora.app.get().busy && $('.editor'), 120000, 'the editor');
@@ -173,6 +188,7 @@
       const secs = ((Date.now() - t) / 1000).toFixed(1);
       click(byText('.modal .btn', 'Save video'));
       const note = await waitFor(() => (/Saved .*\.mp4 in Files > On My (iPhone|iPad) > Clipora/.exec($('.modal')?.textContent || '') || [])[0], 120000, 'the note that it saved');
+      rep(`note: export: ${($('.export-files')?.textContent || '').replace(/\s+/g, ' ').slice(0, 160)}; ${said.filter((x) => /encoder|codec/i.test(x)).slice(-3).join(' | ')}`);
       video = /Saved (.*\.mp4)/.exec(note)?.[1] || null;
       ok(!!video, `the export is saved, and the dialog says where (${note}; exported in ${secs} s)`);
       rep(`saved: ${video}`);
