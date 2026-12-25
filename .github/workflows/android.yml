@@ -76,8 +76,9 @@ jobs:
           ./gradlew --no-daemon -PcliporaCodeBump=1 assembleRelease
           mkdir -p ../check && cp app/build/outputs/apk/release/app-release.apk "../check/Clipora-$V-android-next.apk"
           rm -f "$KS"
-          SIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
-          "$SIGNER" verify --print-certs "../release/Clipora-$V-android.apk" | grep -E 'Signer #1 certificate (DN|SHA-256)'
+          SIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          echo "apksigner: $SIGNER"
+          "$SIGNER" verify --print-certs "../release/Clipora-$V-android.apk" | grep -v -i 'public key' | head -6
           echo "RELEASE_APK=$PWD/../release/Clipora-$V-android.apk" >> "$GITHUB_ENV"
           echo "RELEASE_NEXT_APK=$PWD/../check/Clipora-$V-android-next.apk" >> "$GITHUB_ENV"
       - name: Let the emulator use the processor's virtualisation
