@@ -29,9 +29,15 @@ const GRID = [];
 for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) GRID.push([(x + 0.5) / GW, (y + 0.5) / GH]);
 /** The lit part of the frame (the text on black): how much there is, where its middle is, and its mean colour. */
 const look = (px) => {
-  let n = 0, sy = 0; const rgb = [0, 0, 0];
-  px.forEach((p, i) => { if (p[0] + p[1] + p[2] > 240) { n++; sy += Math.floor(i / GW) / GH; rgb[0] += p[0]; rgb[1] += p[1]; rgb[2] += p[2]; } });
-  return { n, y: n ? sy / n : 0, rgb: rgb.map((v) => (n ? v / n : 0)) };
+  let n = 0, sy = 0;
+  const lit = [];
+  px.forEach((p, i) => { if (p[0] + p[1] + p[2] > 240) { n++; sy += Math.floor(i / GW) / GH; lit.push(p); } });
+  // the colour is the mean of the brighter half of the lit points: the middle of the letters, not their soft edges,
+  // whose share differs from browser to browser
+  lit.sort((a, b) => b[0] + b[1] + b[2] - (a[0] + a[1] + a[2]));
+  const core = lit.slice(0, Math.max(1, Math.ceil(lit.length / 2)));
+  const rgb = [0, 1, 2].map((k) => (n ? core.reduce((s, p) => s + p[k], 0) / core.length : 0));
+  return { n, y: n ? sy / n : 0, rgb };
 };
 const still = async (t) => look(await page.evaluate(([t, g, w, h]) => window.__clipora.stillPixels(t, g, w * 4, h * 4), [t, GRID, GW, GH]));
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));

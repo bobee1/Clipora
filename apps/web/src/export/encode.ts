@@ -1,3 +1,4 @@
+import { FRAME_ALPHA } from '../engine/canvas2d';
 import { projectDuration, recommendedBitrate, repairAvcC, sceneClips, sceneVisibleAt, sourceTime, type Clip, type Project } from '@clipora/core';
 import { GifWriter } from './gif';
 import { renderFrame, type FrameSource, type Picture } from '../engine/compositor';
@@ -423,7 +424,7 @@ async function encodeWith(vc: VideoChoice, job: EncodeJob): Promise<EncodeResult
     aenc.configure(ac.config);
   }
   const canvas = new OffscreenCanvas(width, height);
-  const ctx = canvas.getContext('2d', { alpha: false })!;
+  const ctx = canvas.getContext('2d', { alpha: FRAME_ALPHA })!;
   const feed = audioFeeder(aenc, job.audio ?? null);
   const close = () => {
     try {
@@ -775,7 +776,7 @@ export async function renderStill(p: Project, t: number, width: number, height: 
   try {
     await src.prepare(p, t);
     const canvas = new OffscreenCanvas(width, height);
-    const ctx = canvas.getContext('2d', { alpha: false })!;
+    const ctx = canvas.getContext('2d', { alpha: FRAME_ALPHA })!;
     renderFrame(ctx, p, t, width, height, src);
     return await canvas.convertToBlob({ type, quality });
   } finally {
@@ -801,7 +802,7 @@ export async function exportGif(p: Project, o: GifOptions): Promise<Blob> {
   const fps = o.fps ?? 10;
   const frames = Math.max(1, Math.round(duration * fps));
   const canvas = new OffscreenCanvas(o.width, o.height);
-  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true })!;
+  const ctx = canvas.getContext('2d', { alpha: FRAME_ALPHA, willReadFrequently: true })!;
   const gif = new GifWriter(o.width, o.height);
   const src = new ExportSource();
   try {

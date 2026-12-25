@@ -1,3 +1,4 @@
+import { FRAME_ALPHA } from './canvas2d';
 import { FRAME_NUDGE } from '../export/encode';
 import { projectDuration, sceneClips, sceneSoon, sceneVisibleAt, sourceTime, speedAt, type Clip, type Project } from '@clipora/core';
 import { editor, getPlayhead, onPlayhead, setPlayhead } from '../state/editor';
@@ -36,7 +37,7 @@ class Player {
 
   attach(canvas: HTMLCanvasElement): void {
     this.canvas = canvas;
-    this.ctx2d = canvas.getContext('2d', { alpha: false });
+    this.ctx2d = canvas.getContext('2d', { alpha: FRAME_ALPHA });
     this.drawn = false;
     this.dirty = true;
     if (!this.raf) this.raf = requestAnimationFrame(this.loop);
@@ -140,6 +141,8 @@ class Player {
     void ac.resume();
     this.startT = getPlayhead();
     this.t0 = ac.currentTime + 0.06;
+    this.wallFrom = null;
+    this.heardAt = { audio: ac.currentTime, wall: performance.now() / 1000 };
     editor.set({ playing: true });
     this.restartAudio();
   }
@@ -190,6 +193,7 @@ class Player {
     if (editor.get().playing) {
       this.startT = getPlayhead();
       this.t0 = (this.audio?.currentTime ?? 0) + 0.04;
+      if (this.wallFrom) this.wallFrom = { t: this.startT, wall: performance.now() / 1000 };
       this.restartAudio();
       for (const v of this.videos.values()) v.pause();
     }
@@ -201,12 +205,38 @@ class Player {
     const now = this.clock();
     this.startT = now;
     this.t0 = this.audio.currentTime + 0.04;
+    if (this.wallFrom) this.wallFrom = { t: now, wall: performance.now() / 1000 };
     this.scheduled = scheduleAudio(this.audio, this.master, editor.get().project, now, this.t0, clipSound);
   }
 
+  /** The sound card's clock and when it last moved, to tell when it has stopped (see clock). */
+  private heardAt = { audio: -1, wall: 0 };
+  /** While the sound card's clock stands still: the time and the moment the wall clock took over. */
+  private wallFrom: { t: number; wall: number } | null = null;
+
+  /**
+   * Where playing has got to. The sound card's clock leads, so picture and sound stay together; but where it stands
+   * still while playing (no sound output, as on a computer with no speakers or with its sound device busy, where
+   * Firefox's never moves), the wall clock carries on from there, so the video still plays.
+   */
   private clock(): number {
     if (!editor.get().playing || !this.audio) return getPlayhead();
-    return this.startT + Math.max(0, this.audio.currentTime - this.t0);
+    const wall = performance.now() / 1000;
+    const a = this.audio.currentTime;
+    if (a !== this.heardAt.audio) {
+      this.heardAt = { audio: a, wall };
+      if (this.wallFrom) {
+        // the sound card's clock moves again: it leads from here, with the sound started again at the picture
+        this.startT = this.wallFrom.t + (wall - this.wallFrom.wall);
+        this.t0 = a;
+        this.wallFrom = null;
+        queueMicrotask(() => editor.get().playing && this.restartAudio());
+      }
+    } else if (!this.wallFrom && wall - this.heardAt.wall > 0.5) {
+      this.wallFrom = { t: this.startT + Math.max(0, a - this.t0), wall };
+    }
+    if (this.wallFrom) return this.wallFrom.t + (wall - this.wallFrom.wall);
+    return this.startT + Math.max(0, a - this.t0);
   }
 
   private video(c: Clip): HTMLVideoElement | null {
