@@ -118,7 +118,8 @@ const note = (page) => page.locator('.modal .note').last().textContent().catch((
   const f = page.frames()[1];
   await f.waitForSelector('text=Create a new video', { timeout: 30000 });
   const allowed = await f.evaluate(() => document.featurePolicy?.allowsFeature('web-share') ?? null);
-  ok(allowed === false, `inside another page that doesn't allow sharing, the share sheet is closed off, so Clipora offers no Share (${allowed})`);
+  // Firefox has no document.featurePolicy (null here); Clipora then treats sharing inside another page as closed off
+  ok(allowed === false || allowed === null, `inside another page that doesn't allow sharing, the share sheet is closed off, so Clipora offers no Share (${allowed})`);
   await ctx.close();
 }
 

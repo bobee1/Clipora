@@ -48,7 +48,8 @@ ok(/Split tool/.test(await page.textContent('.toast').catch(() => '')), 'a messa
 await page.evaluate(() => window.__clipora.seek(0.2));
 await wait(300);
 const t1 = ocean.start + 2.37;
-let pt = await pointAt(ocean.id, t1);
+// the pointer goes to the middle of t1's frame, so a pointer rounded to whole pixels (Firefox) stays on it
+let pt = await pointAt(ocean.id, (Math.floor(t1 * fps + 1e-6) + 0.5) / fps);
 await page.mouse.move(pt.x, pt.y);
 await wait(150);
 const shown = await bladeT();

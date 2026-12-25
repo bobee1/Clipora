@@ -223,7 +223,7 @@ await lst.fill('A different line');
 await lst.press('Enter');
 await seek(6.2);
 const hC = await diff('t6.2');
-ok(hC.yellow < 10 && hC.white > 50, `once its words are rewritten a line is drawn plain (${hC.yellow} px)`);
+ok(hC.yellow < 10 && hC.white > 50, `once its words are rewritten a line is drawn plain (${hC.yellow} px; ${JSON.stringify((await caps()).map((c) => c.text.content).slice(0, 3))})`);
 await undo();
 await page.click('button[aria-label="Highlight the spoken word"]');
 await wait(200);

@@ -45,17 +45,43 @@ function lenient(ctx) {
     ctx.pages().forEach(watch);
     ctx.on('page', watch);
   }
+  if (!ctx.__paged) {
+    ctx.__paged = true;
+    const np = ctx.newPage.bind(ctx);
+    ctx.newPage = async () => quietReloads(await np());
+  }
   const grant = ctx.grantPermissions.bind(ctx);
   ctx.grantPermissions = async (perms, opts) => {
     for (const p of perms) await grant([p], opts).catch(() => {});
   };
   return ctx;
 }
+/** Firefox writes "Navigated away from page" as an error for work a page had under way when it reloads; that is
+ * the old page going, not a fault, so the checks don't hear of it. */
+const GONE = /Navigated away from page/;
+function quietReloads(pg) {
+  if (pg.__quiet) return pg;
+  pg.__quiet = true;
+  // Firefox's and WebKit's test tools lose a drag whose pointer goes outside the window, where a person's mouse in
+  // the browser keeps it, so the checks' long drags stop at the window's edge
+  const move = pg.mouse.move.bind(pg.mouse);
+  pg.mouse.move = (x, y, o) => {
+    const v = pg.viewportSize();
+    return v ? move(Math.max(1, Math.min(v.width - 2, x)), Math.max(1, Math.min(v.height - 2, y)), o) : move(x, y, o);
+  };
+  const on = pg.on.bind(pg);
+  pg.on = (ev, fn) => {
+    if (ev === 'console') return on(ev, (m) => (GONE.test(m.text()) ? undefined : fn(m)));
+    if (ev === 'pageerror') return on(ev, (e) => (GONE.test(String(e?.message || e)) ? undefined : fn(e)));
+    return on(ev, fn);
+  };
+  return pg;
+}
 function wrapBrowser(b) {
   const newContext = b.newContext.bind(b);
   b.newContext = async (o) => lenient(await newContext(o));
   const newPage = b.newPage.bind(b);
-  b.newPage = async (o) => { const pg = await newPage(o); lenient(pg.context()); return pg; };
+  b.newPage = async (o) => { const pg = await newPage(o); lenient(pg.context()); return quietReloads(pg); };
   return b;
 }
 const wrapped =

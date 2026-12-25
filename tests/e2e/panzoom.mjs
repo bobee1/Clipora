@@ -116,7 +116,8 @@ c = await clip(pic.id);
 ok(c.panZoom.to.x === 0.5 && c.panZoom.move === 'zoom-in', 'one undo takes the whole drag back');
 await page.mouse.move(fb.x + fb.width / 2, fb.y + fb.height / 2);
 await page.mouse.down();
-await page.mouse.move(fb.x + fb.width * 3, fb.y + fb.height / 2, { steps: 6 });
+// far past the photo's edge, but inside the window (Firefox's test tool doesn't move the pointer outside it)
+await page.mouse.move(Math.min(fb.x + fb.width * 3, page.viewportSize().width - 2), fb.y + fb.height / 2, { steps: 6 });
 await page.mouse.up();
 await wait(400);
 c = await clip(pic.id);

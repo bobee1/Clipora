@@ -98,6 +98,10 @@ export function startOffline(): void {
   const net = () => offline.set({ online: navigator.onLine !== false });
   window.addEventListener('online', net);
   window.addEventListener('offline', net);
+  // and a look every few seconds, for a browser that doesn't always say when the connection comes back
+  setInterval(() => {
+    if ((navigator.onLine !== false) !== offline.get().online) net();
+  }, 4000);
   if (!canWorkOffline()) return;
   offline.set({ supported: true });
   const go = () => {

@@ -167,8 +167,8 @@ await page.waitForSelector('.ratio-pick', { timeout: 30000 });
 
 // ---------- online again: save the AI tools ----------
 await ctx.setOffline(false);
-await wait(500);
-ok((await page.locator('[data-testid="offline-pill"]').count()) === 0, 'back online, the Offline mark goes');
+await page.waitForFunction(() => !document.querySelector('[data-testid="offline-pill"]'), null, { timeout: 9000 }).catch(() => {});
+ok((await page.locator('[data-testid="offline-pill"]').count()) === 0, `back online, the Offline mark goes (onLine ${await page.evaluate(() => navigator.onLine)})`);
 await newProject();
 await openSettings();
 const t0 = Date.now();
