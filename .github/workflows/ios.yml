@@ -32,9 +32,10 @@ jobs:
           node-version: 22
           cache: npm
       - name: Build the editor
+        # the unit tests run in the Android app and desktop workflows; one of them times the music maker, which the
+        # slower Intel Mac misses
         run: |
           npm ci
-          npm test
           npm run build
       - name: Copy the editor into the iPhone app
         working-directory: mobile
