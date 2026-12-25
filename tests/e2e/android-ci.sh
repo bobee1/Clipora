@@ -16,7 +16,7 @@ ANDROID=1 node tests/e2e/android.mjs | tee "$RUNNER_TEMP/android.log"
 if grep -q '^FAIL' "$RUNNER_TEMP/android.log"; then exit 1; fi
 
 # Step 141: the release build, signed with the release key (or, before the key is added, a key made for this check
-# only). It installs and opens; it can't be inspected (its WebView isn't debuggable); a newer build signed with the
+# only). It installs and opens; it isn't debuggable; a newer build signed with the
 # same key installs over it, keeping the app; and the test build, signed with another key, can't.
 if [ -n "${RELEASE_APK:-}" ]; then
   pass() { echo "PASS $1"; }
@@ -31,8 +31,9 @@ if [ -n "${RELEASE_APK:-}" ]; then
   pid="$(adb shell pidof "$PKG" | tr -d '\r' || true)"
   top="$(adb shell dumpsys activity activities | grep -m1 topResumedActivity)"
   [[ -n "$pid" && "$top" == *"$PKG/.MainActivity"* ]] && pass "and opens Clipora ($code1)" || fail "and opens Clipora (pid '$pid', $top)"
-  adb shell cat /proc/net/unix > "$RUNNER_TEMP/unix.txt" || true
-  if [[ -n "$pid" ]] && grep -q "webview_devtools_remote_${pid}\b" "$RUNNER_TEMP/unix.txt"; then fail "its WebView can be inspected"; else pass "its WebView can't be inspected (not a test build)"; fi
+  # (the emulator's own system makes every WebView inspectable, so the app's flag is what's checked)
+  ra="$(adb shell run-as "$PKG" id 2>&1 || true)"
+  if adb shell dumpsys package "$PKG" | grep -m1 'pkgFlags=' | grep -q DEBUGGABLE || [[ "$ra" == *uid=* ]]; then fail "it is a test build ($ra)"; else pass "it isn't a test build: its files and WebView are closed to other tools"; fi
   out="$(adb install -r "$RELEASE_NEXT_APK" 2>&1 || true)"
   code2="$(adb shell dumpsys package "$PKG" | grep -m1 -o 'versionCode=[0-9]*')"
   [[ "$out" == *Success* && "$code2" != "$code1" ]] && pass "a newer build with the same key installs over it ($code1 to $code2)" || fail "a newer build with the same key installs over it: $out ($code1, $code2)"
@@ -40,7 +41,7 @@ if [ -n "${RELEASE_APK:-}" ]; then
   sleep 6
   top="$(adb shell dumpsys activity activities | grep -m1 topResumedActivity)"
   [[ "$top" == *"$PKG/.MainActivity"* ]] && pass "and the updated app opens" || fail "and the updated app opens ($top)"
-  out="$(adb install -r "$APK" 2>&1 || true)"
+  out="$(adb install -r -d "$APK" 2>&1 || true)"
   [[ "$out" == *INSTALL_FAILED_UPDATE_INCOMPATIBLE* ]] && pass "a build signed with another key can't replace it" || fail "a build signed with another key can't replace it: $out"
   [[ "$FAILED" == 0 ]]
 fi
