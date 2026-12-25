@@ -232,8 +232,9 @@ export const matrixProbe: { codec?: string; y?: number; format?: string | null; 
 
 /**
  * Which YUV sums this browser's encoder uses for a codec string: a 64x64 frame of rgb(200, 40, 40) is encoded and
- * decoded, and its brightness (Y) tells BT.601 (about 92, or 88 at full range) from BT.709 (about 80, or 74). Null
- * where that can't be told (the decoder gives RGB, or something fails).
+ * decoded, and its brightness (Y) tells BT.601 (about 92, or 88 at full range) from BT.709 (about 80, or 74); where
+ * the decoder gives RGB (Firefox), a green well above 40 tells that the encoder used BT.601 while the file says
+ * BT.709. Null where that can't be told.
  */
 export function encoderMatrix(codec: string): Promise<'bt601' | 'bt709' | null> {
   let p = measured.get(codec);
@@ -262,9 +263,18 @@ export function encoderMatrix(codec: string): Promise<'bt601' | 'bt709' | null> 
         dec.close();
         const fr = frame as VideoFrame | null;
         Object.assign(matrixProbe, { codec, format: fr?.format ?? null });
-        if (!fr || !fr.format || !/^(I4|NV12)/.test(fr.format)) return ((matrixProbe.why = 'not YUV'), null);
+        if (!fr || !fr.format) return ((matrixProbe.why = 'no frame'), null);
         const buf = new Uint8Array(fr.allocationSize());
         const layout = await fr.copyTo(buf);
+        if (/^(RGB|BGR)/.test(fr.format)) {
+          // The decoder made RGB itself, by the sums the file names (BT.709 here): green well above 40 means the
+          // encoder used BT.601's
+          const at = layout[0]!.offset + 32 * layout[0]!.stride + 32 * 4;
+          const [r, gr] = fr.format.startsWith('BGR') ? [buf[at + 2]!, buf[at + 1]!] : [buf[at]!, buf[at + 1]!];
+          Object.assign(matrixProbe, { y: gr, why: `rgb ${r},${gr}` });
+          return Math.abs(r - 200) > 15 ? null : gr - 40 > 8 ? 'bt601' : Math.abs(gr - 40) <= 6 ? 'bt709' : null;
+        }
+        if (!/^(I4|NV12)/.test(fr.format)) return ((matrixProbe.why = 'not YUV'), null);
         const y = buf[layout[0]!.offset + 32 * layout[0]!.stride + 32]!;
         const full = !!(dc.colorSpace?.fullRange ?? fr.colorSpace?.fullRange);
         const [y601, y709] = full ? [88, 74] : [92, 80];
