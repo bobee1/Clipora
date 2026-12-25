@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       browsers:
-        description: 'Browsers: all, firefox, webkit, webkit-linux or safari'
+        description: 'Browsers: all, firefox, webkit, webkit-linux, safari or chrome'
         default: 'all'
       only:
         description: 'Only these check files, by name with spaces between (blank for all)'
@@ -102,6 +102,39 @@ jobs:
           PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
           OUT_DIR: ${{ runner.temp }}/e2e/
         run: FONT_DIR="$HOME/Library/Fonts/" bash tests/e2e/browsers-ci.sh
+
+  # The same checks in Google Chrome (on GitHub's Linux, which has it), to see that a change for the other browsers
+  # leaves Chrome as it was
+  chrome:
+    if: inputs.browsers == 'chrome'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      SHARD: ${{ matrix.shard }}
+      SHARDS: 8
+      ONLY: ${{ inputs.only }}
+      SLOWMO: ${{ inputs.slowmo }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the test tool and the tools the checks use
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-pil fonts-crosextra-carlito > /dev/null
+          npm ci --ignore-scripts --no-audit --no-fund > /dev/null
+          npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          google-chrome --version
+      - name: Run the checks in Chrome (share ${{ matrix.shard }} of 8)
+        env:
+          PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
+          OUT_DIR: ${{ runner.temp }}/e2e/
+        run: CHROMIUM_PATH="$(command -v google-chrome)" bash tests/e2e/browsers-ci.sh
 
   # WebKit on Linux, for when GitHub's Macs are busy: GStreamer's plugins give it H.264, which Safari has on a Mac
   webkit-linux:

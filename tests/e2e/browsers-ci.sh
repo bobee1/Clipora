@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Step 143: runs Clipora's end-to-end checks against the live site in another browser engine (BROWSER=firefox or
-# webkit), one share of the check files per job (SHARD of SHARDS). Each file's PASS and FAIL lines are printed with
+# Step 143: runs Clipora's end-to-end checks against the live site in a browser engine (BROWSER=firefox or
+# webkit, or Chrome with BROWSER unset), one share of the check files per job (SHARD of SHARDS). Each file's PASS and FAIL lines are printed with
 # its name; the job fails if any check fails, after all its files have run.
 set -uo pipefail
 URL="${SITE_URL:-https://clipora-6ti.pages.dev/}"
@@ -9,7 +9,12 @@ SKIP='^(android|desktop|desktopstart|desktopupdate|hostready|safari)$' # the app
 # DevTools connection, which Firefox and WebKit don't have
 SKIP_CHROMIUM_ONLY='^(phone|together4|installapp)$'
 files=()
-for f in tests/e2e/*.mjs; do b="$(basename "$f" .mjs)"; [[ "$b" =~ $SKIP || "$b" =~ $SKIP_CHROMIUM_ONLY ]] || files+=("$b"); done
+for f in tests/e2e/*.mjs; do
+  b="$(basename "$f" .mjs)"
+  [[ "$b" =~ $SKIP ]] && continue
+  [[ "${BROWSER:-chromium}" != chromium && "$b" =~ $SKIP_CHROMIUM_ONLY ]] && continue
+  files+=("$b")
+done
 if [[ -n "${ONLY:-}" ]]; then files=($ONLY); fi
 i=0; failed=0
 for b in "${files[@]}"; do
