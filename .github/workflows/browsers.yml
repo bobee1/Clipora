@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       browsers:
-        description: 'Browsers: all, firefox, webkit or safari'
+        description: 'Browsers: all, firefox, webkit, webkit-linux or safari'
         default: 'all'
       only:
         description: 'Only these check files, by name with spaces between (blank for all)'
@@ -100,6 +100,43 @@ jobs:
           PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
           OUT_DIR: ${{ runner.temp }}/e2e/
         run: FONT_DIR="$HOME/Library/Fonts/" bash tests/e2e/browsers-ci.sh
+
+  # WebKit on Linux, for when GitHub's Macs are busy: GStreamer's plugins give it H.264, which Safari has on a Mac
+  webkit-linux:
+    if: inputs.browsers == 'webkit-linux'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      BROWSER: webkit
+      SHARD: ${{ matrix.shard }}
+      SHARDS: 8
+      ONLY: ${{ inputs.only }}
+      SLOWMO: ${{ inputs.slowmo }}
+      SHOW_CONSOLE: ${{ inputs.console }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the test tool, WebKit, its video plugins and the tools the checks use
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-pil fonts-crosextra-carlito xvfb pulseaudio gstreamer1.0-libav gstreamer1.0-plugins-ugly gstreamer1.0-plugins-bad gstreamer1.0-plugins-good > /dev/null
+          npm i --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps webkit
+      - name: Run the checks in WebKit on Linux (share ${{ matrix.shard }} of 8)
+        env:
+          PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
+          OUT_DIR: ${{ runner.temp }}/e2e/
+        run: |
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=quiet > /dev/null
+          pactl set-default-sink quiet
+          bash tests/e2e/browsers-ci.sh
 
   safari:
     if: inputs.browsers == 'all' || inputs.browsers == 'safari'
