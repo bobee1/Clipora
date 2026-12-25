@@ -17,8 +17,9 @@ What runs where:
 
 | Browser | Machine | Notes |
 | --- | --- | --- |
+| Chrome | GitHub's Linux | 8 shares, in the Google Chrome GitHub's machines have, to see that a change for the other browsers leaves Chrome as it was. |
 | Firefox | GitHub's Linux | 8 shares side by side. A real Firefox window on a stand-in screen (Xvfb), as headless Firefox has no WebGL on a machine with no graphics card, and a stand-in sound card (PulseAudio), as with none Firefox's sound clock never moves. |
-| WebKit | GitHub's Intel Mac | 6 shares. On a Mac WebKit plays and makes H.264 as Safari does; on Linux it can't. |
+| WebKit | GitHub's Intel Mac | 6 shares. On a Mac WebKit plays and makes H.264 as Safari does. GitHub's Macs have no graphics card, so WebGL is lost there and the looks, effects and styles can't be checked. `webkit-linux` runs it on Linux with GStreamer's plugins, but there WebKit makes video too slowly for the checks to count. |
 | Safari | GitHub's Intel Mac | `tests/e2e/safari.mjs` drives the Safari app through safaridriver and runs `tests/e2e/webcheck.js` in the page: start screen, sample project, Settings, Record, playing, an H.264 export and its download, a project file, no page errors. |
 
 Locally a check runs in another engine with `BROWSER=firefox` or `BROWSER=webkit` (`tests/e2e/engine.cjs`), once
@@ -43,11 +44,34 @@ choices do.
   supports) has OffscreenCanvas for 2D only; WebGL now falls back to a page canvas (`engine/glCanvas.ts`).
 - **The volume line couldn't land on exactly 100% with a mouse** on a short line, where a pixel spans more than the
   0.6 dB that snaps; the snap now covers at least three quarters of a pixel.
+- **Videos made in Firefox had too much green in their reds and blues.** Its H.264 encoder turns pictures into YUV
+  with BT.601's sums but its set-up says BT.709 (decoded as BT.601 with ffmpeg, a Firefox export matches the
+  timeline). `encoderMatrix` encodes and decodes one colour once per codec string to find the sums an encoder really
+  uses; where they differ from what it says, the MP4 now says BT.601 in its colour box and in every SPS
+  (`setSpsColour` in the core package), which Firefox's own player goes by. Firefox's exports now match the timeline.
+- **Text in exports had coloured edges in Chrome too.** On an opaque 2D canvas Chrome and Firefox draw text with
+  subpixel (coloured) edges; every browser now gets a frame canvas that may be see-through (each frame is filled
+  first), so text edges are grey.
+- **A fault this step made, found by the Firefox run and fixed:** with MP4 written by Mediabunny, whose finish is
+  asynchronous, recordings and AAC (.m4a) sound files were saved before they were finished, for about two hours on
+  the live site. Both now wait for the file to be finished.
 - **The Offline mark** also looks at the connection every 4 s, for a browser that doesn't say when it comes back.
 - **Real Safari 27.2 on macOS** passed the walk through the editor: its H.264 High profile encoder gives nothing back,
   as on the iPhone simulator, and step 142's quick try moves the export on to a form that works.
 
-The rest of the first run's faults were the test machines' (no WebGL, no sound card, no ffmpeg) or the test tools'
+The rest of the first run's faults were the test machines' (no WebGL, no sound card or one Firefox's media player
+doesn't move with, no ffmpeg) or the test tools'
 (Firefox's and WebKit's test tools round the pointer to whole pixels and lose it outside the window; Firefox has no
 `document.featurePolicy` and writes an error as a bare "Error"). The checks were made to allow for those, each with a
 note where it does.
+
+## Results (2026-12-25, against the live site)
+
+| Browser | Checks passing | What is left |
+| --- | --- | --- |
+| Chrome (GitHub's Linux) | 3,785 of 3,790, 131 files | 5: a curve button at a keyframe's time, a share check that timed out, the install check in a private window, one hover, one slow AI run |
+| Firefox (GitHub's Linux) | 3,663 of 3,675, 128 files | 12, all needing real sound output: the sound meters, the music and sound-effect previews, recording's start time, playing in step with sound |
+| WebKit (GitHub's Intel Mac) | 2,948 of 3,297, 131 files | most need WebGL, which is lost on GitHub's Macs; the Mac shows ⌘ shortcuts where checks look for Ctrl |
+| Safari 27.2 (GitHub's Intel Mac) | the whole walk passes | |
+
+The first Firefox run had 259 checks failing in 60 files; the first WebKit run (on Linux) 125 in 49.

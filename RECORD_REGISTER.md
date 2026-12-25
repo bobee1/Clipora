@@ -652,4 +652,30 @@ Generated from git: every commit, oldest first.
 | 2026-12-25 11:14 | 07f18f2 | iPhone app check: run on GitHub's Intel Mac, as its Apple-chip Macs were too busy |
 | 2026-12-25 11:19 | 2bafe4f | iPhone app check: leave the unit tests to the other workflows (the Intel Mac misses a timing) |
 | 2026-12-25 11:43 | 00a56a2 | Step 142 docs: iPhone guide, status, roadmap, register, notices |
+| 2026-12-25 11:43 | 55151a6 | Register: step 142 |
+| 2026-12-25 11:55 | a9cc14d | Checks in Firefox and WebKit: engine.cjs picks the browser, Other browsers workflow |
+| 2026-12-25 12:02 | 0a7139b | Checks in Safari itself: webcheck.js walks the editor, safari.mjs runs it through safaridriver on a Mac |
+| 2026-12-25 12:25 | 182ae19 | MP4 export works in Firefox: MP4 files are written with Mediabunny |
+| 2026-12-25 12:36 | e663d5b | gpu check: WebGL 2 drawing from each kind of picture, offscreen and on the page |
+| 2026-12-25 12:45 | 2c9dbfc | Looks, effects and styles draw on a page canvas where OffscreenCanvas has no WebGL |
+| 2026-12-25 12:56 | 539b555 | Checks in Firefox: stand-in microphone and clipboard, permissions it lacks left out, optional slow motion |
+| 2026-12-25 12:58 | add52ff | Debug script for MP4 export in other browsers; the Other browsers run takes script paths too |
+| 2026-12-25 13:12 | 20f7198 | H.264 videos made in Firefox open at their real size: its set-up block is repaired |
+| 2026-12-25 13:14 | 1204225 | Debug script for text fonts in other browsers |
+| 2026-12-25 13:27 | 6ebf511 | Offline mark looks every few seconds too; checks steadier in Firefox |
+| 2026-12-25 13:31 | 8a6cdc8 | fontdiag: how bright white text comes out |
+| 2026-12-25 13:32 | b526340 | Other browsers: ready-made ffmpeg on the Macs instead of building it |
+| 2026-12-25 13:46 | 2bc0bdc | Playing carries on when the sound device's clock stands still; no colour fringes on Firefox text |
+| 2026-12-25 14:04 | 8588861 | Volume line: a mouse can always land on exactly 100%; checks steadier in Firefox |
+| 2026-12-25 14:15 | 3ae0a53 | Other browsers: WebKit on Linux with GStreamer's video plugins, for when the Macs are busy; docs/BROWSERS.md |
+| 2026-12-25 14:35 | b117e8a | Checks in Firefox: permissions granted one by one, Chromium-only checks left out, fonts from node_modules; debug scripts for sound and exported frames |
+| 2026-12-25 14:46 | dd5960b | Recordings and AAC sound files are finished before they are saved |
+| 2026-12-25 14:50 | 7a44aef | Other browsers: the same checks in Google Chrome too, to see a change leaves Chrome as it was |
+| 2026-12-25 14:51 | 1e8f32a | Checks allow small Firefox drawing differences (each with a note); colordiag debug script |
+| 2026-12-25 15:09 | 18643e0 | Videos made in Firefox keep their colours: the file names the YUV sums the encoder really used |
+| 2026-12-25 15:21 | e8b4e31 | No coloured text edges in Chrome either: the frame canvases may be see-through in every browser |
+| 2026-12-25 15:23 | 838fcd9 | encoderMatrix: what its test saw, for the checks |
+| 2026-12-25 15:29 | 8c06e8a | encoderMatrix reads an RGB frame too (Firefox's decoder gives RGB): green above 40 means BT.601 sums |
+| 2026-12-25 15:46 | 091ad67 | Firefox's videos say BT.601 in the stream too, which its own player goes by |
+| 2026-12-25 15:52 | 03aedf9 | textbeat reads the export's colour from the middle of the letters; curves says what it saw |
 <!-- commits:end -->

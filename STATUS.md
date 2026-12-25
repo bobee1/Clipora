@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-25 (step 142, iPhone app). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-25 (step 143, Firefox and Safari). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -74,7 +74,7 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   on the live site, a new check of the features together on a phone, and the desktop checks on Windows and a Mac;
   one fix: the licences page now lists the desktop apps' notices); 138 desktop start time (the app opens in about a
   second on Windows and a Mac; the slow starts were the test tool's, which now gives up and retries quickly).
-- **Checks:** 653 unit tests; end-to-end checks for every step in headless Chromium. Full check of every step on
+- **Checks:** 668 unit tests; end-to-end checks for every step in headless Chromium, and since step 143 in Firefox, WebKit (Safari's engine) and Chrome from GitHub Actions (docs/BROWSERS.md). Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows too small for any layout (under 320 by 300 since step 128).
@@ -304,7 +304,25 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   by Mediabunny) with a quick 3-frame try first, stops waiting after 20 s without output, and remembers a stalled
   form for the session; with a codec asked for that stalls, it says so and to try another (encoderstall.mjs, 8
   checks). A real iPhone needs the app signed with AJ's Apple Developer account. See docs/IOS.md.
-  Next: step 143, testing the website in Firefox and Safari (AJ's ask, 2026-12-25 10:40).
+- Step 143, Firefox and Safari (AJ's ask, 2026-12-25 10:40): done. The end-to-end checks now run in Firefox and
+  in WebKit (Safari's engine) as well as Chromium (`BROWSER=firefox|webkit`, tests/e2e/engine.cjs), against the live
+  site from the GitHub Actions workflow "Other browsers" (browsers.yml): Firefox on Linux in a real window with a
+  stand-in screen and sound card, WebKit on a Mac, Google Chrome on Linux, and a walk through the editor in Safari
+  itself on a Mac through safaridriver (safari.mjs, webcheck.js). Faults found and fixed, for every browser where
+  they apply: MP4 export failed in Firefox (its encoder's out-of-order frames; every MP4 is now written by Mediabunny,
+  mp4-muxer is gone); Firefox's H.264 set-up block doubled bytes, so its videos opened at sizes like 16x160
+  (repairAvcC); Firefox's encoder uses BT.601 colour sums but says BT.709, so its exports had too much green in reds
+  and blues (encoderMatrix finds the sums each encoder really uses, and the file now says BT.601 in its colour box
+  and every SPS, setSpsColour); text in exports had coloured (subpixel) edges in Chrome and Firefox (frame canvases
+  may now be see-through); nothing played in a project with no video where the sound device's clock never moves
+  (the wall clock takes over after half a second); looks and effects were skipped on Safari before 17, iOS 16
+  (WebGL falls back to a page canvas); a mouse couldn't land on exactly 100% on a short volume line (the snap now
+  covers a pixel); the Offline mark also looks every 4 s. A fault this step made, found by the Firefox run: recordings
+  and AAC sound files were saved before they were finished for about two hours on the live site; fixed and checked.
+  Final runs against the live site: Chrome 3,785 of 3,790 checks pass in 131 files; Firefox 3,663 of 3,675 in 128
+  files (the 12 left need real sound output, which GitHub's machine lacks); Safari's engine 2,948 of 3,297 on GitHub's
+  Mac, where WebGL is lost for want of a graphics card; real Safari 27.2 on macOS passed the walk through the editor,
+  export included. Results are in docs/BROWSERS.md.
 
 ## Waits on AJ
 
@@ -332,6 +350,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 - **A domain:** optional, AJ's to buy if wanted; the free `*.pages.dev` address works without one.
 
 ## Known limits
+
+- Firefox and Safari (step 143): checked on GitHub's machines. Safari's engine there has no graphics card, so WebGL
+  is lost and the looks, effects and styles weren't checked in Safari; nor were the sound meters and the music and
+  sound-effect previews in Firefox, where the stand-in sound card doesn't move Firefox's media player. Chrome checks
+  that need its own developer connection (touch emulation, the install prompt) aren't run in the other two.
 
 - iPhone app (step 142): checked on an iPhone simulator only. The AI tools run on one core there, exports were
   slow on GitHub's Intel Mac (140 s for a 480p video), and tapping a .clipora file in the Files app doesn't open it yet.
