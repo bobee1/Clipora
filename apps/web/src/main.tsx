@@ -19,6 +19,7 @@ import { BUILD, browserGaps, crashTest } from './ui/Safety';
 import { loadFonts } from './fonts';
 import { requestPersistence } from './storage/db';
 import { warmDownloads } from './platform/downloads';
+import { nativeInfo } from './platform/nativeApp';
 import { offline, refreshOffline, startOffline } from './platform/offline';
 import { installStore, startFileLaunch, startInstall } from './platform/install';
 import { bumpMedia, editor, getPlayhead, rootProject, toast } from './state/editor';
@@ -57,6 +58,7 @@ import { deleteProxies, proxies, proxyReport, setProxies, startProxies } from '.
 
 void loadFonts();
 void requestPersistence();
+void nativeInfo(); // the phone apps' version and device, for Settings and the save notes
 warmDownloads();
 startOffline();
 startInstall(() => toast('Clipora is installed. Open it from your home screen, Dock or Start menu.', 6000));

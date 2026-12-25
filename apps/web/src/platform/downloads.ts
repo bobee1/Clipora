@@ -1,8 +1,8 @@
 /**
- * Saving files. Inside the Claude app the page uses its downloads capability; in the Android app (step 140) the app
- * saves to Downloads > Clipora; in a normal browser tab it falls back to an ordinary download link.
+ * Saving files. Inside the Claude app the page uses its downloads capability; in the phone apps (steps 140 and 142) the app
+ * saves to its own folder (Downloads > Clipora, or the Files app); in a normal browser tab it falls back to an ordinary download link.
  */
-import { ANDROID_FOLDER, androidSave, isAndroid } from './android';
+import { isNativeApp, nativeFolder, nativeSave } from './nativeApp';
 
 interface Downloads {
   save(o: { filename: string; data: Blob }): Promise<void>;
@@ -31,12 +31,12 @@ function capability(): Promise<Downloads | null> {
 export type SaveResult = 'saved' | 'declined' | 'busy' | 'unavailable' | 'downloaded';
 
 export async function saveFile(filename: string, data: Blob): Promise<SaveResult> {
-  if (isAndroid()) {
+  if (isNativeApp()) {
     try {
-      await androidSave(filename, data);
+      await nativeSave(filename, data);
       return 'saved';
     } catch (e) {
-      console.warn('The Android app could not save the file:', e);
+      console.warn('The phone app could not save the file:', e);
       return 'unavailable';
     }
   }
@@ -64,8 +64,9 @@ export async function saveFile(filename: string, data: Blob): Promise<SaveResult
   return 'downloaded';
 }
 
-/** Where a saved file went, for the note after saving: " in Downloads > Clipora" in the Android app, else "". */
-export const savedWhere = (): string => (isAndroid() ? ` in ${ANDROID_FOLDER}` : '');
+/** Where a saved file went, for the note after saving: " in Downloads > Clipora" in the Android app, " in Files >
+ * On My iPhone > Clipora" in the iPhone app, else "". */
+export const savedWhere = (): string => (isNativeApp() ? ` in ${nativeFolder()}` : '');
 
 /** Starts asking for the capability early so the first save is quick. */
 export function warmDownloads(): void {

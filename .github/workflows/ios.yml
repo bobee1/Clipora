@@ -1,0 +1,85 @@
+name: iPhone app
+
+# Builds Clipora for iPhone and iPad (mobile/ios, step 142) on GitHub's Mac and checks the app on an iPhone
+# simulator. Run it from Actions > iPhone app > Run workflow; it also runs when the iPhone app's files change. It
+# also builds the app for real iPhones without signing, to show it compiles for them: putting it on a real iPhone or
+# in the App Store needs it signed with an Apple Developer account. The simulator build is kept as the run's artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/ios/**'
+      - 'mobile/package.json'
+      - 'mobile/capacitor.config.json'
+      - '.github/workflows/ios.yml'
+      - 'tests/e2e/ios*'
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build the editor
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Copy the editor into the iPhone app
+        working-directory: mobile
+        run: |
+          npm ci
+          node copy-web.mjs
+          npx cap sync ios
+      - name: Build the iPhone app for the simulator
+        working-directory: mobile/ios/App
+        run: |
+          V="$(node -p "require('../../package.json').version")"
+          CODE="$(node -p "const [a,b,c]=require('../../package.json').version.split('.').map(Number); a*10000+b*100+c")"
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            MARKETING_VERSION="$V" CURRENT_PROJECT_VERSION="$CODE" CODE_SIGNING_ALLOWED=NO build | tail -30
+          APP="$PWD/build/Build/Products/Debug-iphonesimulator/App.app"
+          test -d "$APP"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"
+          echo "IOS_APP=$APP" >> "$GITHUB_ENV"
+          echo "IOS_VERSION=$V" >> "$GITHUB_ENV"
+      - name: Build the iPhone app for real iPhones (not signed)
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build-device \
+            MARKETING_VERSION="$IOS_VERSION" CODE_SIGNING_ALLOWED=NO build | tail -15
+          test -d build-device/Build/Products/Release-iphoneos/App.app
+      - name: Check the app on an iPhone simulator
+        env:
+          OUT_DIR: ${{ runner.temp }}/ios-e2e
+        run: bash tests/e2e/ios-ci.sh "$IOS_APP"
+      - name: Pack the simulator build
+        run: |
+          cd "$(dirname "$IOS_APP")"
+          ditto -c -k --keepParent App.app "$GITHUB_WORKSPACE/Clipora-$IOS_VERSION-iphone-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Clipora-iphone-simulator
+          path: Clipora-*-iphone-simulator.zip
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-check-pictures
+          path: ${{ runner.temp }}/ios-e2e/
+          retention-days: 7
+          if-no-files-found: ignore

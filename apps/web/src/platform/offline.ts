@@ -1,5 +1,5 @@
 import { isDesktop } from './desktop';
-import { isAndroid } from './android';
+import { isNativeApp } from './nativeApp';
 import { offlineReadiness, type OfflineCounts } from '@clipora/core';
 import { createStore, useStore } from '../state/createStore';
 
@@ -30,7 +30,7 @@ export const useOfflineReady = () => useStore(offline, (s) => (isDesktop() ? 're
 export function canWorkOffline(): boolean {
   try {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return false;
-    if (isAndroid()) return false; // the Android app has its files already
+    if (isNativeApp()) return false; // the phone apps have their files already
     if (window.top !== window) return false;
     if (/[?&]nosw(=|&|$)/.test(location.search)) return false;
     const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';

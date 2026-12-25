@@ -10,7 +10,10 @@ on:
   push:
     branches: [main]
     paths:
-      - 'mobile/**'
+      - 'mobile/android/**'
+      - 'mobile/package.json'
+      - 'mobile/copy-web.mjs'
+      - 'mobile/capacitor.config.json'
       - '.github/workflows/android.yml'
       - 'tests/e2e/android*'
 

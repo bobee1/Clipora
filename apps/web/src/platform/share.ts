@@ -1,5 +1,5 @@
 import { shareType, type ShareResult } from '@clipora/core';
-import { androidShare, isAndroid } from './android';
+import { isNativeApp, nativeShare } from './nativeApp';
 
 /** A file ready for the share sheet: the exported blob with its name and a plain type. */
 export function shareableFile(filename: string, blob: Blob): File | null {
@@ -21,7 +21,7 @@ function allowedHere(): boolean {
 
 /** Whether these files can go to the share sheet here (phones, and Chrome, Edge and Safari on some computers). */
 export function canShareFiles(files: File[]): boolean {
-  if (files.length && isAndroid()) return files.length === 1; // Android's share sheet, one file at a time
+  if (files.length && isNativeApp()) return files.length === 1; // the phone's own share sheet, one file at a time
   if (!files.length || !allowedHere()) return false;
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (typeof nav.share !== 'function' || typeof nav.canShare !== 'function') return false;
@@ -34,13 +34,13 @@ export function canShareFiles(files: File[]): boolean {
 
 /** Opens the share sheet with the files. Must run straight from a tap or click. */
 export async function shareFiles(files: File[], title: string): Promise<ShareResult> {
-  if (isAndroid()) {
+  if (isNativeApp()) {
     try {
       if (files.length !== 1) return 'failed';
-      await androidShare(files[0]!, title);
+      await nativeShare(files[0]!, title);
       return 'shared';
     } catch (e) {
-      console.warn('The Android app could not share the file:', e);
+      console.warn('The phone app could not share the file:', e);
       return 'failed';
     }
   }

@@ -1,4 +1,4 @@
-import { isAndroid } from '../platform/android';
+import { isNativeApp } from '../platform/nativeApp';
 import { bubbleRect, containRect, coverRect, recordingName, recordSize, type BubbleCorner, type RecordSource } from '@clipora/core';
 import { startLiveEncoder, type LiveEncoder } from '../export/encode';
 import { SAMPLE_RATE } from '../media/library';
@@ -251,7 +251,7 @@ export async function startRecording(): Promise<void> {
       toast(msg, 5000);
     }
   };
-  const src = isAndroid() ? 'camera' : s0.source; // the Android app can't record the screen
+  const src = isNativeApp() ? 'camera' : s0.source; // the phone apps can't record the screen
   const wantScreen = src !== 'camera';
   const wantCam = src !== 'screen';
   let screenStream: MediaStream | null = null;

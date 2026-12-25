@@ -1,5 +1,5 @@
 import { isDesktop } from '../platform/desktop';
-import { isAndroid } from '../platform/android';
+import { deviceWord, isAndroid, isNativeApp } from '../platform/nativeApp';
 import { useEffect } from 'react';
 import { toolsOfflineText } from '@clipora/core';
 import { forgetToolsOffline, refreshOffline, saveToolsOffline, useOffline, useOfflineReady, useOnline } from '../platform/offline';
@@ -38,7 +38,7 @@ export function OfflineSection() {
   useEffect(() => {
     void refreshOffline();
   }, []);
-  const app = isDesktop() ? 'computer' : isAndroid() ? 'phone' : null;
+  const app = isDesktop() ? 'computer' : isNativeApp() ? deviceWord() : null;
   if (app)
     return (
       <section className="pref-section" aria-label="Offline" data-testid="offline-section">
@@ -56,7 +56,7 @@ export function OfflineSection() {
           <span className="pref-text">
             <span className="pref-label">Open without internet</span>
             <span className="pref-hint">
-              The {app === 'phone' ? 'Android' : 'desktop'} app's files, with the face, body and background finders and the engine the AI models run on, are on
+              The {app === 'computer' ? 'desktop' : isAndroid() ? 'Android' : app} app's files, with the face, body and background finders and the engine the AI models run on, are on
               this {app}. A tool's model, such as speech or a voice, downloads on its first use and is kept.
             </span>
           </span>

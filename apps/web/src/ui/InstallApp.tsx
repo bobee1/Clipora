@@ -1,7 +1,7 @@
 import { checkForUpdates, installUpdate, RELEASES_URL, updateLater, updateLine, useUpdates } from '../state/updates';
 import { desktop, desktopName } from '../platform/desktop';
 import { useEffect, useState } from 'react';
-import { androidInfo, isAndroid, ANDROID_FOLDER, type AndroidInfo } from '../platform/android';
+import { deviceWord, isIosApp, isNativeApp, nativeFolder, nativeInfo, type NativeInfo } from '../platform/nativeApp';
 import { closeInstallSteps, currentGuide, installApp, installOffered, useInstall } from '../platform/install';
 import { toast } from '../state/editor';
 import { IconClose, IconInstall } from './icons';
@@ -27,7 +27,7 @@ export function AppSection() {
   const s = useInstall();
   const g = currentGuide(s);
   const d = desktop();
-  if (isAndroid()) return <AndroidAppSection />;
+  if (isNativeApp()) return <PhoneAppSection />;
   if (d)
     return (
       <section className="pref-section" aria-label="App">
@@ -73,21 +73,24 @@ export function AppSection() {
   );
 }
 
-/** Settings > App in the Android app (step 140): its version, and where new versions come from. */
-function AndroidAppSection() {
-  const [i, setI] = useState<AndroidInfo | null>(null);
+/** Settings > App in the phone apps (Android, step 140; iPhone and iPad, step 142): the version, and how updates come. */
+function PhoneAppSection() {
+  const [i, setI] = useState<NativeInfo | null>(null);
   useEffect(() => {
-    void androidInfo().then(setI);
+    void nativeInfo().then(setI);
   }, []);
+  const ios = isIosApp();
+  const name = ios ? deviceWord() : 'Android';
+  const release = i?.build === 'release';
   return (
     <section className="pref-section" aria-label="App">
       <h4>App</h4>
       <div className="pref-row">
         <span className="pref-text">
-          <span className="pref-label">Clipora for Android</span>
+          <span className="pref-label">Clipora for {name}</span>
           <span className="pref-hint" data-testid="install-state">
-            You're using the Android app{i?.version ? `, version ${i.version}` : ''}. It opens from your home screen, works offline, and saves to{' '}
-            {ANDROID_FOLDER}.
+            You're using the {name} app{i?.version ? `, version ${i.version}` : ''}. It opens from your home screen, works offline, and saves to{' '}
+            {nativeFolder()}.
           </span>
         </span>
       </div>
@@ -95,14 +98,20 @@ function AndroidAppSection() {
         <span className="pref-text">
           <span className="pref-label">Updates</span>
           <span className="pref-hint" data-testid="update-line">
-            {i?.build === 'release'
-              ? "New versions are on Clipora's Releases page. Install the newer app over this one; your projects stay."
-              : "This is a test build. A newer version installs only after removing this one, which removes its projects, so save the ones you want as project files first."}
+            {ios
+              ? release
+                ? 'New versions come through the App Store or TestFlight and install over this one; your projects stay.'
+                : 'This is a test build for checking Clipora on a simulator. To run on a real iPhone or iPad it has to be signed with an Apple developer account.'
+              : release
+                ? "New versions are on Clipora's Releases page. Install the newer app over this one; your projects stay."
+                : 'This is a test build. A newer version installs only after removing this one, which removes its projects, so save the ones you want as project files first.'}
           </span>
         </span>
-        <button className="btn" onClick={() => window.open(RELEASES_URL, '_blank', 'noopener')}>
-          Open Releases
-        </button>
+        {!ios && (
+          <button className="btn" onClick={() => window.open(RELEASES_URL, '_blank', 'noopener')}>
+            Open Releases
+          </button>
+        )}
       </div>
     </section>
   );

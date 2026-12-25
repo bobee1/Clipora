@@ -31,7 +31,7 @@ import {
   usePrompter,
 } from '../state/promptActions';
 import { cancelRecording, liveCanvas, recorder, setRecordSettings, startRecording, stopRecording, useRecorder } from '../state/recordActions';
-import { isAndroid } from '../platform/android';
+import { isNativeApp } from '../platform/nativeApp';
 import { PlainSlider } from './controls';
 import { Switch } from './MotionPanel';
 
@@ -40,8 +40,8 @@ const ALL_SOURCES: { id: RecordSource; label: string; hint: string }[] = [
   { id: 'camera', label: 'Camera', hint: 'Your camera, full frame' },
   { id: 'both', label: 'Screen and camera', hint: 'Your screen with your camera in a round bubble' },
 ];
-// Android's WebView can't record the screen, so the Android app records the camera only (step 140)
-const SOURCES = ALL_SOURCES.filter((s) => !isAndroid() || s.id === 'camera');
+// the phone apps' web views can't record the screen, so they record the camera only (steps 140 and 142)
+const SOURCES = ALL_SOURCES.filter((s) => !isNativeApp() || s.id === 'camera');
 const CORNERS: { id: BubbleCorner; label: string }[] = [
   { id: 'br', label: 'Bottom right' },
   { id: 'bl', label: 'Bottom left' },
@@ -52,7 +52,7 @@ const CORNERS: { id: BubbleCorner; label: string }[] = [
 /** The Record section of the Media panel. */
 export function RecordPanel() {
   const source = useRecorder((s) => s.source);
-  const shown = isAndroid() ? 'camera' : source;
+  const shown = isNativeApp() ? 'camera' : source;
   const mic = useRecorder((s) => s.mic);
   const corner = useRecorder((s) => s.corner);
   const phase = useRecorder((s) => s.phase);
