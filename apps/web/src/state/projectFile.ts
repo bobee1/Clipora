@@ -22,7 +22,7 @@ import {
 import * as db from '../storage/db';
 import { app, openProject, saveNow } from './actions';
 import { editor, toast } from './editor';
-import { addFontRecords } from './fontActions';
+import { addFontRecords, fontsKeptForVisit } from './fontActions';
 import { saveFile, savedWhere } from '../platform/downloads';
 import { allMedia } from '../media/library';
 
@@ -69,7 +69,8 @@ export async function packProject(projectId: string, onProgress?: (f: number) =>
   }
   const families = new Set(projectFontFamilies(p));
   const fonts: PackedFont[] = [];
-  for (const f of await db.listFonts().catch(() => [] as db.FontRecord[])) {
+  const kept = await db.listFonts().catch(() => [] as db.FontRecord[]);
+  for (const f of [...kept, ...fontsKeptForVisit().filter((v) => !kept.some((k) => k.id === v.id))]) {
     if (!families.has(f.family)) continue;
     const file = fontFilePath(f);
     fonts.push({ id: f.id, family: f.family, style: f.style, weight: f.weight, italic: f.italic, fileName: f.fileName, file });
@@ -130,9 +131,11 @@ export async function openProjectFile(file: Blob): Promise<string | null> {
     p.id = uid('p');
     p.updatedAt = Date.now();
     app.set({ busy: 'Opening the project file' });
+    // Media this browser can't keep (Safari's private windows) open for this visit only
+    const visitMedia: { asset: MediaAsset; blob: Blob }[] = [];
     for (const m of manifest.media) {
-      const e = byName.get(m.file)!;
-      await db.putMedia(m.asset, new Blob([e.blob], { type: m.asset.mime }), p.id);
+      const blob = new Blob([byName.get(m.file)!.blob], { type: m.asset.mime });
+      await db.putMedia(m.asset, blob, p.id).catch(() => visitMedia.push({ asset: m.asset, blob }));
     }
     for (const x of manifest.extras) {
       try {
@@ -171,8 +174,9 @@ export async function openProjectFile(file: Blob): Promise<string | null> {
     );
     await db.putProject({ id: p.id, project: p, thumb: manifest.thumb ?? '', updatedAt: p.updatedAt });
     app.set({ busy: null });
-    await openProject(p.id);
-    if (missing.length)
+    await openProject(p.id, visitMedia);
+    if (visitMedia.length) toast(`Opened ${p.name}. This browser couldn't keep its media, so export or save the project file again before closing the page.`, 8000);
+    else if (missing.length)
       toast(`Opened ${p.name}, but ${missing.length === 1 ? `the file ${missing[0]} wasn’t` : `${missing.length} files weren’t`} in the project file. Use Replace on those clips.`, 8000);
     else toast(`Opened ${p.name} from the project file`);
     return p.id;

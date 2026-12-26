@@ -27,6 +27,11 @@ export function myFamilies(fonts: UserFont[]): string[] {
 
 const MAX_BYTES = 30 * 1024 * 1024;
 const faces = new Map<string, FontFace>();
+/** Fonts this browser couldn't keep (Safari's private windows), held for the visit so a project file still takes them. */
+const visitOnly = new Map<string, FontRecord>();
+export function fontsKeptForVisit(): FontRecord[] {
+  return [...visitOnly.values()];
+}
 
 const info = (r: FontRecord): UserFont => ({ id: r.id, family: r.family, style: r.style, weight: r.weight, italic: r.italic, fileName: r.fileName });
 
@@ -131,6 +136,7 @@ export async function importFonts(files: File[]): Promise<string | null> {
     try {
       await putFont(rec);
     } catch {
+      visitOnly.set(rec.id, rec);
       toast(`${family} is added for now, but this browser couldn't keep it for next time.`, 6000);
     }
     myFonts.set({ fonts: [...myFonts.get().fonts, info(rec)] });
@@ -163,6 +169,7 @@ export async function addFontRecords(recs: FontRecord[]): Promise<void> {
     try {
       await putFont(rec);
     } catch {
+      visitOnly.set(rec.id, rec);
       /* kept for this visit only */
     }
     myFonts.set({ fonts: [...myFonts.get().fonts, info(rec)] });

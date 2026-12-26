@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-25 (step 143, Firefox and Safari). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-26 (step 144, full check in Chrome, Firefox and Safari). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -323,6 +323,14 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   files (the 12 left need real sound output, which GitHub's machine lacks); Safari's engine 2,948 of 3,297 on GitHub's
   Mac, where WebGL is lost for want of a graphics card; real Safari 27.2 on macOS passed the walk through the editor,
   export included. Results are in docs/BROWSERS.md.
+- Step 144, full check in Chrome, Firefox and Safari (AJ's pick, 2026-12-26 10:27): every check file run again on the
+  live site in each browser from the Other browsers workflow. Chrome 159 (GitHub's) found that Clipora didn't start
+  inside another site's page: Chrome now denies such pages localStorage and sessionStorage ("Access is denied"), and
+  reading them stopped Clipora. platform/storageGuard.ts, the first module to run, gives the page a copy kept for the
+  visit (blockedstorage.mjs, 4 checks). Safari's engine found that a .clipora file made where the browser can't keep
+  files (Safari's private windows) held no media; the open project's loaded media now go in (5.1 MB again with
+  IndexedDB refusing files). A 48 kHz stand-in sound card lets Firefox's sound-meter checks run (24 pass). Results:
+  RESULTS_144.
 
 ## Waits on AJ
 

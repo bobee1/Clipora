@@ -145,7 +145,8 @@ export async function newProject(ratio: Ratio = '16:9'): Promise<void> {
   app.set({ screen: 'editor' });
 }
 
-export async function openProject(id: string): Promise<void> {
+/** Opens a saved project. `visitMedia` are media this browser couldn't keep, loaded for this visit only. */
+export async function openProject(id: string, visitMedia: { asset: MediaAsset; blob: Blob }[] = []): Promise<void> {
   player.pause();
   app.set({ busy: 'Opening project' });
   try {
@@ -153,7 +154,7 @@ export async function openProject(id: string): Promise<void> {
     if (!rec) throw new Error('Project not found');
     const p = migrate(rec.project);
     clearLibrary();
-    const media = await db.mediaForProject(id);
+    const media = [...(await db.mediaForProject(id).catch(() => [])), ...visitMedia];
     // Pictures and sound load in the background; the editor opens right away.
     await Promise.all(media.map((m) => loadMedia(m.asset, m.blob).catch(() => undefined)));
     loadProject(p);
