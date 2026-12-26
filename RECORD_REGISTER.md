@@ -361,6 +361,7 @@ Generated from git: every commit that built a step.
 | 143 | Firefox and Safari, written up in STATUS.md, docs/BROWSERS.md and the roadmap | 2026-12-25 16:33 | ac37b40 |
 | 144 | full check in Chrome, Firefox and Safari written up (STATUS.md, docs/BROWSERS.md, roadmap) | 2026-12-26 11:43 | 588b2e8 |
 | 145 | the last faults in Chrome and Firefox written up (STATUS.md, docs/BROWSERS.md, roadmap) | 2026-12-26 13:49 | 1ea9584 |
+| 146 | Firefox's play start written up (STATUS.md, docs/BROWSERS.md, roadmap); sync check allows Firefox's next-frame drawing | 2026-12-26 15:22 | 31fdad5 |
 <!-- steps:end -->
 
 ## Commit log
@@ -696,4 +697,9 @@ Generated from git: every commit, oldest first.
 | 2026-12-26 13:05 | fb6f239 | Voice-over check times the take itself; debug script checks a track's ended event |
 | 2026-12-26 13:20 | bada4e3 | A screen recording stops and keeps itself when the share ends without an ended event |
 | 2026-12-26 13:49 | 1ea9584 | Step 145: the last faults in Chrome and Firefox written up (STATUS.md, docs/BROWSERS.md, roadmap) |
+| 2026-12-26 13:49 | 0506020 | Register: step 145 |
+| 2026-12-26 14:30 | cc7b45e | Debug script: what the player does in the first second after Play |
+| 2026-12-26 14:41 | f0c947e | The first Play starts at once in Firefox |
+| 2026-12-26 15:16 | c5820af | playstart debug: the frame the browser presents |
+| 2026-12-26 15:22 | 31fdad5 | Step 146: Firefox's play start written up (STATUS.md, docs/BROWSERS.md, roadmap); sync check allows Firefox's next-frame drawing |
 <!-- commits:end -->
