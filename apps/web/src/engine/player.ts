@@ -131,6 +131,15 @@ class Player {
     return editor.get().playing;
   }
 
+  /**
+   * Opens the sound card ahead of the first Play. Firefox takes about a third of a second to start an AudioContext,
+   * and the browsers only let one start in a click or key press, so the editor calls this on the first one.
+   */
+  warmAudio(): void {
+    const ac = this.ensureAudio();
+    if (ac.state === 'suspended') void ac.resume().catch(() => undefined);
+  }
+
   play(): void {
     const p = editor.get().project;
     const d = projectDuration(p);
@@ -232,7 +241,9 @@ class Player {
         this.wallFrom = null;
         queueMicrotask(() => editor.get().playing && this.restartAudio());
       }
-    } else if (!this.wallFrom && wall - this.heardAt.wall > 0.5) {
+    } else if (!this.wallFrom && (this.audio.state !== 'running' || wall - this.heardAt.wall > 0.5)) {
+      // A sound card still starting up (Firefox takes about a third of a second to open one) or stopped: the
+      // picture goes on by the wall clock, and the sound joins it once the card's clock moves
       this.wallFrom = { t: this.startT + Math.max(0, a - this.t0), wall };
     }
     if (this.wallFrom) return this.wallFrom.t + (wall - this.wallFrom.wall);

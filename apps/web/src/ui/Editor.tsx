@@ -1,3 +1,4 @@
+import { player } from '../engine/player';
 import { useEffect, useRef, useState } from 'react';
 import { importFiles } from '../state/actions';
 import { closeAllCompounds } from '../state/editor';
@@ -94,6 +95,21 @@ export function Editor() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [phone, panel]);
+  // The first click or key in the editor opens the sound card, so the first Play starts at once (Firefox takes
+  // about a third of a second to open one).
+  useEffect(() => {
+    const warm = () => {
+      player.warmAudio();
+      off();
+    };
+    const off = () => {
+      window.removeEventListener('pointerdown', warm, true);
+      window.removeEventListener('keydown', warm, true);
+    };
+    window.addEventListener('pointerdown', warm, true);
+    window.addEventListener('keydown', warm, true);
+    return off;
+  }, []);
   const [exporting, setExporting] = useState(false);
   // Export always makes the whole video, so an open compound clip is closed first.
   const startExport = () => {

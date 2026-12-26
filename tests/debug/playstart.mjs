@@ -46,4 +46,27 @@ for (const [label, seekTo] of [['first play at 6 s', 6], ['second play at 1 s', 
   for (const r of rows) console.log('ps ' + r.join(' '));
   await page.waitForTimeout(800);
 }
+// Picture against playhead while playing: the frame number drawn, the playhead's frame and the video element's
+await page.evaluate(() => {
+  window.__code = () => {
+    const c = document.querySelector('.player-frame canvas'), x = c.getContext('2d', { willReadFrequently: true }), y = Math.round(c.height / 2);
+    const px = (xx) => x.getImageData(Math.round((xx * c.width) / 64), y, 1, 1).data[1], v = (e) => (e * 219) / 255 + 16;
+    return Math.round((v(px(31)) - 20) / 8) * 15 + Math.round((v(px(10)) - 20) / 14);
+  };
+});
+await page.evaluate(() => window.__clipora.seek(1.0));
+await page.waitForTimeout(800);
+const sync = await page.evaluate(async () => {
+  const pl = window.__clipora.player;
+  const s = []; pl.play();
+  const t0 = performance.now();
+  while (performance.now() - t0 < 2500) {
+    await new Promise((r) => requestAnimationFrame(r));
+    const v = [...pl.videos.values()][0];
+    s.push([(performance.now() - t0).toFixed(0), (window.__clipora.getPlayhead() * 30).toFixed(2), window.__code(), v ? (v.currentTime * 30).toFixed(2) : '-', v?.paused, v?.playbackRate, v?.readyState]);
+  }
+  pl.pause();
+  return s;
+});
+for (const r of sync) console.log('sy ' + r.join(' '));
 await b.close();
