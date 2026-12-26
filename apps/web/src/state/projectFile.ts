@@ -16,6 +16,7 @@ import {
   zipEntryOk,
   type PackedExtra,
   type PackedFont,
+  type MediaAsset,
   type PackedMedia,
 } from '@clipora/core';
 import * as db from '../storage/db';
@@ -23,6 +24,7 @@ import { app, openProject, saveNow } from './actions';
 import { editor, toast } from './editor';
 import { addFontRecords } from './fontActions';
 import { saveFile, savedWhere } from '../platform/downloads';
+import { allMedia } from '../media/library';
 
 /** Builds the .clipora file for a saved project. */
 export async function packProject(projectId: string, onProgress?: (f: number) => void): Promise<{ name: string; blob: Blob }> {
@@ -32,7 +34,13 @@ export async function packProject(projectId: string, onProgress?: (f: number) =>
   const files: { name: string; data: Blob | string }[] = [];
   const media: PackedMedia[] = [];
   const extras: PackedExtra[] = [];
-  const records = await db.mediaForProject(projectId);
+  const records: { id: string; asset: MediaAsset; blob: Blob }[] = await db.mediaForProject(projectId).catch(() => []);
+  // Media this browser couldn't keep (Safari's private windows don't store files) still come from what the open
+  // project has loaded, so the file holds them
+  if (editor.get().project.id === projectId) {
+    const kept = new Set(records.map((m) => m.id));
+    for (const m of allMedia()) if (!kept.has(m.asset.id)) records.push({ id: m.asset.id, asset: m.asset, blob: m.blob });
+  }
   for (const m of records) {
     const file = mediaFilePath(m.asset);
     media.push({ asset: m.asset, file });
