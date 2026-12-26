@@ -307,6 +307,7 @@ ok((await page.locator('[data-testid="voiceover"]').count()) === 0 && (await P()
 await seek(6);
 await page.click('button[aria-label="Record voice-over"]');
 await page.waitForSelector('.vo-dot.on', { timeout: 8000 });
+const recFrom = Date.now();
 ok(await page.evaluate(() => window.__clipora.editor.get().playing), 'after the countdown it records while the project plays');
 let level = 0;
 for (let i = 0; i < 25; i++) {
@@ -314,12 +315,14 @@ for (let i = 0; i < 25; i++) {
   await page.waitForTimeout(100);
 }
 ok(level > 0, `the level meter moves (${level}%)`);
+const recFor = (Date.now() - recFrom) / 1000;
 await page.click('[data-testid="voiceover"] .btn.primary');
 await page.waitForFunction(() => window.__clipora.editor.get().project.clips.some((c) => c.name?.startsWith('Voice-over')), null, { timeout: 20000 });
 await page.waitForTimeout(400);
 p = await P();
 const vo = p.clips.find((c) => c.name?.startsWith('Voice-over'));
-ok(vo.kind === 'audio' && near(vo.start, 6, 0.05) && vo.duration > 1.5 && vo.duration < 5, `the recording lands on the timeline where recording began (${vo.start.toFixed(2)}s, ${vo.duration.toFixed(2)}s long)`);
+// The take is as long as the time between the red dot and Stop (Firefox's test browser is slow, so that varies)
+ok(vo.kind === 'audio' && near(vo.start, 6, 0.05) && vo.duration > 1.5 && Math.abs(vo.duration - recFor) < 1, `the recording lands on the timeline where recording began (${vo.start.toFixed(2)}s, ${vo.duration.toFixed(2)}s long, recorded for ${recFor.toFixed(2)} s)`);
 e = await measure([vo.id], vo.start, vo.start + vo.duration, 0.2, vo.duration - 0.1);
 ok(e.rms > 0.001, `and it has the microphone's sound (${e.rms.toFixed(4)})`);
 ok((await page.locator('[data-testid="voiceover"]').count()) === 0 && !(await page.evaluate(() => window.__clipora.player.outputMuted)), 'the panel closes and the project sound is back on');

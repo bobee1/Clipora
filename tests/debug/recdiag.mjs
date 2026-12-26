@@ -39,4 +39,12 @@ for (const mode of ['stream', 'clone']) {
   }, mode);
   console.log('rec ' + JSON.stringify(r));
 }
+console.log('ended ' + JSON.stringify(await page.evaluate(() => {
+  const c = document.createElement('canvas'); c.getContext('2d').fillRect(0, 0, 10, 10);
+  const st = c.captureStream(30);
+  let heard = 0;
+  st.getVideoTracks()[0].addEventListener('ended', () => heard++);
+  st.getVideoTracks()[0].dispatchEvent(new Event('ended'));
+  return { heard, same: st.getVideoTracks()[0] === st.getVideoTracks()[0] };
+})));
 await b.close();
