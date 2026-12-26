@@ -60,10 +60,15 @@ const sync = await page.evaluate(async () => {
   const pl = window.__clipora.player;
   const s = []; pl.play();
   const t0 = performance.now();
+  // The frame the browser last presented, from requestVideoFrameCallback where it has it
+  const vv = [...pl.videos.values()][0];
+  let shown = null;
+  const watch = () => vv?.requestVideoFrameCallback?.((now, m) => { shown = m.mediaTime; watch(); });
+  watch();
   while (performance.now() - t0 < 2500) {
     await new Promise((r) => requestAnimationFrame(r));
     const v = [...pl.videos.values()][0];
-    s.push([(performance.now() - t0).toFixed(0), (window.__clipora.getPlayhead() * 30).toFixed(2), window.__code(), v ? (v.currentTime * 30).toFixed(2) : '-', v?.paused, v?.playbackRate, v?.readyState]);
+    s.push([(performance.now() - t0).toFixed(0), (window.__clipora.getPlayhead() * 30).toFixed(2), window.__code(), v ? (v.currentTime * 30).toFixed(2) : '-', shown === null ? '-' : (shown * 30).toFixed(2), v?.playbackRate?.toFixed(3), pl.audio.outputLatency]);
   }
   pl.pause();
   return s;

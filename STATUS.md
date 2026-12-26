@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-26 (step 145, the last faults in Chrome and Firefox). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-26 (step 146, the first Play starts at once in Firefox). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -341,6 +341,12 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   itself (Firefox records the right length). Live results: Chrome 3,799 of 3,800 (one slow AI run on GitHub's
   machine), Firefox 3,690 of 3,692. Firefox's two left: on GitHub's machine playing starts about half a second late
   and the picture runs about a frame behind the sound; the cause isn't found yet.
+- Step 146, Firefox's late play start (AJ's pick, 2026-12-26 14:29): tests/debug/playstart.mjs showed that the
+  player opened its sound card on the first Play, and Firefox took about 0.37 s to start it while the picture waited;
+  later Plays started at once. The editor now opens the sound card on the first click or key press
+  (player.warmAudio), and while a sound card is still starting the picture runs by the wall clock and the sound
+  joins it once the card's clock moves. With that, the picture stays within a frame of the sound, and Firefox's two
+  accuracy checks pass. Results: RESULTS_146.
 
 ## Waits on AJ
 

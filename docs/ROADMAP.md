@@ -250,6 +250,7 @@ AJ asked for a full CapCut feature set. These are the CapCut tools Clipora still
 | 143 | Firefox and Safari: every end-to-end check runs in Firefox, WebKit (Safari's engine) and Chrome from GitHub Actions (Other browsers), plus a walk through the editor in Safari itself; fixed MP4 export, video size and colours in Firefox, coloured text edges in Chrome and Firefox, playing where the sound clock stands still, effects on iOS 16, the volume line's 100% snap, and recordings and AAC files cut short by this step's MP4 change (docs/BROWSERS.md) | [x] |
 | 144 | Full check in Chrome, Firefox and Safari: every check run again on the live site in each browser; Clipora now starts inside another site's page in Chrome 159 (storage denied), and project files keep and open their media and fonts where the browser can't store files (Safari's private windows) (docs/BROWSERS.md) | [x] |
 | 145 | The last faults in Chrome and Firefox: previews wake the sound in the click, keyframe controls follow a seek at once, template tiles redraw when fonts arrive, screen recordings stop when the share ends quietly (docs/BROWSERS.md) | [x] |
+| 146 | Firefox's late play start: the sound card opens on the first click in the editor, and the picture no longer waits for a sound card that is still starting (docs/BROWSERS.md) | [x] |
 
 ### Phase 3: cloud and accounts (needs AJ's yes for any paid service)
 | Feature | Approach |
