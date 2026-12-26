@@ -30,6 +30,7 @@ import {
 import { edit, editor, getPlayhead, onPlayhead, toast, useEditor } from '../state/editor';
 import { allMedia, getMedia } from '../media/library';
 import { SliderField } from './controls';
+import { maskPath } from '../engine/mask';
 
 export const mediaSize: SizeOf = (id) => {
   const a = getMedia(id)?.asset;
@@ -106,6 +107,31 @@ export function LayoutIcon({ def, gap }: { def: LayoutDef; gap: number }) {
         const y = c.y * (H - g) + g;
         const w = c.w * (W - g) - g;
         const h = c.h * (H - g) - g;
+        if (c.poly) {
+          const pts = c.poly.map((q) => `${(g / 2 + q.x * (W - g)).toFixed(1)} ${(g / 2 + q.y * (H - g)).toFixed(1)}`);
+          const mx = c.poly.reduce((a, q) => a + q.x, 0) / c.poly.length;
+          const my = c.poly.reduce((a, q) => a + q.y, 0) / c.poly.length;
+          return (
+            <g key={i}>
+              <path d={`M${pts.join('L')}Z`} />
+              <text x={g / 2 + mx * (W - g)} y={g / 2 + my * (H - g) + 3} textAnchor="middle">
+                {i + 1}
+              </text>
+            </g>
+          );
+        }
+        if (c.shape) {
+          const side = Math.max(1, Math.min(w, h));
+          const d = maskPath({ shape: c.shape, invert: false, x: 0, y: 0, rotation: 0, width: 1, height: 1, feather: 0, round: 0 }, side, side);
+          return (
+            <g key={i}>
+              <path d={d} transform={`translate(${(x + w / 2).toFixed(1)} ${(y + h / 2).toFixed(1)})`} />
+              <text x={x + w / 2} y={y + h / 2 + 3} textAnchor="middle">
+                {i + 1}
+              </text>
+            </g>
+          );
+        }
         return (
           <g key={i}>
             <rect x={x} y={y} width={Math.max(1, w)} height={Math.max(1, h)} rx={2} />

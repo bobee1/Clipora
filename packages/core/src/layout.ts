@@ -14,6 +14,73 @@ export interface LayoutCell {
   y: number;
   w: number;
   h: number;
+  /** A shape cut from the middle of the cell, as big as its shorter side allows. */
+  shape?: 'circle' | 'heart' | 'star';
+  /**
+   * A slanted cell: its corners, in order, as shares of the canvas (x, y from the top left). x, y, w and h are then
+   * the corners' bounds.
+   */
+  poly?: { x: number; y: number }[];
+}
+
+/** A slanted cell from its corners, with its bounds filled in. */
+export function polyCell(pts: [number, number][]): LayoutCell {
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y, poly: pts.map(([px, py]) => ({ x: px, y: py })) };
+}
+
+/** The cell under a point of the frame (shares of the canvas), or -1. */
+export function cellIndexAt(def: LayoutDef, x: number, y: number): number {
+  for (let i = 0; i < def.cells.length; i++) {
+    const c = def.cells[i]!;
+    if (c.poly) {
+      // Even-odd test against the corners
+      let inside = false;
+      const q = c.poly;
+      for (let a = 0, b = q.length - 1; a < q.length; b = a++) {
+        if (q[a]!.y > y !== q[b]!.y > y && x < ((q[b]!.x - q[a]!.x) * (y - q[a]!.y)) / (q[b]!.y - q[a]!.y) + q[a]!.x) inside = !inside;
+      }
+      if (inside) return i;
+    } else if (x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) return i;
+  }
+  return -1;
+}
+
+/** Shoves each side of a convex shape (corners in order) inward by d, so neighbours keep an even gap. */
+function insetPoly(pts: { x: number; y: number }[], d: number): { x: number; y: number }[] {
+  if (d <= 0) return pts;
+  const n = pts.length;
+  // The shape's turn, so "inward" is known whichever way the corners go round
+  let area = 0;
+  for (let i = 0; i < n; i++) area += pts[i]!.x * pts[(i + 1) % n]!.y - pts[(i + 1) % n]!.x * pts[i]!.y;
+  const sgn = area > 0 ? 1 : -1;
+  const lines = pts.map((a, i) => {
+    const b = pts[(i + 1) % n]!;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    // inward normal
+    const nx = (-dy / len) * sgn, ny = (dx / len) * sgn;
+    return { a: { x: a.x + nx * d, y: a.y + ny * d }, dx, dy };
+  });
+  return pts.map((p, i) => {
+    const l1 = lines[(i - 1 + n) % n]!, l2 = lines[i]!;
+    const den = l1.dx * l2.dy - l1.dy * l2.dx;
+    if (Math.abs(den) < 1e-9) return l2.a;
+    const t = ((l2.a.x - l1.a.x) * l2.dy - (l2.a.y - l1.a.y) * l2.dx) / den;
+    return { x: l1.a.x + l1.dx * t, y: l1.a.y + l1.dy * t };
+  });
+}
+
+/**
+ * A slanted cell's corners in canvas pixels, with the gap taken off: half a gap round the frame's edges, then
+ * every side moved in by half a gap, so the space is even between cells and at the edges.
+ */
+export function polyPx(p: { width: number; height: number }, cell: LayoutCell, gap: number): { x: number; y: number }[] {
+  const g = gap * Math.min(p.width, p.height);
+  const pts = (cell.poly ?? []).map((q) => ({ x: g / 2 + q.x * (p.width - g), y: g / 2 + q.y * (p.height - g) }));
+  return insetPoly(pts, g / 2);
 }
 
 export interface LayoutDef {
@@ -141,7 +208,12 @@ function roundMask(c: Clip, w: number, h: number, round: number): void {
 function placeInCell(p: Project, c: Clip, cell: LayoutCell, opts: LayoutOptions, sizeOf: SizeOf): boolean {
   const src = c.mediaId ? sizeOf(c.mediaId) : null;
   if (!src || !src.w || !src.h) return false;
-  const box = cellPx(p, cell, opts.gap);
+  const poly = cell.poly ? polyPx(p, cell, opts.gap) : null;
+  let box = cellPx(p, cell, opts.gap);
+  if (poly) {
+    const xs = poly.map((q) => q.x), ys = poly.map((q) => q.y);
+    box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(1, Math.max(...xs) - Math.min(...xs)), h: Math.max(1, Math.max(...ys) - Math.min(...ys)) };
+  }
   if (opts.fit === 'fill') {
     const r = box.w / box.h;
     c.crop = { ...cropForRatio(r, src.w, src.h, c.crop), ratio: 'free' };
@@ -158,9 +230,41 @@ function placeInCell(p: Project, c: Clip, cell: LayoutCell, opts: LayoutOptions,
   still(c, 'rotation', 0);
   still(c, 'x', (box.x + box.w / 2) / p.width - 0.5);
   still(c, 'y', (box.y + box.h / 2) / p.height - 0.5);
-  roundMask(c, pw * s0 * scale, ph * s0 * scale, opts.round);
+  const cw = pw * s0 * scale, ch = ph * s0 * scale;
+  if (poly || cell.shape) shapeMask(c, cell, poly, box, cw, ch, opts.round);
+  else {
+    if (c.mask && c.layout && SHAPED.has(c.mask.shape) && layoutById(c.layout.id)?.cells.some((x) => x.poly || x.shape)) delete c.mask;
+    roundMask(c, cw, ch, opts.round);
+  }
   if (c.crop && isFullCrop(c.crop)) delete c.crop;
   return true;
+}
+
+/** Mask shapes a layout cuts; taken off again when the clip leaves its layout. */
+const SHAPED = new Set(['pen', 'circle', 'heart', 'star']);
+
+/**
+ * Cuts a shaped or slanted cell from the clip, drawn cw by ch pixels and centred on the cell's box. A slanted cell
+ * becomes a drawn (pen) shape through its corners, with Corners rounding them.
+ */
+function shapeMask(c: Clip, cell: LayoutCell, poly: { x: number; y: number }[] | null, box: { x: number; y: number; w: number; h: number }, cw: number, ch: number, round: number): void {
+  const S = Math.min(cw, ch);
+  const v = (n: number) => ({ value: Math.round(n * 10000) / 10000 });
+  if (poly) {
+    const m = newMask('pen');
+    m.maskWidth = v(box.w / S);
+    m.maskHeight = v(box.h / S);
+    m.maskRound = v(round);
+    const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+    m.points = poly.map((q) => ({ x: Math.round(((q.x - cx) / box.w) * 10000) / 10000, y: Math.round(((q.y - cy) / box.h) * 10000) / 10000 }));
+    c.mask = m;
+    return;
+  }
+  const m = newMask(cell.shape!);
+  const side = Math.min(box.w, box.h) / S;
+  m.maskWidth = v(side);
+  m.maskHeight = v(side);
+  c.mask = m;
 }
 
 /** The clips a layout puts in order: as given, the main track's first, then by track from main upward, then by time. */
@@ -244,7 +348,7 @@ export function removeLayout(p: Project, group: string): boolean {
   const list = layoutGroup(p, group);
   for (const c of list) {
     if (c.layout!.fit === 'fill') delete c.crop;
-    if (c.layout!.round > 0 && c.mask?.shape === 'rect') delete c.mask;
+    if ((c.layout!.round > 0 && c.mask?.shape === 'rect') || (c.mask && SHAPED.has(c.mask.shape) && layoutById(c.layout!.id)?.cells.some((x) => x.poly || x.shape))) delete c.mask;
     still(c, 'x', 0);
     still(c, 'y', 0);
     still(c, 'scale', 1);

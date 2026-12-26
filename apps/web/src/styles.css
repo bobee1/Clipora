@@ -3134,12 +3134,14 @@ img.export-preview {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-.layout-tile svg rect {
+.layout-tile svg rect,
+.layout-tile svg path {
   fill: var(--panel-3);
   stroke: var(--text-3);
   stroke-width: 1;
 }
-.layout-tile.on svg rect {
+.layout-tile.on svg rect,
+.layout-tile.on svg path {
   fill: rgba(255, 79, 115, 0.25);
   stroke: var(--accent);
 }
@@ -7620,3 +7622,10 @@ body:has(.editor.phone) .toast {
 .collage .field output { min-width: 28px; text-align: right; font-size: 12px; color: var(--text-2); }
 .collage-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .auto-tile:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.collage-drag { position: relative; width: 100%; touch-action: none; cursor: grab; user-select: none; }
+.collage-drag.dragging { cursor: grabbing; }
+.collage-cells { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.collage-cells rect, .collage-cells polygon { fill: transparent; stroke: none; }
+.collage-cells .from { fill: rgba(0, 0, 0, 0.35); }
+.collage-cells .over { fill: rgba(255, 79, 115, 0.35); stroke: var(--accent, #ff4f73); stroke-width: 2; vector-effect: non-scaling-stroke; }

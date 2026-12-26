@@ -4,7 +4,7 @@
  * order afterwards, and the background is a colour clip on the main track that holds the collage's length.
  */
 import { createClip } from './project';
-import { EXTRA_LAYOUTS, LAYOUTS, applyLayout, type LayoutCell, type LayoutDef, type LayoutFit, type SizeOf } from './layout';
+import { EXTRA_LAYOUTS, LAYOUTS, applyLayout, polyCell, type LayoutCell, type LayoutDef, type LayoutFit, type SizeOf } from './layout';
 import { addClip, mainTrack } from './timeline';
 import { setAnimation } from './animation';
 import type { Id, Project } from './types';
@@ -33,6 +33,36 @@ const MORE: LayoutDef[] = [
   { id: 'grid8', name: 'Eight, four across', cells: grid(4, 2) },
   { id: 'hero8', name: 'Two big, six small', cells: [span(0, 0, 0.5, 0.6), span(0.5, 0, 0.5, 0.6), ...row(0.6, 0.4, 6)] },
 ];
+
+const shaped = (shape: NonNullable<LayoutCell['shape']>, cells: LayoutCell[]): LayoutCell[] => cells.map((c) => ({ ...c, shape }));
+const P = polyCell;
+
+/** Slanted cells and shaped ones (step 148). */
+const SHAPES: LayoutDef[] = [
+  { id: 'slant2', name: 'Slanted halves', cells: [P([[0, 0], [0.6, 0], [0.4, 1], [0, 1]]), P([[0.6, 0], [1, 0], [1, 1], [0.4, 1]])] },
+  { id: 'slantrows2', name: 'Slanted top and bottom', cells: [P([[0, 0], [1, 0], [1, 0.4], [0, 0.6]]), P([[0, 0.6], [1, 0.4], [1, 1], [0, 1]])] },
+  { id: 'slant3', name: 'Slanted thirds', cells: [P([[0, 0], [0.38, 0], [0.28, 1], [0, 1]]), P([[0.38, 0], [0.72, 0], [0.62, 1], [0.28, 1]]), P([[0.72, 0], [1, 0], [1, 1], [0.62, 1]])] },
+  { id: 'slantrows3', name: 'Slanted rows', cells: [P([[0, 0], [1, 0], [1, 0.28], [0, 0.38]]), P([[0, 0.38], [1, 0.28], [1, 0.62], [0, 0.72]]), P([[0, 0.72], [1, 0.62], [1, 1], [0, 1]])] },
+  { id: 'cross4', name: 'Corner to corner', cells: [P([[0, 0], [1, 0], [0.5, 0.5]]), P([[1, 0], [1, 1], [0.5, 0.5]]), P([[1, 1], [0, 1], [0.5, 0.5]]), P([[0, 1], [0, 0], [0.5, 0.5]])] },
+  {
+    id: 'slant4',
+    name: 'Slanted quarters',
+    cells: [P([[0, 0], [0.3, 0], [0.2, 1], [0, 1]]), P([[0.3, 0], [0.55, 0], [0.45, 1], [0.2, 1]]), P([[0.55, 0], [0.8, 0], [0.7, 1], [0.45, 1]]), P([[0.8, 0], [1, 0], [1, 1], [0.7, 1]])],
+  },
+  {
+    id: 'diamond5',
+    name: 'Diamond and corners',
+    cells: [P([[0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5]]), P([[0, 0], [0.5, 0], [0, 0.5]]), P([[0.5, 0], [1, 0], [1, 0.5]]), P([[1, 0.5], [1, 1], [0.5, 1]]), P([[0, 0.5], [0.5, 1], [0, 1]])],
+  },
+  { id: 'circles2', name: 'Two circles', cells: shaped('circle', row(0, 1, 2)) },
+  { id: 'circles3', name: 'Three circles', cells: shaped('circle', row(0, 1, 3)) },
+  { id: 'circles4', name: 'Four circles', cells: shaped('circle', grid(2, 2)) },
+  { id: 'circles6', name: 'Six circles', cells: shaped('circle', grid(3, 2)) },
+  { id: 'hearts2', name: 'Two hearts', cells: shaped('heart', row(0, 1, 2)) },
+  { id: 'hearts3', name: 'Three hearts', cells: shaped('heart', row(0, 1, 3)) },
+  { id: 'stars3', name: 'Three stars', cells: shaped('star', row(0, 1, 3)) },
+];
+MORE.push(...SHAPES);
 EXTRA_LAYOUTS.push(...MORE);
 
 /** Every collage grid, fewest pictures first. */

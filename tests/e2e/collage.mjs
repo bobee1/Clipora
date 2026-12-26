@@ -1,4 +1,4 @@
-// Step 147 check: Media > Collage. Pick photos in order, pick a grid, see a preview, add the collage at the end of
+// Steps 147 and 148 check: Media > Collage. Pick photos in order, pick a grid, see a preview, add the collage at the end of
 // the timeline (background on the main track, pictures in their cells), undo it, pop the pictures in one by one,
 // and save the collage as a photo.
 import { createRequire } from 'module';
@@ -65,7 +65,7 @@ for (const n of ['blue', 'yellow', 'purple']) await pick(n);
 const nums = await panel.locator('.auto-tile .auto-num').allTextContents();
 ok(nums.join() === '1,2,3,4,5', `the photos are numbered in the order picked (${nums.join()})`);
 grids = await panel.locator('[data-collage]').evaluateAll((b) => b.map((x) => x.getAttribute('data-collage')));
-ok(grids.join() === 'mosaic5,mosaic5b,hero5,center5', `five photos offer the grids for five (${grids.join(', ')})`);
+ok(grids.join() === 'mosaic5,mosaic5b,hero5,center5,diamond5', `five photos offer the grids for five (${grids.join(', ')})`);
 await panel.locator('[data-collage="hero5"]').click();
 ok((await panel.locator('[data-collage="hero5"]').getAttribute('aria-pressed')) === 'true', 'a grid can be picked');
 await page.waitForFunction(() => document.querySelector('[data-testid=collage-preview] img')?.complete, null, { timeout: 30000 });
@@ -148,6 +148,59 @@ for (const [n] of COLOURS.slice(0, 9)) await pick(n);
 ok(await panel.locator(`.auto-tile[data-media="${ids.c10}"]`).isDisabled(), 'a tenth photo cannot be added (nine at most)');
 grids = await panel.locator('[data-collage]').evaluateAll((b) => b.map((x) => x.getAttribute('data-collage')));
 ok(grids.includes('grid9'), `nine photos offer the nine-square grid (${grids.join(', ')})`);
+
+// ---------- shapes and slanted cells (step 148) ----------
+await panel.locator('button:has-text("Clear")').click();
+await pick('red');
+await pick('blue');
+grids = await panel.locator('[data-collage]').evaluateAll((b) => b.map((x) => x.getAttribute('data-collage')));
+ok(['slant2', 'slantrows2', 'circles2', 'hearts2'].every((g) => grids.includes(g)), `two photos also offer slanted halves, circles and hearts (${grids.join(', ')})`);
+ok((await panel.locator('[data-collage="hearts2"] svg path').count()) === 2, "the heart grid's button draws two hearts");
+await panel.locator('input[aria-label="Spacing"]').fill('0.04');
+await panel.locator('input[aria-label="Corners"]').fill('0');
+await panel.locator('button[aria-label="Background #111111"]').click();
+await panel.locator('.check-row:has-text("Pop the pictures in one by one") input').uncheck();
+await panel.locator('.seg[aria-label="Length"] button:has-text("5 s")').click();
+await panel.locator('[data-collage="slant2"]').click();
+await page.waitForFunction(() => document.querySelector('[data-testid=collage-preview] img')?.complete, null, { timeout: 30000 });
+await wait(600);
+// Drag the first photo onto the second in the preview: they swap
+const img = panel.locator('[data-testid=collage-preview] .collage-drag');
+const ib = await img.boundingBox();
+await page.mouse.move(ib.x + ib.width * 0.2, ib.y + ib.height * 0.5);
+await page.mouse.down();
+await page.mouse.move(ib.x + ib.width * 0.6, ib.y + ib.height * 0.5, { steps: 6 });
+ok((await panel.locator('.collage-cells .over').count()) === 1, 'dragging over the other photo marks where it will go');
+await page.mouse.move(ib.x + ib.width * 0.8, ib.y + ib.height * 0.5, { steps: 4 });
+await page.mouse.up();
+await wait(300);
+const order = await panel.locator('.auto-tile.on').evaluateAll((b) => b.map((x) => [x.getAttribute('data-media'), x.querySelector('.auto-num').textContent]));
+const numOf = (n) => order.find(([id]) => id === ids[n])?.[1];
+ok(numOf('blue') === '1' && numOf('red') === '2', `dropping it there swaps the two photos (blue ${numOf('blue')}, red ${numOf('red')})`);
+await page.waitForFunction(() => document.querySelector('[data-testid=collage-preview] img')?.complete, null, { timeout: 30000 });
+await wait(600);
+const end2 = (await P()).clips.filter((c) => c.trackId === main).reduce((e, c) => Math.max(e, c.start + c.duration), 0);
+await panel.locator('[data-testid=collage-add]').click();
+await wait(600);
+p = await P();
+const sl = p.clips.filter((c) => c.layout?.id === 'slant2').sort((a, b) => a.layout.cell - b.layout.cell);
+ok(sl.length === 2 && sl.every((c) => c.mask?.shape === 'pen' && c.mask.points.length === 4) && sl[0].mediaId === ids.blue, 'the slanted halves are cut along their corners, blue first');
+// the slanted line runs from 60% across at the top to 40% at the bottom
+const sp = await at(end2 + 1, [[0.5, 0.15], [0.5, 0.85], [0.3, 0.5], [0.7, 0.5], [0.5, 0.5]]);
+ok(near(sp[0], C.blue) && near(sp[1], C.red) && near(sp[2], C.blue) && near(sp[3], C.red), `the export follows the slant (${sp.slice(0, 4).map((c) => c.join(',')).join(' / ')})`);
+ok(near(sp[4], [17, 17, 17]), `with the background in the slanted gap (${sp[4]})`);
+// circles
+await panel.locator('[data-collage="circles2"]').click();
+await wait(300);
+const end3 = end2 + 5;
+await panel.locator('[data-testid=collage-add]').click();
+await wait(600);
+const cp = await at(end3 + 1, [[0.25, 0.5], [0.75, 0.5], [0.04, 0.12], [0.5, 0.5]]);
+ok(near(cp[0], C.blue) && near(cp[1], C.red) && near(cp[2], [17, 17, 17]) && near(cp[3], [17, 17, 17]), `two circles show the photos with the background round them (${cp.map((c) => c.join(',')).join(' / ')})`);
+await blur();
+await page.keyboard.press('Control+z');
+await wait(400);
+ok(!(await P()).clips.some((c) => c.layout?.id === 'circles2'), 'one undo takes the circles away');
 
 ok(errs.length === 0, 'no errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 await browser.close();

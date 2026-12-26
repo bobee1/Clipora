@@ -5,11 +5,13 @@ import {
   DEFAULT_COLLAGE,
   addClip,
   buildCollage,
+  cellIndexAt,
   collagesFor,
   createClip,
   createProject,
   layoutById,
   layoutGroup,
+  removeLayout,
   mainTrack,
   swapLayout,
   updateLayout,
@@ -41,10 +43,16 @@ describe('collage grids', () => {
   it('has grids for 2 to 9 pictures, each with unique ids', () => {
     for (let n = 2; n <= COLLAGE_MAX; n++) expect(collagesFor(n).length, `${n} pictures`).toBeGreaterThan(0);
     expect(new Set(COLLAGES.map((l) => l.id)).size).toBe(COLLAGES.length);
-    expect(COLLAGES.length).toBeGreaterThanOrEqual(26);
+    expect(COLLAGES.length).toBeGreaterThanOrEqual(40);
   });
   it('every grid covers the frame exactly once', () => {
+    const polyArea = (pts: { x: number; y: number }[]) => Math.abs(pts.reduce((a, q, i) => a + q.x * pts[(i + 1) % pts.length]!.y - pts[(i + 1) % pts.length]!.x * q.y, 0)) / 2;
     for (const l of COLLAGES) {
+      if (l.cells.some((c) => c.poly)) {
+        // Slanted cells: their corners tile the frame
+        expect(l.cells.reduce((a, c) => a + polyArea(c.poly!), 0), l.id).toBeCloseTo(1, 6);
+        continue;
+      }
       const area = l.cells.reduce((a, c) => a + c.w * c.h, 0);
       expect(area, l.id).toBeCloseTo(1, 6);
       for (const c of l.cells) {
@@ -157,5 +165,71 @@ describe('buildCollage', () => {
     expect(box(p, r.pictures[0]!).x).toBeCloseTo(0.04 * 1080, 0);
     expect(swapLayout(p, r.group, sizeOf)).toBe(true);
     expect(p.clips.find((c) => c.id === r.pictures[0])!.layout!.cell).toBe(1);
+  });
+  it('a slanted cell is cut along its corners, with an even gap to its neighbour', () => {
+    const p = make();
+    const r = buildCollage(p, { ...DEFAULT_COLLAGE, layoutId: 'slant2', items: [pic('a'), pic('c')], gap: 0.04, round: 0 }, sizeOf);
+    if ('why' in r) throw new Error(r.why);
+    const [L, R] = r.pictures.map((id) => p.clips.find((c) => c.id === id)!);
+    expect(L!.mask?.shape).toBe('pen');
+    expect(L!.mask?.points).toHaveLength(4);
+    // The corners in canvas pixels, from the mask: centre of the clip's box plus points times the mask's size
+    const corners = (c: typeof L) => {
+      const b = box(p, c!.id);
+      const S = Math.min(b.w, b.h);
+      const mw = c!.mask!.maskWidth.value * S, mh = c!.mask!.maskHeight.value * S;
+      return c!.mask!.points!.map((q) => ({ x: b.x + b.w / 2 + q.x * mw, y: b.y + b.h / 2 + q.y * mh }));
+    };
+    const a = corners(L), b = corners(R);
+    const g = 0.04 * 1080;
+    // the left cell's top-left corner sits a gap in from the frame's corner
+    expect(a[0]!.x).toBeCloseTo(g, 0);
+    expect(a[0]!.y).toBeCloseTo(g, 0);
+    // the slanted sides run parallel, a gap apart (distance from the right cell's top-left corner to the left cell's slanted side)
+    const [p1, p2] = [a[1]!, a[2]!];
+    const dist = Math.abs((p2.x - p1.x) * (p1.y - b[0]!.y) - (p1.x - b[0]!.x) * (p2.y - p1.y)) / Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    expect(dist).toBeCloseTo(g, 0);
+    // Corners rounds the slanted cells too
+    expect(updateLayout(p, r.group, { round: 0.5 }, sizeOf)).toBe(true);
+    expect(p.clips.find((c) => c.id === L!.id)!.mask?.maskRound?.value).toBe(0.5);
+  });
+  it('circle, heart and star cells cut that shape from the middle, as big as the cell allows', () => {
+    for (const [id, shape] of [['circles3', 'circle'], ['hearts2', 'heart'], ['stars3', 'star']] as const) {
+      const p = make();
+      const n = layoutById(id)!.cells.length;
+      const r = buildCollage(p, { ...DEFAULT_COLLAGE, layoutId: id, items: ['a', 'b', 'c'].slice(0, n).map(pic), gap: 0 }, sizeOf);
+      if ('why' in r) throw new Error(r.why);
+      for (const pid of r.pictures) {
+        const c = p.clips.find((x) => x.id === pid)!;
+        const b = box(p, pid);
+        expect(c.mask?.shape, id).toBe(shape);
+        expect(c.mask!.maskWidth.value * Math.min(b.w, b.h)).toBeCloseTo(Math.min(b.w, b.h), 0);
+        expect(c.mask!.maskHeight.value).toBe(c.mask!.maskWidth.value);
+      }
+    }
+  });
+  it('taking a shaped collage out of its layout takes its shapes off too', () => {
+    const p = make();
+    const r = buildCollage(p, { ...DEFAULT_COLLAGE, layoutId: 'circles2', items: [pic('a'), pic('b')] }, sizeOf);
+    if ('why' in r) throw new Error(r.why);
+    expect(removeLayout(p, r.group)).toBe(true);
+    for (const id of r.pictures) expect(p.clips.find((c) => c.id === id)!.mask).toBeUndefined();
+  });
+  it('a user mask on a clip in a plain layout stays when the spacing changes', () => {
+    const p = make();
+    const r = buildCollage(p, { ...DEFAULT_COLLAGE, layoutId: 'cols2', items: [pic('a'), pic('b')], round: 0 }, sizeOf);
+    if ('why' in r) throw new Error(r.why);
+    const c = p.clips.find((x) => x.id === r.pictures[0])!;
+    c.mask = { shape: 'heart', invert: false, maskX: { value: 0 }, maskY: { value: 0 }, maskRotation: { value: 0 }, maskWidth: { value: 0.5 }, maskHeight: { value: 0.5 }, maskFeather: { value: 0 }, maskRound: { value: 0 } };
+    updateLayout(p, r.group, { gap: 0.03 }, sizeOf);
+    expect(p.clips.find((x) => x.id === r.pictures[0])!.mask?.shape).toBe('heart');
+  });
+  it('finds the cell under a point, slanted cells included', () => {
+    expect(cellIndexAt(layoutById('slant2')!, 0.45, 0.1)).toBe(0);
+    expect(cellIndexAt(layoutById('slant2')!, 0.45, 0.9)).toBe(1);
+    expect(cellIndexAt(layoutById('cross4')!, 0.5, 0.1)).toBe(0);
+    expect(cellIndexAt(layoutById('cross4')!, 0.9, 0.5)).toBe(1);
+    expect(cellIndexAt(layoutById('hero5')!, 0.9, 0.9)).toBe(4);
+    expect(cellIndexAt(layoutById('hero5')!, 1.2, 0.5)).toBe(-1);
   });
 });

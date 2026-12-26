@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { BORDER_COLORS, COLLAGE_MAX, DEFAULT_COLLAGE, collagesFor, shortDuration, type CollageOptions, type LayoutFit } from '@clipora/core';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { BORDER_COLORS, COLLAGE_MAX, DEFAULT_COLLAGE, cellIndexAt, collagesFor, shortDuration, type CollageOptions, type LayoutFit } from '@clipora/core';
 import { useEditor } from '../state/editor';
 import { createStore, useStore } from '../state/createStore';
 import { collageItems, collageMedia, collagePreview, makeCollage, saveCollagePhoto } from '../state/collageActions';
@@ -73,6 +73,20 @@ export function CollagePanel() {
     return () => clearTimeout(t);
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Dragging one photo onto another in the preview swaps them
+  const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
+  const cellAtEvent = (e: ReactPointerEvent): number => {
+    if (!grid) return -1;
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    return cellIndexAt(grid, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  };
+  const swapPicks = (a: number, b: number) =>
+    setPicked((s) => {
+      const list = s.filter((id) => media.some((m) => m.asset.id === id));
+      if (!list[a] || !list[b]) return s;
+      [list[a], list[b]] = [list[b]!, list[a]!];
+      return list;
+    });
   const toggle = (id: string) =>
     setPicked((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= COLLAGE_MAX ? s : [...s, id]));
 
@@ -136,8 +150,41 @@ export function CollagePanel() {
             ))}
           </div>
           <div className="collage-preview" data-testid="collage-preview">
-            {preview ? <img src={preview} alt="Preview of the collage" /> : <span className="muted">Drawing the preview</span>}
+            {preview ? (
+              <div
+                className={'collage-drag' + (drag ? ' dragging' : '')}
+                onPointerDown={(e) => {
+                  const i = cellAtEvent(e);
+                  if (i < 0) return;
+                  (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+                  setDrag({ from: i, over: i });
+                }}
+                onPointerMove={(e) => drag && setDrag({ ...drag, over: cellAtEvent(e) })}
+                onPointerUp={(e) => {
+                  if (!drag) return;
+                  const to = cellAtEvent(e);
+                  setDrag(null);
+                  if (to >= 0 && to !== drag.from) swapPicks(drag.from, to);
+                }}
+                onPointerCancel={() => setDrag(null)}
+              >
+                <img src={preview} alt="Preview of the collage" draggable={false} />
+                <svg className="collage-cells" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+                  {grid.cells.map((c, i) => {
+                    const cls = drag && (i === drag.from ? 'from' : i === drag.over ? 'over' : '');
+                    return c.poly ? (
+                      <polygon key={i} className={cls || undefined} points={c.poly.map((q) => `${q.x},${q.y}`).join(' ')} />
+                    ) : (
+                      <rect key={i} className={cls || undefined} x={c.x} y={c.y} width={c.w} height={c.h} />
+                    );
+                  })}
+                </svg>
+              </div>
+            ) : (
+              <span className="muted">Drawing the preview</span>
+            )}
           </div>
+          <p className="muted art-hint">Drag a photo onto another in the preview to swap them.</p>
           <label className="field">
             <span>Spacing</span>
             <input type="range" aria-label="Spacing" min={0} max={0.08} step={0.005} value={gap} onChange={(e) => setGap(Number(e.target.value))} />
