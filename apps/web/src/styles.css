@@ -7609,3 +7609,14 @@ body:has(.editor.phone) .toast {
   flex: 1;
   min-width: 0;
 }
+
+/* Collage (step 147) */
+.collage { display: flex; flex-direction: column; gap: 8px; }
+.collage-preview { display: flex; align-items: center; justify-content: center; min-height: 120px; background: var(--panel-2, #1b1b22); border-radius: 8px; overflow: hidden; }
+.collage-preview img { display: block; width: 100%; height: auto; }
+.collage-colors { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.collage-colors .swatch.on { outline: 2px solid var(--accent, #ff4f73); outline-offset: 2px; }
+.collage-colors input[type='color'] { width: 30px; height: 30px; padding: 0; border: 1px solid var(--line-2); border-radius: 6px; background: none; }
+.collage .field output { min-width: 28px; text-align: right; font-size: 12px; color: var(--text-2); }
+.collage-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.auto-tile:disabled { opacity: 0.35; cursor: not-allowed; }

@@ -97,3 +97,4 @@ export * from './android';
 export * from './avcc';
 export * from './sps';
 export * from './modelsource';
+export * from './collage';

@@ -83,7 +83,11 @@ export const LAYOUTS: LayoutDef[] = [
   { id: 'grid9', name: 'Nine squares', cells: grid(3, 3) },
 ];
 
-export const layoutById = (id: string | undefined): LayoutDef | undefined => LAYOUTS.find((l) => l.id === id);
+/** Grids only the collage offers (see collage.ts); a layout made from one still updates and swaps like any other. */
+export const EXTRA_LAYOUTS: LayoutDef[] = [];
+
+export const layoutById = (id: string | undefined): LayoutDef | undefined =>
+  LAYOUTS.find((l) => l.id === id) ?? EXTRA_LAYOUTS.find((l) => l.id === id);
 
 /** How the picture fills its cell: fill crops it to the cell's shape, fit shows all of it. */
 export type LayoutFit = 'fill' | 'fit';
@@ -104,7 +108,7 @@ export type SizeOf = (mediaId: string) => { w: number; h: number } | null;
 export const canLayout = (c: Clip): boolean => c.kind === 'video' || c.kind === 'image';
 
 /** A cell with the gap taken off, in canvas pixels. */
-function cellPx(p: Project, cell: LayoutCell, gap: number): { x: number; y: number; w: number; h: number } {
+export function cellPx(p: { width: number; height: number }, cell: LayoutCell, gap: number): { x: number; y: number; w: number; h: number } {
   const g = gap * Math.min(p.width, p.height);
   // Half a gap inside each cell and half at the frame's edges gives equal spacing everywhere.
   const x = cell.x * (p.width - g) + g;

@@ -95,7 +95,7 @@ const SPOT_NAMES: Record<PipSpot, string> = {
   br: 'bottom right',
 };
 
-function LayoutIcon({ def, gap }: { def: LayoutDef; gap: number }) {
+export function LayoutIcon({ def, gap }: { def: LayoutDef; gap: number }) {
   const W = 64;
   const H = 36;
   const g = 2 + gap * 30;
