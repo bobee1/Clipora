@@ -40,6 +40,8 @@ const home = (page, q = '') => page.goto(URL + q).then(() => page.waitForSelecto
   await page.waitForTimeout(1500);
   const inst = await cdp.send('Page.getInstallabilityErrors').catch((e) => ({ error: String(e) }));
   const live = URL.startsWith('https://');
+// (Chrome's own build adds in-incognito, as the test tool's windows are private ones; that is the window, not Clipora)
+  if (inst.installabilityErrors) inst.installabilityErrors = inst.installabilityErrors.filter((e) => e.errorId !== 'in-incognito');
   if (inst.installabilityErrors) ok(inst.installabilityErrors.length === 0 || !live, `Chromium finds nothing stopping Clipora from installing${live ? '' : ' (checked on the live site)'} (${inst.installabilityErrors.map((e) => e.errorId).join(', ') || 'none'})`);
   await ctx.close();
 }
