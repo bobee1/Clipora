@@ -100,7 +100,9 @@ await idle(page);
 await page.waitForTimeout(1500);
 p = await P(page);
 ok(p.name === 'Beach trip: day 1' && p.clips.length === before.clips, `it opens with the same name and clips (${p.clips.length})`);
-ok((await toast(page)).includes('Opened Beach trip: day 1 from the project file'), 'and says so');
+// Where the browser can't keep files (WebKit's test browser, Safari's private windows) it says to save first instead
+const said = await toast(page);
+ok(said.includes('Opened Beach trip: day 1 from the project file') || said.includes('Opened Beach trip: day 1. This browser couldn'), 'and says so (' + said + ')');
 ok(p.clips.some((c) => c.eq?.preset === 'bass-boost'), 'the equalizer setting came along');
 const fonts = await page.evaluate(() => window.__clipora.fonts.get().fonts.map((f) => f.family));
 ok(fonts.includes('Carlito'), 'the font is added to this browser');

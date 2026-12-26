@@ -327,10 +327,11 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   live site in each browser from the Other browsers workflow. Chrome 159 (GitHub's) found that Clipora didn't start
   inside another site's page: Chrome now denies such pages localStorage and sessionStorage ("Access is denied"), and
   reading them stopped Clipora. platform/storageGuard.ts, the first module to run, gives the page a copy kept for the
-  visit (blockedstorage.mjs, 4 checks). Safari's engine found that a .clipora file made where the browser can't keep
-  files (Safari's private windows) held no media; the open project's loaded media now go in (5.1 MB again with
-  IndexedDB refusing files). A 48 kHz stand-in sound card lets Firefox's sound-meter checks run (24 pass). Results:
-  RESULTS_144.
+  visit (blockedstorage.mjs, 4 checks). Safari's engine found that where the browser can't keep files (Safari's
+  private windows) a .clipora file held no media and opening one stopped; saving now takes the open project's loaded
+  media and fonts, and opening keeps media for the visit with a note to save first. A 48 kHz stand-in sound card lets
+  Firefox's sound-meter checks run (24 pass). Results: Chrome 3,786 of 3,791, Firefox 3,668 of 3,679, WebKit 2,915 of
+  3,247 (GitHub's Mac has no graphics card), Safari's walk passes. Details in docs/BROWSERS.md.
 
 ## Waits on AJ
 
@@ -359,6 +360,8 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
 
 ## Known limits
 
+- Safari's private windows (step 144): Safari keeps no media or fonts there, so a project opened in one lasts only
+  for that visit. Clipora says so, and Save project file and Export still work.
 - Firefox and Safari (step 143): checked on GitHub's machines. Safari's engine there has no graphics card, so WebGL
   is lost and the looks, effects and styles weren't checked in Safari; nor were the sound meters and the music and
   sound-effect previews in Firefox, where the stand-in sound card doesn't move Firefox's media player. Chrome checks

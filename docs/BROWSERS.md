@@ -75,3 +75,22 @@ note where it does.
 | Safari 27.2 (GitHub's Intel Mac) | the whole walk passes | |
 
 The first Firefox run had 259 checks failing in 60 files; the first WebKit run (on Linux) 125 in 49.
+
+## Full check (step 144, 2026-12-26, against the live site)
+
+| Browser | Checks passing | What is left |
+| --- | --- | --- |
+| Chrome 159 (GitHub's Linux) | 3,786 of 3,791, 131 files | 5: a curve button at a keyframe's time, the install check in a private window, one hover, and two checks that stopped (share inside another site's page, found and fixed below; one slow AI run) |
+| Firefox (GitHub's Linux) | 3,668 of 3,679, 128 files | 11, all needing real sound output; with a 48 kHz stand-in sound card the sound meters pass (24 of 24), leaving the music and sound-effect previews, recording's start time and playing in step with sound |
+| WebKit (GitHub's Intel Mac) | 2,915 of 3,247, 128 files | most need WebGL, lost on GitHub's Macs; the Mac shows ⌥ and ⌘ where checks look for Alt and Ctrl; WebKit's test browser can't keep files, so checks that reload kept media fail there |
+| Safari 27.2 (GitHub's Intel Mac) | the whole walk passes, export and project file included | |
+
+What it found and fixed:
+
+- Chrome 159 denies a page inside another site's page its localStorage and sessionStorage, and Clipora stopped
+  before it drew anything. platform/storageGuard.ts runs first and gives the page a copy kept for the visit
+  (blockedstorage.mjs).
+- Where the browser can't keep files (Safari's private windows, and WebKit's test browser), a .clipora file held
+  the project and no media, and opening one stopped at its first media file. Saving now takes what the open project
+  has loaded, fonts too, and opening keeps the media for the visit with a note to save before closing the page.
+
