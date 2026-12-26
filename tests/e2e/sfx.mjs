@@ -86,7 +86,8 @@ const play = (name) => page.locator(`.sfx-row[data-sfx="${name}"] .sfx-play`);
 await play('whoosh').click();
 await page.waitForTimeout(200);
 ok(await play('whoosh').getAttribute('aria-label') === 'Stop Whoosh' && await page.locator('.sfx-row.playing').count() === 1, 'the play button plays the sound and turns into Stop');
-await page.waitForTimeout(1500);
+// The 1.1 s sound, plus the moment some browsers (Firefox) take to start their sound clock
+await page.waitForFunction(() => document.querySelector('.sfx-row[data-sfx="whoosh"] .sfx-play')?.getAttribute('aria-pressed') === 'false', null, { timeout: 3500 }).catch(() => {});
 ok(await play('whoosh').getAttribute('aria-pressed') === 'false', 'it goes back to Play when the sound ends');
 await play('rain').click();
 await page.waitForTimeout(300);
