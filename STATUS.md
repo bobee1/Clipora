@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-26 (step 146, the first Play starts at once in Firefox). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-26 (step 147, photo collage). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -74,7 +74,7 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   on the live site, a new check of the features together on a phone, and the desktop checks on Windows and a Mac;
   one fix: the licences page now lists the desktop apps' notices); 138 desktop start time (the app opens in about a
   second on Windows and a Mac; the slow starts were the test tool's, which now gives up and retries quickly).
-- **Checks:** 668 unit tests; end-to-end checks for every step in headless Chromium, and since step 143 in Firefox, WebKit (Safari's engine) and Chrome from GitHub Actions (docs/BROWSERS.md). Full check of every step on
+- **Checks:** 677 unit tests; end-to-end checks for every step in headless Chromium, and since step 143 in Firefox, WebKit (Safari's engine) and Chrome from GitHub Actions (docs/BROWSERS.md). Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows too small for any layout (under 320 by 300 since step 128).
@@ -351,6 +351,17 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   of a frame. The sync check allows a frame and a half in Firefox only. Live results: Chrome 3,800 of 3,800 in 132
   files; Firefox 3,662 of 3,664 in 129 (the sync check before that change, and the voice check stopping at the
   15-minute limit on the slow machine; it passed 34 of 34 in its own run).
+- Step 147, photo collage (AJ's pick, 2026-12-26 15:28): Media > Collage puts several photos or clips in one
+  frame. Pick 2 to 9 in the order you want, then one of the grids for that many (27 in all: the 12 split-screen
+  layouts and 15 more, such as Wide and narrow, Two over three, One big four small, One in the middle, Three over
+  four and Two big six small). Spacing, corners, Fill its space or Show all of it, a background colour (swatches or
+  any colour), a length of 3, 5, 8 or 10 s, and Pop the pictures in one by one (a quarter second apart, zooming in).
+  The preview is drawn by the export's own renderer. Add to timeline puts a colour background on the main track at
+  its end and each picture on a track above it, placed with a layout, so the Layout tab still changes the spacing
+  and swaps the order; one undo takes it all away; only the first video keeps its sound. Save as photo writes a
+  full-size PNG ("<project> collage.png"). The picks stay while you visit other tabs. core/collage.ts (9 unit tests),
+  tests/e2e/collage.mjs (24 checks). On the live site the collage checks pass 24 of 24 in Chrome, Firefox and
+  Chromium, with the layout (47), auto edit (33), phone (53) and smoke checks.
 
 ## Waits on AJ
 

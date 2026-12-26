@@ -251,6 +251,7 @@ AJ asked for a full CapCut feature set. These are the CapCut tools Clipora still
 | 144 | Full check in Chrome, Firefox and Safari: every check run again on the live site in each browser; Clipora now starts inside another site's page in Chrome 159 (storage denied), and project files keep and open their media and fonts where the browser can't store files (Safari's private windows) (docs/BROWSERS.md) | [x] |
 | 145 | The last faults in Chrome and Firefox: previews wake the sound in the click, keyframe controls follow a seek at once, template tiles redraw when fonts arrive, screen recordings stop when the share ends quietly (docs/BROWSERS.md) | [x] |
 | 146 | Firefox's late play start: the sound card opens on the first click in the editor, and the picture no longer waits for a sound card that is still starting (docs/BROWSERS.md) | [x] |
+| 147 | Photo collage: Media > Collage puts 2 to 9 photos or clips in one frame on 27 grids, with spacing, corners, fill or fit, background colour, length and pop-in one by one; a live preview; Add to timeline (background on the main track, pictures placed with a layout) or Save as photo (PNG) | core/collage.ts over the layouts of step 17 | [x] |
 
 ### Phase 3: cloud and accounts (needs AJ's yes for any paid service)
 | Feature | Approach |
