@@ -362,6 +362,7 @@ Generated from git: every commit that built a step.
 | 144 | full check in Chrome, Firefox and Safari written up (STATUS.md, docs/BROWSERS.md, roadmap) | 2026-12-26 11:43 | 588b2e8 |
 | 145 | the last faults in Chrome and Firefox written up (STATUS.md, docs/BROWSERS.md, roadmap) | 2026-12-26 13:49 | 1ea9584 |
 | 146 | Firefox's play start written up (STATUS.md, docs/BROWSERS.md, roadmap); sync check allows Firefox's next-frame drawing | 2026-12-26 15:22 | 31fdad5 |
+| 147 | photo collage written up (STATUS.md, roadmap) | 2026-12-26 16:01 | db99bb9 |
 <!-- steps:end -->
 
 ## Commit log
@@ -702,4 +703,7 @@ Generated from git: every commit, oldest first.
 | 2026-12-26 14:41 | f0c947e | The first Play starts at once in Firefox |
 | 2026-12-26 15:16 | c5820af | playstart debug: the frame the browser presents |
 | 2026-12-26 15:22 | 31fdad5 | Step 146: Firefox's play start written up (STATUS.md, docs/BROWSERS.md, roadmap); sync check allows Firefox's next-frame drawing |
+| 2026-12-26 15:22 | 8107031 | Register: step 146 |
+| 2026-12-26 15:50 | c12bdeb | Collage: several photos or clips in one frame, on ready-made grids |
+| 2026-12-26 16:01 | db99bb9 | Step 147: photo collage written up (STATUS.md, roadmap) |
 <!-- commits:end -->
