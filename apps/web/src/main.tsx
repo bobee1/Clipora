@@ -1,3 +1,4 @@
+import './platform/storageGuard';
 import { startUpdates } from './state/updates';
 import { meterReading } from './ui/SoundMeters';
 import { brandState, loadBrand } from './state/brandActions';
