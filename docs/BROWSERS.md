@@ -94,3 +94,14 @@ What it found and fixed:
   the project and no media, and opening one stopped at its first media file. Saving now takes what the open project
   has loaded, fonts too, and opening keeps the media for the visit with a note to save before closing the page.
 
+## The last faults (step 145, 2026-12-26, against the live site)
+
+| Browser | Checks passing | What is left |
+| --- | --- | --- |
+| Chrome 159 (GitHub's Linux) | 3,799 of 3,800, 132 files | one AI run slower than its limit on GitHub's machine |
+| Firefox (GitHub's Linux) | 3,690 of 3,692, 129 files | playing starts about half a second late, and the picture runs about a frame behind the sound; cause not found yet |
+
+Fixed: previews (music, sound effects, voices) wake the sound in the click itself (platform/previewAudio.ts); the
+inspector follows a seek at once while paused; text template tiles redraw when a font arrives; a screen recording
+stops when the shared screen's track ends without an ended event. tests/debug/previewdiag.mjs and recdiag.mjs print
+a browser's sound clock and a recording's length.

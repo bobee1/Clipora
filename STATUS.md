@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-26 (step 144, full check in Chrome, Firefox and Safari). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-26 (step 145, the last faults in Chrome and Firefox). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -332,6 +332,15 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   media and fonts, and opening keeps media for the visit with a note to save first. A 48 kHz stand-in sound card lets
   Firefox's sound-meter checks run (24 pass). Results: Chrome 3,786 of 3,791, Firefox 3,668 of 3,679, WebKit 2,915 of
   3,247 (GitHub's Mac has no graphics card), Safari's walk passes. Details in docs/BROWSERS.md.
+- Step 145, the last faults (AJ's pick, 2026-12-26 12:38): the music, sound-effect and voice previews made their
+  sound before waking the browser's sound, when Firefox and Safari may no longer count the click, so they could stay
+  silent; platform/previewAudio.ts wakes one shared sound context first thing in the click and says so if the
+  browser keeps it off. The inspector follows a seek at once while paused, so a keyframe's Curve button no longer
+  lingers (Chrome). Text template tiles redraw their resting frame whenever a font arrives. A screen recording stops
+  and keeps itself when the share ends without an ended event (Firefox). The voice-over check now times the take
+  itself (Firefox records the right length). Live results: Chrome 3,799 of 3,800 (one slow AI run on GitHub's
+  machine), Firefox 3,690 of 3,692. Firefox's two left: on GitHub's machine playing starts about half a second late
+  and the picture runs about a frame behind the sound; the cause isn't found yet.
 
 ## Waits on AJ
 
