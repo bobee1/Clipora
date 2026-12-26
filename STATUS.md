@@ -1,6 +1,6 @@
 # Clipora status
 
-Updated 2026-12-26 (step 147, photo collage). This file says where Clipora stands now; it is updated and pushed with every change.
+Updated 2026-12-26 (step 148, collage shapes). This file says where Clipora stands now; it is updated and pushed with every change.
 The history is in [RECORD_REGISTER.md](RECORD_REGISTER.md) and the feature list in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## In one line
@@ -74,7 +74,7 @@ on 2026-12-20; every push to main redeploys it). The draft terms still need AJ's
   on the live site, a new check of the features together on a phone, and the desktop checks on Windows and a Mac;
   one fix: the licences page now lists the desktop apps' notices); 138 desktop start time (the app opens in about a
   second on Windows and a Mac; the slow starts were the test tool's, which now gives up and retries quickly).
-- **Checks:** 677 unit tests; end-to-end checks for every step in headless Chromium, and since step 143 in Firefox, WebKit (Safari's engine) and Chrome from GitHub Actions (docs/BROWSERS.md). Full check of every step on
+- **Checks:** 682 unit tests; end-to-end checks for every step in headless Chromium, and since step 143 in Firefox, WebKit (Safari's engine) and Chrome from GitHub Actions (docs/BROWSERS.md). Full check of every step on
   the live site on 2026-12-21 (step 118): 118 test files, 3,484 checks pass, plus 90 with the real models.
 - **Crash safety (step 97):** a fault shows a recovery screen after saving the project; banners for browsers that
   can't run every part; a notice on windows too small for any layout (under 320 by 300 since step 128).
@@ -362,6 +362,15 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   full-size PNG ("<project> collage.png"). The picks stay while you visit other tabs. core/collage.ts (9 unit tests),
   tests/e2e/collage.mjs (24 checks). On the live site the collage checks pass 24 of 24 in Chrome, Firefox and
   Chromium, with the layout (47), auto edit (33), phone (53) and smoke checks.
+- Step 148, collage shapes (AJ's pick, 2026-12-26 16:39): 14 more collage grids, 41 in all. Slanted cells: Slanted
+  halves, Slanted top and bottom, Slanted thirds, Slanted rows, Slanted quarters, Corner to corner and Diamond and
+  corners. Shaped cells: Two, Three, Four and Six circles, Two and Three hearts, Three stars. A slanted cell keeps an
+  even gap to its neighbours and the frame and is cut along its corners (a drawn mask that Corners rounds); a shaped
+  cell cuts its shape from the middle, as big as the cell allows, with the background round it. Taking the clips
+  out of the layout takes the shapes off; a mask of your own on a plain layout stays. Grid buttons draw the slanted
+  and shaped cells. Dragging a photo onto another in the collage preview swaps them, with the cell it will go to
+  marked. 682 unit tests; collage.mjs 33 checks. On the live site it passes 33 of 33 in Chrome, Firefox and
+  Chromium, with layout (47), masks (30), drawn masks (28) and phone (53).
 
 ## Waits on AJ
 

@@ -252,6 +252,7 @@ AJ asked for a full CapCut feature set. These are the CapCut tools Clipora still
 | 145 | The last faults in Chrome and Firefox: previews wake the sound in the click, keyframe controls follow a seek at once, template tiles redraw when fonts arrive, screen recordings stop when the share ends quietly (docs/BROWSERS.md) | [x] |
 | 146 | Firefox's late play start: the sound card opens on the first click in the editor, and the picture no longer waits for a sound card that is still starting (docs/BROWSERS.md) | [x] |
 | 147 | Photo collage: Media > Collage puts 2 to 9 photos or clips in one frame on 27 grids, with spacing, corners, fill or fit, background colour, length and pop-in one by one; a live preview; Add to timeline (background on the main track, pictures placed with a layout) or Save as photo (PNG) | core/collage.ts over the layouts of step 17 | [x] |
+| 148 | Collage shapes: slanted cells (halves, thirds, rows, quarters, corner to corner, diamond) and circle, heart and star cells, 41 grids in all; drag a photo onto another in the preview to swap them | slanted cells as drawn masks with an even gap, shapes as masks | [x] |
 
 ### Phase 3: cloud and accounts (needs AJ's yes for any paid service)
 | Feature | Approach |
