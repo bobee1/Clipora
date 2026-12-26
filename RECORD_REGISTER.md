@@ -363,6 +363,7 @@ Generated from git: every commit that built a step.
 | 145 | the last faults in Chrome and Firefox written up (STATUS.md, docs/BROWSERS.md, roadmap) | 2026-12-26 13:49 | 1ea9584 |
 | 146 | Firefox's play start written up (STATUS.md, docs/BROWSERS.md, roadmap); sync check allows Firefox's next-frame drawing | 2026-12-26 15:22 | 31fdad5 |
 | 147 | photo collage written up (STATUS.md, roadmap) | 2026-12-26 16:01 | db99bb9 |
+| 148 | collage shapes written up (STATUS.md, roadmap) | 2026-12-26 16:57 | 791c61d |
 <!-- steps:end -->
 
 ## Commit log
@@ -706,4 +707,7 @@ Generated from git: every commit, oldest first.
 | 2026-12-26 15:22 | 8107031 | Register: step 146 |
 | 2026-12-26 15:50 | c12bdeb | Collage: several photos or clips in one frame, on ready-made grids |
 | 2026-12-26 16:01 | db99bb9 | Step 147: photo collage written up (STATUS.md, roadmap) |
+| 2026-12-26 16:01 | 24aefc1 | Register: step 147 |
+| 2026-12-26 16:50 | 5baad37 | Collage shapes: slanted, circle, heart and star cells; drag photos between cells |
+| 2026-12-26 16:57 | 791c61d | Step 148: collage shapes written up (STATUS.md, roadmap) |
 <!-- commits:end -->
