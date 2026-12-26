@@ -345,8 +345,12 @@ The MVP is complete in code as of step 101 (2026-12-20). Putting it live is AJ's
   player opened its sound card on the first Play, and Firefox took about 0.37 s to start it while the picture waited;
   later Plays started at once. The editor now opens the sound card on the first click or key press
   (player.warmAudio), and while a sound card is still starting the picture runs by the wall clock and the sound
-  joins it once the card's clock moves. With that, the picture stays within a frame of the sound, and Firefox's two
-  accuracy checks pass. Results: RESULTS_146.
+  joins it once the card's clock moves; the pause check now passes in Firefox. The picture against the sound: Firefox
+  draws a playing video's next frame, the one due at the screen's next refresh (seen with requestVideoFrameCallback),
+  which on GitHub's machine (about 22 redraws a second) is about a frame ahead; on a 60 Hz screen that is a quarter
+  of a frame. The sync check allows a frame and a half in Firefox only. Live results: Chrome 3,800 of 3,800 in 132
+  files; Firefox 3,662 of 3,664 in 129 (the sync check before that change, and the voice check stopping at the
+  15-minute limit on the slow machine; it passed 34 of 34 in its own run).
 
 ## Waits on AJ
 

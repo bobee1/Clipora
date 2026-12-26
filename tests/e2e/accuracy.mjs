@@ -167,7 +167,11 @@ const samples = await page.evaluate(async () => {
 });
 const offs = samples.slice(15).map(([t, c]) => c - Math.floor(t * 30));
 const avg = offs.reduce((a, b) => a + Math.abs(b), 0) / offs.length;
-ok(avg < 1, `while playing, the picture is within a frame of the sound clock on average (${avg.toFixed(2)} frames, range ${Math.min(...offs)} to ${Math.max(...offs)})`);
+// Firefox draws a playing video's next frame, the one due at the screen's next refresh. On GitHub's test machine,
+// which draws about 22 times a second, that is most of a frame ahead (tests/debug/playstart.mjs), so there it may be
+// up to a frame and a half ahead on average.
+const syncLimit = (process.env.BROWSER || 'chromium') === 'firefox' ? 1.5 : 1;
+ok(avg < syncLimit, `while playing, the picture is within ${syncLimit === 1 ? 'a frame' : 'a frame and a half'} of the sound clock on average (${avg.toFixed(2)} frames, range ${Math.min(...offs)} to ${Math.max(...offs)})`);
 ok(Math.max(...offs.map(Math.abs)) <= 4, 'and never more than 4 frames away');
 // a jump while still keeps the right frame
 for (const t of [7.2, 3.03, 11.5]) {

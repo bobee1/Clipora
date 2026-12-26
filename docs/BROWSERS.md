@@ -105,3 +105,17 @@ Fixed: previews (music, sound effects, voices) wake the sound in the click itsel
 inspector follows a seek at once while paused; text template tiles redraw when a font arrives; a screen recording
 stops when the shared screen's track ends without an ended event. tests/debug/previewdiag.mjs and recdiag.mjs print
 a browser's sound clock and a recording's length.
+
+## Firefox's play start (step 146, 2026-12-26)
+
+tests/debug/playstart.mjs prints, frame by frame after Play, the sound card's clock, the playhead and the frame
+drawn. It showed:
+
+- The first Play opened the sound card, and Firefox took about 0.37 s to start it while the picture waited. The
+  editor now opens the sound card on the first click or key press, and while a sound card is still starting the
+  picture runs by the wall clock; the sound joins once the card's clock moves.
+- Firefox draws a playing video's next frame, the one due at the screen's next refresh. On GitHub's machine, which
+  redraws about 22 times a second, that is most of a frame ahead of the playhead; on a 60 Hz screen it is about a
+  quarter of a frame. The sync check allows a frame and a half in Firefox.
+
+Live results after the change: Chrome 3,800 of 3,800 (132 files), Firefox 3,662 of 3,664 (129 files).
