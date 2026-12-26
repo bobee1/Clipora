@@ -359,6 +359,7 @@ Generated from git: every commit that built a step.
 | 141 | Android release key | 2026-12-25 03:38 | 3294310 |
 | 142 | iPhone app | 2026-12-25 08:28 | b3f8f14 |
 | 143 | Firefox and Safari, written up in STATUS.md, docs/BROWSERS.md and the roadmap | 2026-12-25 16:33 | ac37b40 |
+| 144 | full check in Chrome, Firefox and Safari written up (STATUS.md, docs/BROWSERS.md, roadmap) | 2026-12-26 11:43 | 588b2e8 |
 <!-- steps:end -->
 
 ## Commit log
@@ -680,4 +681,12 @@ Generated from git: every commit, oldest first.
 | 2026-12-25 15:46 | 091ad67 | Firefox's videos say BT.601 in the stream too, which its own player goes by |
 | 2026-12-25 15:52 | 03aedf9 | textbeat reads the export's colour from the middle of the letters; curves says what it saw |
 | 2026-12-25 16:33 | ac37b40 | Step 143: Firefox and Safari, written up in STATUS.md, docs/BROWSERS.md and the roadmap |
+| 2026-12-25 16:33 | 430ab57 | Register: step 143 |
+| 2026-12-26 10:46 | 7ce5780 | Other browsers: the stand-in sound card plays at 48 kHz, as Clipora's preview does; curves says which control showed a curve |
+| 2026-12-26 10:51 | af7a0db | installapp allows Chrome's in-incognito (the test tool's private window); iframe debug script |
+| 2026-12-26 11:03 | 4a6c7e2 | Clipora starts where the browser denies it localStorage (Chrome 159 inside another site's page) |
+| 2026-12-26 11:11 | f8b64bb | sessionStorage too gets a visit-only copy where the browser denies it |
+| 2026-12-26 11:15 | 6720ecc | A project file holds its media where the browser couldn't keep them (Safari's private windows) |
+| 2026-12-26 11:36 | 9b24ac0 | Project files open, and keep their fonts, where the browser can't store files |
+| 2026-12-26 11:43 | 588b2e8 | Step 144: full check in Chrome, Firefox and Safari written up (STATUS.md, docs/BROWSERS.md, roadmap) |
 <!-- commits:end -->
