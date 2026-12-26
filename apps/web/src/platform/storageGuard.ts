@@ -1,7 +1,7 @@
 /**
  * Step 144: Clipora inside another site's page. Browsers that keep a site's storage from pages embedded in other
  * sites (Chrome from 159, Safari, Firefox's strict mode) throw "Access is denied" the moment the page reads
- * localStorage, and Clipora didn't start. Where that happens, localStorage becomes a copy kept for this visit only,
+ * localStorage or sessionStorage, and Clipora didn't start. Where that happens, each becomes a copy kept for this visit only,
  * so Clipora opens and works; settings and drafts then last until the page closes.
  */
 function memoryStorage(): Storage {
@@ -18,18 +18,19 @@ function memoryStorage(): Storage {
   };
 }
 
-export const storageKeptForVisitOnly = (() => {
-  if (typeof window === 'undefined') return false;
+/** Puts a visit-only copy in place of localStorage or sessionStorage where reading it throws. True if it had to. */
+function guard(name: 'localStorage' | 'sessionStorage'): boolean {
   try {
-    const s = window.localStorage;
-    s.getItem('clipora.probe');
+    window[name].getItem('clipora.probe');
     return false;
   } catch {
     try {
-      Object.defineProperty(window, 'localStorage', { value: memoryStorage(), configurable: true });
+      Object.defineProperty(window, name, { value: memoryStorage(), configurable: true });
     } catch {
       /* nothing more to do */
     }
     return true;
   }
-})();
+}
+
+export const storageKeptForVisitOnly = typeof window !== 'undefined' && [guard('localStorage'), guard('sessionStorage')].some(Boolean);
