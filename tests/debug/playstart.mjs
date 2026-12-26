@@ -1,0 +1,49 @@
+// Debug: what happens in the first second after Play. Prints, per animation frame, the time since Play, the sound
+// card's clock, the playhead and whether the wall clock has taken over; then the same after a pause and a second Play.
+import { createRequire } from 'module';
+import path from 'path';
+import { fileURLToPath } from 'url';
+const require = createRequire(import.meta.url);
+const { chromium } = require('../e2e/engine.cjs');
+const URL = process.argv[2] || process.env.URL || 'http://localhost:8869/';
+const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'e2e', 'fixtures', 'framecode.mp4');
+const b = await chromium.launch();
+const page = await (await b.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
+await page.goto(URL);
+await page.waitForSelector('.ratio-pick', { timeout: 30000 });
+await page.locator('.ratio-pick').first().click();
+await page.waitForFunction(() => window.__clipora.app.get().screen === 'editor', null, { timeout: 20000 });
+await page.waitForTimeout(400);
+const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('.import-box .btn.primary')]);
+await fc.setFiles(FIX);
+const add = page.locator('button[aria-label="Add framecode to the timeline"]');
+await add.waitFor({ state: 'attached', timeout: 30000 });
+await page.waitForFunction(() => !window.__clipora.app.get().busy, null, { timeout: 90000 });
+await page.hover('.media-card:has-text("framecode")');
+await add.click();
+await page.waitForFunction(() => window.__clipora.editor.get().project.clips.length === 1, null, { timeout: 10000 });
+await page.waitForTimeout(1500);
+for (const [label, seekTo] of [['first play at 6 s', 6], ['second play at 1 s', 1], ['third play, no seek', null]]) {
+  const rows = await page.evaluate(async (seekTo) => {
+    const pl = window.__clipora.player;
+    if (seekTo !== null) window.__clipora.seek(seekTo);
+    const a = pl.audio;
+    const rows = [];
+    const w0 = performance.now();
+    rows.push(['before', 0, a?.currentTime?.toFixed(4), a?.state, window.__clipora.getPlayhead().toFixed(4)]);
+    pl.play();
+    const ac = pl.audio;
+    rows.push(['after play()', (performance.now() - w0).toFixed(1), ac.currentTime.toFixed(4), ac.state, window.__clipora.getPlayhead().toFixed(4), pl.t0?.toFixed(4), ac.baseLatency, ac.outputLatency]);
+    while (performance.now() - w0 < 1200) {
+      await new Promise((r) => requestAnimationFrame(r));
+      rows.push([(performance.now() - w0).toFixed(1), ac.currentTime.toFixed(4), ac.state, window.__clipora.getPlayhead().toFixed(4), pl.wallFrom ? 'wall' : '']);
+    }
+    pl.pause();
+    rows.push(['paused at', window.__clipora.getPlayhead().toFixed(4)]);
+    return rows;
+  }, seekTo);
+  console.log('== ' + label);
+  for (const r of rows) console.log('ps ' + r.join(' '));
+  await page.waitForTimeout(800);
+}
+await b.close();
