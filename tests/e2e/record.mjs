@@ -187,7 +187,9 @@ const n3 = (await P()).clips.length;
 await page.click('[data-testid="rec-start"]');
 await page.waitForFunction(() => window.__clipora.recorder.get().phase === 'recording', null, { timeout: 20000 });
 await wait(1500);
-await page.evaluate(() => window.__screenStream.getVideoTracks()[0].dispatchEvent(new Event('ended')));
+// As the browser's own Stop sharing does: the track ends. Firefox doesn't pass a made-up ended event to listeners,
+// so the track is stopped too.
+await page.evaluate(() => { const t = window.__screenStream.getVideoTracks()[0]; t.dispatchEvent(new Event('ended')); t.stop(); });
 await page.waitForFunction((n) => window.__clipora.recorder.get().phase === 'idle' && window.__clipora.editor.get().project.clips.length > n, n3, { timeout: 30000 });
 p = await P();
 const scr = p.clips[p.clips.length - 1];

@@ -333,8 +333,15 @@ export async function startRecording(): Promise<void> {
   recorder.set({ phase: 'countdown', count: 3, width: size.width, height: size.height, sound: enc.hasSound });
   const buf = new Float32Array(1024);
   let n = 0;
+  let shareEnded = false;
   startTicker(() => {
     const s = recorder.get();
+    // A share the browser ended without telling (no ended event) stops and keeps the recording too
+    if (s.phase === 'recording' && !shareEnded && sv?.readyState === 'ended' && session === my) {
+      shareEnded = true;
+      void stopRecording();
+      return;
+    }
     draw(ctx, s);
     if (s.phase === 'recording' && enc) {
       const t = (performance.now() - t0) / 1000;
