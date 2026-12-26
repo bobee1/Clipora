@@ -360,6 +360,7 @@ Generated from git: every commit that built a step.
 | 142 | iPhone app | 2026-12-25 08:28 | b3f8f14 |
 | 143 | Firefox and Safari, written up in STATUS.md, docs/BROWSERS.md and the roadmap | 2026-12-25 16:33 | ac37b40 |
 | 144 | full check in Chrome, Firefox and Safari written up (STATUS.md, docs/BROWSERS.md, roadmap) | 2026-12-26 11:43 | 588b2e8 |
+| 145 | the last faults in Chrome and Firefox written up (STATUS.md, docs/BROWSERS.md, roadmap) | 2026-12-26 13:49 | 1ea9584 |
 <!-- steps:end -->
 
 ## Commit log
@@ -689,4 +690,10 @@ Generated from git: every commit, oldest first.
 | 2026-12-26 11:15 | 6720ecc | A project file holds its media where the browser couldn't keep them (Safari's private windows) |
 | 2026-12-26 11:36 | 9b24ac0 | Project files open, and keep their fonts, where the browser can't store files |
 | 2026-12-26 11:43 | 588b2e8 | Step 144: full check in Chrome, Firefox and Safari written up (STATUS.md, docs/BROWSERS.md, roadmap) |
+| 2026-12-26 11:43 | 0dfed4e | Register: step 144 |
+| 2026-12-26 12:49 | 74d66e0 | Previews wake the sound in the click itself; keyframe controls and template tiles redraw on time |
+| 2026-12-26 12:56 | ac1ccce | Debug script for recording length; sound-effect check waits for the sound clock to start |
+| 2026-12-26 13:05 | fb6f239 | Voice-over check times the take itself; debug script checks a track's ended event |
+| 2026-12-26 13:20 | bada4e3 | A screen recording stops and keeps itself when the share ends without an ended event |
+| 2026-12-26 13:49 | 1ea9584 | Step 145: the last faults in Chrome and Firefox written up (STATUS.md, docs/BROWSERS.md, roadmap) |
 <!-- commits:end -->
