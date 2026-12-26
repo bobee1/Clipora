@@ -58,8 +58,8 @@ jobs:
         # a real Firefox window on a stand-in screen (headless Firefox on a machine with no graphics card has no
         # WebGL), and a stand-in sound card (with none, Firefox's sound clock never moves and nothing is heard)
         run: |
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=quiet > /dev/null
+          pulseaudio --start --exit-idle-time=-1 --daemonize=yes -n --load=module-native-protocol-unix --load=module-always-sink
+          pactl load-module module-null-sink sink_name=quiet rate=48000 > /dev/null
           pactl set-default-sink quiet
           xvfb-run -a -s "-screen 0 1920x1080x24" bash tests/e2e/browsers-ci.sh
 
@@ -169,8 +169,8 @@ jobs:
           PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
           OUT_DIR: ${{ runner.temp }}/e2e/
         run: |
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=quiet > /dev/null
+          pulseaudio --start --exit-idle-time=-1 --daemonize=yes -n --load=module-native-protocol-unix --load=module-always-sink
+          pactl load-module module-null-sink sink_name=quiet rate=48000 > /dev/null
           pactl set-default-sink quiet
           bash tests/e2e/browsers-ci.sh
 
