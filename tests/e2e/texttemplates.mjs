@@ -78,6 +78,9 @@ const sig = () => page.locator('.tt-tile[data-template="typewriter"] canvas').ev
   let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
   return n;
 });
+// The resting frame once its fonts are in
+await page.evaluate(() => document.fonts.ready);
+await page.waitForTimeout(300);
 const still = await sig();
 await page.hover('.tt-tile[data-template="typewriter"]');
 const seen = new Set();

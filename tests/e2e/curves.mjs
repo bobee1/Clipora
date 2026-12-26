@@ -53,6 +53,8 @@ await page.waitForTimeout(200);
 // ---------- the curve button ----------
 ok((await btn.getAttribute('aria-label')) === 'Curve: Linear', 'on a keyframe the inspector shows its curve, Linear');
 await seek(text.start + 0.5);
+// A slow machine may take a moment to redraw the inspector
+await page.waitForFunction(() => !document.querySelector('.kf-curve-btn'), null, { timeout: 2000 }).catch(() => {});
 ok((await page.locator('.kf-curve-btn').count()) === 0, `between keyframes there is no curve to pick (${await page.locator('.kf-curve-btn').count()} shown${await page.locator('.kf-curve-btn').count() ? ' by ' + (await page.locator('.kf-curve-btn').first().evaluate((b) => b.closest('[class*=row], label, .insp-row')?.textContent?.slice(0, 40) ?? '')) : ''} at ${(await page.evaluate(() => window.__clipora.getPlayhead())).toFixed(3)} s)`);
 await seek(text.start + 0.5);
 const linear05 = await posX();

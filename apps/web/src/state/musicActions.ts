@@ -6,6 +6,7 @@ import { addDerivedMedia } from './actions';
 import { allMedia, getMedia, peaksOf } from '../media/library';
 import { renderMusic } from '../media/music';
 import { wav } from '../media/samples';
+import { ASLEEP_NOTE, previewAudio, previewAwake } from '../platform/previewAudio';
 
 interface MusicState {
   /** The track playing in the panel. */
@@ -56,6 +57,8 @@ async function trackBuffer(id: string): Promise<AudioBuffer> {
 
 /** Plays a track in the panel from `from` seconds, or stops it if it is the one playing (and no place is given). */
 export async function toggleMusicPreview(id: string, from?: number): Promise<void> {
+  // Before anything is awaited, while the browser still counts the click
+  const audio = previewAudio();
   const was = musicState.get().playing;
   stopMusicPreview();
   if (was === id && from === undefined) return;
@@ -63,8 +66,12 @@ export async function toggleMusicPreview(id: string, from?: number): Promise<voi
   try {
     const buf = await trackBuffer(id);
     if (musicState.get().playing !== id) return;
-    ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') await ctx.resume();
+    ctx = audio;
+    if (!(await previewAwake(audio))) {
+      musicState.set({ playing: null });
+      toast(ASLEEP_NOTE, 5000);
+      return;
+    }
     const s = ctx.createBufferSource();
     s.buffer = buf;
     s.connect(ctx.destination);

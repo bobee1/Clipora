@@ -88,7 +88,9 @@ function usePlayheadTick(): number {
     let raf = 0;
     return onPlayhead((v) => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => setT(v));
+      // While playing, one update a frame; a seek while paused shows at once, so a keyframe's controls never linger
+      if (editor.get().playing) raf = requestAnimationFrame(() => setT(v));
+      else setT(v);
     });
   }, []);
   return t;

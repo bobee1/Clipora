@@ -25,6 +25,7 @@ import { getMedia } from '../media/library';
 import { wav } from '../media/samples';
 import type { TtsIn, TtsOut } from '../engine/ttsWorker';
 import { downloadNote } from '../platform/offline';
+import { ASLEEP_NOTE, previewAudio, previewAwake } from '../platform/previewAudio';
 
 /** Denoising steps per piece: more is cleaner but slower. */
 export const TTS_STEPS = 8;
@@ -158,6 +159,8 @@ export function stopVoicePreview(): void {
 
 /** Plays a short sample of a voice at the chosen speed, or stops it if it is the one playing. */
 export async function previewVoice(voice: string): Promise<void> {
+  // Before anything is awaited, while the browser still counts the click
+  const audio = previewAudio();
   const was = ttsJob.get().playing;
   stopVoicePreview();
   if (was === voice || ttsJob.get().phase === 'working') return;
@@ -180,8 +183,12 @@ export async function previewVoice(voice: string): Promise<void> {
   }
   if (ttsJob.get().playing || ttsJob.get().phase === 'working') return;
   try {
-    ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') await ctx.resume();
+    ctx = audio;
+    if (!(await previewAwake(audio))) {
+      ttsJob.set({ playing: null });
+      toast(ASLEEP_NOTE, 5000);
+      return;
+    }
     const s = ctx.createBufferSource();
     s.buffer = buf;
     s.connect(ctx.destination);

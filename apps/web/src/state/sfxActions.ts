@@ -6,6 +6,7 @@ import { addDerivedMedia } from './actions';
 import { allMedia, getMedia } from '../media/library';
 import { renderSfx, sfxById } from '../media/sfx';
 import { wav } from '../media/samples';
+import { ASLEEP_NOTE, previewAudio, previewAwake } from '../platform/previewAudio';
 
 /** Which sound effect is playing in the panel, and which are being made. */
 export const sfxState = createStore<{ playing: string | null; making: string[] }>({ playing: null, making: [] });
@@ -30,6 +31,8 @@ export function stopSfxPreview(): void {
 
 /** Plays a sound effect in the panel, or stops it if it is the one playing. */
 export async function toggleSfxPreview(id: string): Promise<void> {
+  // Before anything is awaited, while the browser still counts the click
+  const audio = previewAudio();
   const was = sfxState.get().playing;
   stopSfxPreview();
   if (was === id) return;
@@ -37,8 +40,12 @@ export async function toggleSfxPreview(id: string): Promise<void> {
   try {
     const buf = await renderSfx(id);
     if (sfxState.get().playing !== id) return;
-    ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') await ctx.resume();
+    ctx = audio;
+    if (!(await previewAwake(audio))) {
+      sfxState.set({ playing: null });
+      toast(ASLEEP_NOTE, 5000);
+      return;
+    }
     const s = ctx.createBufferSource();
     s.buffer = buf;
     s.connect(ctx.destination);

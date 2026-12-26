@@ -51,10 +51,16 @@ export function TemplateCanvas({ def, width, play, texts, font, color, accent }:
       );
     };
     if (!play) {
-      draw(restTime(def));
-      // Fonts may still be loading on the first draw.
-      const again = setTimeout(() => draw(restTime(def)), 400);
-      return () => clearTimeout(again);
+      const rest = () => draw(restTime(def));
+      rest();
+      // Fonts may still be loading on the first draw: draw again whenever one arrives
+      let live = true;
+      void document.fonts.ready.then(() => live && rest());
+      document.fonts.addEventListener('loadingdone', rest);
+      return () => {
+        live = false;
+        document.fonts.removeEventListener('loadingdone', rest);
+      };
     }
     let raf = 0;
     const t0 = performance.now();
